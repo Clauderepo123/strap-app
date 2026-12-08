@@ -1391,8 +1391,11 @@ const Sync = {
       const fresh = rows.filter(r => !this.seen.has(r.k)).length;
       rows.forEach(r => this.seen.add(r.k));
       this.total += fresh; this.rounds++;
-      log(`Keep-on-strap test: round ${this.rounds}, ${rows.length} records, ${fresh} new. Not acknowledged.`);
-      if (!fresh || this.rounds >= 8) return this.stop(`test finished: ${this.total.toLocaleString()} records saved, nothing deleted from the strap (${this.rounds} round${this.rounds > 1 ? 's' : ''}). ${fresh ? '' : 'The strap repeated the same batch, so only the first part could be read without deleting.'}`, false, true);
+      const tok = Whoop.hex(m.token || []);
+      const repeated = tok === this.lastTok;
+      this.lastTok = tok;
+      log(`Keep-on-strap test: round ${this.rounds}, ${rows.length} heart-rate records (${fresh} new), ${extras.length} other messages, batch code ${tok}${repeated ? ' = SAME as the previous round' : ''}. Not acknowledged.`);
+      if (repeated || this.rounds >= 8) return this.stop(`test finished after ${this.rounds} round${this.rounds > 1 ? 's' : ''}: ${this.total.toLocaleString()} heart-rate records saved, nothing deleted from the strap. ${repeated ? 'The strap sent the same batch again, so it will not move on without the acknowledgement.' : ''}`, false, true);
       this.show(`Downloading without deleting… ${this.total.toLocaleString()} records`);
       this.resetBatch(); send(Whoop.sendHistory(nextSeq()), 'send history again (no acknowledge)');
       return;
