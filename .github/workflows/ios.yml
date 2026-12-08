@@ -1,0 +1,43 @@
+name: Build iPhone app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install
+      - name: Build the web part
+        run: npm run prep
+      - name: Create the iOS project
+        run: npx cap add ios
+      - name: Bluetooth permissions
+        run: |
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string Connects to your heart-rate strap" $PL
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PL
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PL
+      - name: Sync
+        run: npx cap sync ios
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr StrapHR.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StrapHR-ipa
+          path: StrapHR.ipa

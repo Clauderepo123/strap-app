@@ -1,0 +1,6 @@
+{
+  "appId": "com.personal.straphr",
+  "appName": "Strap HR",
+  "webDir": "www",
+  "ios": { "contentInset": "always" }
+}
