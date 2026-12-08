@@ -474,6 +474,7 @@ body.noscroll{overflow:hidden}
   </div>
   <div id="syncProgress" class="sync hidden"></div>
   <button id="syncBtn" disabled>Download history from strap</button>
+  <button id="keepBtn" class="secondary" disabled>Download without deleting (test)</button>
   <button class="secondary" id="exportHistory">Export history CSV</button>
   <button class="secondary" id="importHistory">Import CSV (history or WHOOP export)</button>
   <input type="file" id="importFile" accept=".csv,text/csv,text/plain" class="hidden">
@@ -1067,7 +1068,7 @@ function setStatus(key) {
   $('disconnectBtn').classList.toggle('hidden', !connected);
   $('connectAll').classList.toggle('hidden', connected);
   $('buzzRow').classList.toggle('hidden', !connected);
-  $('syncBtn').disabled = !connected || Sync.active;
+  $('syncBtn').disabled = !connected || Sync.active; $('keepBtn').disabled = !connected || Sync.active;
   if (typeof Workout !== 'undefined' && !Workout.w) $('workoutBtn').disabled = !connected;
   $('syncHome').disabled = !connected || Sync.active;
   document.querySelector('.strap').classList.toggle('on', S.status === 'live');
@@ -1307,9 +1308,11 @@ const Sync = {
   // console logs and three battery-pack wrappers. Metadata frames mark the edges and don't count.
   MEMBERS: new Set([0x2f, 0x30, 0x32, 0x35, 0x36, 0x37]),
 
-  start() {
+  start(keep = false) {
     if (!S.device?.gatt.connected) return;
-    if (!prefs.get('historyOk', false)) {
+    this.keep = keep; this.seen = new Set(); this.rounds = 0;
+    if (keep) { if (!confirm('Test: download without deleting.\n\nBatches are saved here but NOT acknowledged, so the strap keeps its data and the WHOOP app can still sync it. It may only get the first part of the history. Continue?')) return; }
+    else if (!prefs.get('historyOk', false)) {
       const ok = confirm('Download the strap\'s stored history?\n\nEach batch is removed from the strap once it is saved on this phone, so the WHOOP app will not get those hours. This cannot be undone.');
       if (!ok) return;
       prefs.set('historyOk', true);
@@ -1384,6 +1387,16 @@ const Sync = {
       return this.stop(`saving failed (${e.message}), so the batch was not acknowledged and stays on the strap.`);
     }
     this.batches++;
+    if (this.keep) {
+      const fresh = rows.filter(r => !this.seen.has(r.k)).length;
+      rows.forEach(r => this.seen.add(r.k));
+      this.total += fresh; this.rounds++;
+      log(`Keep-on-strap test: round ${this.rounds}, ${rows.length} records, ${fresh} new. Not acknowledged.`);
+      if (!fresh || this.rounds >= 8) return this.stop(`test finished: ${this.total.toLocaleString()} records saved, nothing deleted from the strap (${this.rounds} round${this.rounds > 1 ? 's' : ''}). ${fresh ? '' : 'The strap repeated the same batch, so only the first part could be read without deleting.'}`, false, true);
+      this.show(`Downloading without deleting… ${this.total.toLocaleString()} records`);
+      this.resetBatch(); send(Whoop.sendHistory(nextSeq()), 'send history again (no acknowledge)');
+      return;
+    }
     this.total += rows.length;
     this.messages += extras.length;
     this.decoded = (this.decoded || 0) + rows.filter(r => r.t).length;
@@ -2231,6 +2244,7 @@ $('rawToggle').onchange = e => prefs.set('raw', e.target.checked);
 $('buzzBtn').onclick = () => send(Whoop.buzz(nextSeq(), 1), 'buzz');
 $('longBuzzBtn').onclick = () => send(Whoop.buzz(nextSeq(), 3), 'long buzz (×3)');
 $('syncBtn').onclick = () => Sync.start();
+$('keepBtn').onclick = () => Sync.start(true);
 $('exportHistory').onclick = exportHistory;
 $('startAct').onclick = () => {
   if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
