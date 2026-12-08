@@ -21,6 +21,11 @@ jobs:
         run: npm run prep
       - name: Create the iOS project
         run: npx cap add ios
+      - name: App icon
+        run: |
+          D=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          ls $D
+          for f in $D/*.png; do cp assets/icon.png "$f"; done
       - name: Bluetooth permissions
         run: |
           PL=ios/App/App/Info.plist
