@@ -2755,14 +2755,26 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-$('backupBtn').onclick = () => {
+$('backupBtn').onclick = async () => {
   const out = {};
   for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  const text = JSON.stringify(out);
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   a.download = `strap-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
 };
-$('restoreBtn').onclick = () => $('restoreFile').click();
+$('restoreBtn').onclick = () => {
+  const t = prompt('Paste your backup text here, or leave empty to choose a file.');
+  if (t === null) return;
+  if (!t.trim()) { $('restoreFile').click(); return; }
+  try {
+    const d = JSON.parse(t);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays']) if (k in d) store.set(k, d[k]);
+    alert('Backup restored. The page will reload.'); location.reload();
+  } catch (err) { alert('That text is not a valid backup.'); }
+};
 $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
