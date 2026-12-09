@@ -571,6 +571,7 @@ body.noscroll{overflow:hidden}
       <button class="secondary" id="exportRaw">Export raw</button>
       <button class="secondary" id="copyLog">Copy log</button>
     </div>
+    <button class="secondary" id="infoBtn" style="margin-top:10px">Ask strap for its data range and clock (read-only)</button>
     <div class="row" style="margin-top:10px">
       <button class="secondary" id="backupBtn">Back up settings</button>
       <button class="secondary" id="restoreBtn">Restore backup</button>
@@ -1110,7 +1111,7 @@ async function choose(all) {
 
 async function setup() {
   clearTimers();
-  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.retries = 0;
+  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.clockLogged = false; S.retries = 0;
   try {
     setStatus('connecting');
     log(`Connecting to ${S.device.name || 'strap'}…`);
@@ -1209,6 +1210,8 @@ function handleFrame(channel, f) {
       $('battery').textContent = `${r.battery}%`;
     } else if (r.opcode === Whoop.OP.buzz) {
       log(r.status === 1 ? 'Strap accepted the buzz. Did you feel it?' : `Strap answered the buzz with status ${r.status}.`);
+    } else if (r.opcode === 0x22 || r.opcode === 0x93) {
+      log(`${r.opcode === 0x22 ? 'Data range' : 'Strap clock'} reply: status ${r.status}, body ${Whoop.hex(r.body)}`);
     } else if (r.opcode === Whoop.OP.realtimeHR && r.status !== 1) {
       log(`The strap refused live heart rate (status ${r.status}).`);
     }
@@ -1220,6 +1223,7 @@ function onSample(s) {
   S.lastSampleAt = now;
   S.retries = 0;
   if (S.status !== 'live') { setStatus('live'); log('Live heart rate is coming in.'); }
+  if (!S.clockLogged && s.strapTime > 1.5e9) { S.clockLogged = true; const d = s.strapTime - Math.floor(now / 1000); log(`Strap clock ${new Date(s.strapTime * 1000).toLocaleString()} vs phone ${new Date(now).toLocaleString()}: strap is ${d >= 0 ? 'ahead by' : 'behind by'} ${Math.abs(d)} s. Wear byte ${s.wear}.`); }
   $('bpm').textContent = s.bpm > 0 ? s.bpm : '--';
   if (s.bpm > 0) { Workout.onBpm(s.bpm, now); Day.onBpm(s.bpm, now); Stress.onSample(s.bpm, s.rr, now); }
   $('homeHr').textContent = s.bpm > 0 ? s.bpm : '--';
@@ -2876,6 +2880,10 @@ $('restoreFile').onchange = async e => {
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
 };
+$('infoBtn').onclick = () => { if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
+  log('Asking the strap for its data range and clock (read-only).');
+  send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x22]), 'get data range');
+  setTimeout(() => send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x93]), 'get clock'), 800); };
 $('connectBtn').onclick = () => choose();
 $('connectAll').onclick = () => choose(true);
 $('disconnectBtn').onclick = disconnect;
