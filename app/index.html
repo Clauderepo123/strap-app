@@ -160,7 +160,7 @@
   .tb-left { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); min-width: 0; }
   .tb-left span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tb-pill { display: flex; align-items: center; background: #2a3238; border-radius: 14px; padding: 3px; }
-  .tb-pill .arr { color: #fff; font-size: 22px; line-height: 1; padding: 0 12px; opacity: .9; }
+  .tb-pill .arr { background: none; border: 0; margin: 0; width: auto; cursor: pointer; color: #fff; font-size: 22px; line-height: 1; padding: 0 12px; opacity: .9; }
   .tb-day { background: #3a434a; border-radius: 11px; padding: 9px 20px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .strap { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; }
@@ -314,7 +314,7 @@ body.noscroll{overflow:hidden}
 <body>
 <header class="topbar">
   <div class="tb-left"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
-  <div class="tb-pill"><span class="arr">‹</span><span class="tb-day">Today</span><span class="arr">›</span></div>
+  <div class="tb-pill"><button class="arr" id="dayPrev" aria-label="Previous day">‹</button><span class="tb-day" id="dayLabel">Today</span><button class="arr" id="dayNext" aria-label="Next day">›</button></div>
   <div class="tb-right"><span id="battery"></span>
     <svg class="strap" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle id="strapDot" cx="18.5" cy="4.5" r="2.6"/></svg></div>
 </header>
@@ -328,7 +328,8 @@ body.noscroll{overflow:hidden}
 </div>
 
 
-<div class="rings">
+<div id="pastDay" class="hidden"></div>
+<div class="rings" id="liveRings">
   <button class="ring" data-go="sleep">
     <div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
       <circle class="arc" id="rSleepArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--sleep)"/></svg>
@@ -1883,6 +1884,64 @@ const Home = {
     $('homeActs').innerHTML = rows.join('');
   },
 };
+
+
+// Day switcher in the top bar: ‹ › step back through days that have saved data.
+const View = {
+  off: 0,
+  key() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - this.off); return d; },
+  label() {
+    if (!this.off) return 'Today';
+    if (this.off === 1) return 'Yesterday';
+    return this.key().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  },
+  oldest() {
+    const ds = [...Object.keys(store.get('nights', {})), ...Object.keys(store.get('strainDays', {}))].map(k => Date.parse(k)).filter(Boolean);
+    return ds.length ? Math.min(...ds) : Date.now();
+  },
+  go(delta) {
+    const next = Math.max(0, this.off + delta);
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - next);
+    if (delta > 0 && d.getTime() < this.oldest() - 86400000) return;   // nothing older than the oldest saved day
+    this.off = next; this.render();
+  },
+  ring(label, val, f, colour, sub) {
+    return `<div class="ring"><div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
+      <circle class="arc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - Math.max(0, Math.min(1, f || 0)) * 100}" style="stroke:${colour}"/></svg>
+      <div class="ring-val">${val}</div></div><div class="ring-label">${label}</div><div class="ring-sub">${sub || '&nbsp;'}</div></div>`;
+  },
+  render() {
+    $('dayLabel').textContent = this.label();
+    $('dayNext').style.opacity = this.off ? 1 : .3;
+    const past = this.off > 0;
+    $('pastDay').classList.toggle('hidden', !past);
+    $('liveRings').classList.toggle('hidden', past);
+    if (!past) { Home.render(); return; }
+    const d = this.key(), k = d.toDateString();
+    const n = store.get('nights', {})[k], st = store.get('strainDays', {})[k];
+    const rec = n ? (n.rec ?? n.whoop ?? null) : null;
+    const perf = n?.perf ?? null;
+    const recCol = rec == null ? 'var(--green)' : rec >= 67 ? 'var(--green)' : rec >= 34 ? 'var(--amber)' : 'var(--red)';
+    const pct = v => v == null ? '--<small>%</small>' : `${v}<small>%</small>`;
+    const rows = [];
+    if (n && n.asleep) {
+      const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
+      rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
+        <div class="what">Sleep<small>${perf != null ? perf + '% of sleep need' : ''}</small></div>
+        <div class="when sleep">${n.onset ? fmtTime(n.onset) : ''}<br>${fmtTime(n.wake || n.end)}</div></div>`);
+    } else rows.push('<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>Nothing saved for this day</small></div></div>');
+    store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === k).forEach(([x, xi]) => {
+      const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
+    });
+    $('pastDay').innerHTML = `<div class="rings">${this.ring('Sleep', pct(perf), (perf || 0) / 100, 'var(--sleep)', n && n.asleep ? fmtDur(n.asleep) : '')
+      + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : '')
+      + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '')}</div>
+      <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
+  },
+};
+$('dayPrev').onclick = () => View.go(1);
+$('dayNext').onclick = () => View.go(-1);
 
 // Health tab: recovery details, live stress and 30-night trends.
 const Health = {
