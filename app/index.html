@@ -1349,6 +1349,10 @@ const Sync = {
       this.batch.push(r ? { ...r, k: `${r.t}-${r.index}` } : { k: 'x' + Whoop.hex(f.inner.slice(0, 12)), t: 0, other: f.inner[1], hex: Whoop.hex(f.inner) });
       return;
     }
+    if (type === 0x32) {   // console log from the strap: keep the readable text for the log
+      const txt = Array.from(f.inner.slice(2), c => c >= 32 && c < 127 ? String.fromCharCode(c) : ' ').join('').replace(/\s+/g, ' ').trim();
+      if (txt.length > 6) (this.texts = this.texts || []).push(txt.slice(0, 140));
+    }
     if (type !== Whoop.TYPE.metadata) {
       // Events and strap logs: kept with the raw packets so nothing is thrown away.
       this.extras.push({ t: Date.now(), ch: channel, ok: true, hex: Whoop.hex(f.inner), from: 'history' });
@@ -1399,6 +1403,8 @@ const Sync = {
 
   async finish() {
     log(`History complete: ${this.total} records and ${this.messages} other messages in ${this.batches} batches.`);
+    if (!this.total && this.texts?.length) { const u = [...new Set(this.texts)]; log(`Strap log text (${u.length} different lines, last 25):\n` + u.slice(-25).join('\n')); }
+    this.texts = [];
     if (this.total) log(`Decoded ${this.decoded || 0} of ${this.total} records` + (this.first ? `, covering ${fmtDateTime(this.first)} → ${fmtDateTime(this.last)}.` : '. None had a readable time; please send Export raw.'));
     const reason = this.total ? `done: ${this.total.toLocaleString()} records saved.`
       : this.messages ? `done, but the strap had no heart-rate history stored, only ${this.messages} log messages (saved with the raw packets). The WHOOP app has probably synced it recently. Try again after a night without opening the WHOOP app.`
