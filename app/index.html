@@ -328,6 +328,7 @@ body.noscroll{overflow:hidden}
 </div>
 
 
+<div id="clockWarn" class="card hidden"><h2>Strap clock is wrong</h2><p style="margin:8px 0 12px;color:var(--muted);font-size:14px">The strap thinks it is <b id="clockWarnWhen"></b>, so it is not saving your heart rate or sleep. Setting its clock fixes that from now on. Data it skipped while the clock was wrong can't be recovered.</p><button id="clockFix">Set strap clock</button></div>
 <div id="pastDay" class="hidden"></div>
 <div class="rings" id="liveRings">
   <button class="ring" data-go="sleep">
@@ -1111,7 +1112,7 @@ async function choose(all) {
 
 async function setup() {
   clearTimers();
-  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.clockLogged = false; S.retries = 0;
+  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
   try {
     setStatus('connecting');
     log(`Connecting to ${S.device.name || 'strap'}…`);
@@ -1210,6 +1211,9 @@ function handleFrame(channel, f) {
       $('battery').textContent = `${r.battery}%`;
     } else if (r.opcode === Whoop.OP.buzz) {
       log(r.status === 1 ? 'Strap accepted the buzz. Did you feel it?' : `Strap answered the buzz with status ${r.status}.`);
+    } else if (r.opcode === 0x92) {
+      log(`Set clock reply: status ${r.status} (1 = accepted), body ${Whoop.hex(r.body)}`);
+      if (r.status === 1) { S.clockLogged = false; S.clockCheckAt = 0; }
     } else if (r.opcode === 0x22 || r.opcode === 0x93) {
       log(`${r.opcode === 0x22 ? 'Data range' : 'Strap clock'} reply: status ${r.status}, body ${Whoop.hex(r.body)}`);
     } else if (r.opcode === Whoop.OP.realtimeHR && r.status !== 1) {
@@ -1223,6 +1227,13 @@ function onSample(s) {
   S.lastSampleAt = now;
   S.retries = 0;
   if (S.status !== 'live') { setStatus('live'); log('Live heart rate is coming in.'); }
+  if (now - (S.clockCheckAt || 0) > 5000 && s.strapTime) {
+    S.clockCheckAt = now;
+    const diff = s.strapTime - Math.floor(now / 1000), bad = s.strapTime < 1.6e9 || Math.abs(diff) > 300;
+    if (bad !== S.clockBad) { S.clockBad = bad; log(bad ? `Strap clock is wrong: it says ${new Date(s.strapTime * 1000).toLocaleString()}. While it is wrong the strap does not save history.` : 'Strap clock is correct.'); }
+    $('clockWarn').classList.toggle('hidden', !bad);
+    if (bad) $('clockWarnWhen').textContent = new Date(s.strapTime * 1000).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
+  }
   if (!S.clockLogged && s.strapTime > 1.5e9) { S.clockLogged = true; const d = s.strapTime - Math.floor(now / 1000); log(`Strap clock ${new Date(s.strapTime * 1000).toLocaleString()} vs phone ${new Date(now).toLocaleString()}: strap is ${d >= 0 ? 'ahead by' : 'behind by'} ${Math.abs(d)} s. Wear byte ${s.wear}.`); }
   $('bpm').textContent = s.bpm > 0 ? s.bpm : '--';
   if (s.bpm > 0) { Workout.onBpm(s.bpm, now); Day.onBpm(s.bpm, now); Stress.onSample(s.bpm, s.rr, now); }
@@ -2879,6 +2890,15 @@ $('restoreFile').onchange = async e => {
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
+};
+$('clockFix').onclick = () => {
+  if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
+  if (!confirm('Set the strap\'s clock to this phone\'s time? This is what the WHOOP app does when it syncs.')) return;
+  const sec = Math.floor(Date.now() / 1000);
+  const body = [0x01, sec & 0xff, (sec >> 8) & 0xff, (sec >> 16) & 0xff, (sec >>> 24) & 0xff, 0x00, 0x00];
+  log(`Setting the strap clock to ${new Date(sec * 1000).toLocaleString()}.`);
+  send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x92, ...body]), 'set clock');
+  setTimeout(() => send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x93, 0x01]), 'get clock'), 1200);
 };
 $('infoBtn').onclick = () => { if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
   log('Asking the strap for its data range and clock (read-only).');
