@@ -1113,7 +1113,7 @@ async function choose(all) {
 
 async function setup() {
   clearTimers();
-  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
+  S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.rx = {}; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
   try {
     setStatus('connecting');
     log(`Connecting to ${S.device.name || 'strap'}…`);
@@ -1139,6 +1139,7 @@ async function setup() {
       catch (e) { if (key !== 'events') throw e; log('Events channel unavailable; carrying on.'); }
     }
     S.reconnectDelay = 1000;
+    log(`Listening on: ${['commandOut', 'data', 'events'].filter(k => S.chars[k]).join(', ')}.`);
     log('Sending hello. If the iPhone asks to pair with the strap, tap Pair.');
     send(Whoop.hello(nextSeq()), 'hello');
     S.helloTimer = setTimeout(() => {
@@ -1174,6 +1175,16 @@ function clockReply(status, body) {
   showClock(bad, sec);
 }
 
+// What has arrived on each strap channel since connecting, for the log.
+function rxSummary() {
+  return ['commandOut', 'data', 'events'].map(ch => {
+    const r = S.rx?.[ch];
+    if (!r) return `${ch}: nothing`;
+    const t = Object.entries(r.types).map(([k, n]) => `${k}×${n}`).join(' ') || 'no frames';
+    return `${ch}: ${r.b} bytes in ${r.n} notifications, ${r.f} frames (${t}), ${S.reassemblers[ch]?.skipped || 0} unreadable bytes${r.f ? '' : r.first.length ? `, starts ${r.first.join(' | ')}` : ''}`;
+  }).join('; ');
+}
+
 function startStreaming() {
   clearTimeout(S.helloTimer);
   send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
@@ -1191,6 +1202,7 @@ function checkStream() {
     S.retries++;
     if (S.retries >= 3) setStatus('nodata');
     log(`No heart rate for ${S.lastSampleAt ? Math.round(quiet / 1000) + ' s' : 'a while'}; asking again (${S.retries}).`);
+    if (S.retries === 1 || S.retries % 5 === 0) log('Received so far: ' + rxSummary());
     send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
   }
   if (Date.now() - S.lastBatteryAsk > 600000) askBattery();
@@ -1203,10 +1215,15 @@ function askBattery() {
 
 function onValue(channel, dataView) {
   const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength);
+  const rx = (S.rx ||= {})[channel] ||= { b: 0, f: 0, n: 0, types: {}, first: [] };
+  rx.b += bytes.length; rx.n++;
+  if (rx.first.length < 3) rx.first.push(Whoop.hex(bytes.slice(0, 24)));
   for (const f of S.reassemblers[channel].feed(bytes)) handleFrame(channel, f);
 }
 
 function handleFrame(channel, f) {
+  { const rx = (S.rx ||= {})[channel] ||= { b: 0, f: 0, n: 0, types: {}, first: [] };
+    rx.f++; const k = f.ok ? '0x' + f.inner[0].toString(16).padStart(2, '0') : 'bad'; rx.types[k] = (rx.types[k] || 0) + 1; }
   if ($('rawToggle').checked) Store.add('raw', { t: Date.now(), ch: channel, ok: f.ok, hex: Whoop.hex(f.inner) });
   if (!f.ok) {
     log(`Dropped a damaged frame on ${channel}.`);
@@ -1368,7 +1385,7 @@ const Sync = {
     clearTimeout(this.idle);
     this.idle = setTimeout(() => {
       if (this.batches || this.total) this.stop('the strap went quiet in the middle of a batch. Everything acknowledged so far is saved; tap the button again to carry on.');
-      else this.stop('the strap sent no history. It may have nothing stored, or its firmware may be holding history back.', true);
+      else { log('Received so far: ' + rxSummary()); this.stop('the strap sent no history. It may have nothing stored, or its firmware may be holding history back.', true); }
     }, 20000);
   },
 
