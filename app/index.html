@@ -573,6 +573,7 @@ body.noscroll{overflow:hidden}
       <button class="secondary" id="copyLog">Copy log</button>
     </div>
     <button class="secondary" id="clockFix2" style="margin-top:10px">Set strap clock</button>
+    <button class="danger" id="forgetBonds" style="margin-top:10px">Clear strap pairings (last resort)</button>
     <button class="secondary" id="infoBtn" style="margin-top:10px">Ask strap for its data range and clock (read-only)</button>
     <div class="row" style="margin-top:10px">
       <button class="secondary" id="backupBtn">Back up settings</button>
@@ -604,8 +605,8 @@ const Whoop = (() => {
     data: 'fd4b0005' + base,        // notify: live and stored data
   };
   const TYPE = { command: 0x23, response: 0x24, realtime: 0x28, history: 0x2f, metadata: 0x31 };
-  // The strap also has erase, unpair, reboot and firmware-update commands; this
-  // page never sends them. historyResult is the one that removes data: it tells
+  // The strap also has erase, reboot and firmware-update commands; this page never
+  // sends them. Clearing pairings (0x0f) is only sent from the confirmed last-resort button. historyResult is the one that removes data: it tells
   // the strap a batch was received, and the strap then frees that batch.
   const OP = { realtimeHR: 0x03, buzz: 0x13, abortHistory: 0x14, sendHistory: 0x16,
                historyResult: 0x17, battery: 0x1a, hello: 0x91 };
@@ -1163,7 +1164,7 @@ async function setup() {
   } catch (e) {
     log('Setup failed: ' + e.message);
     log(/encrypt|authenticat|insufficient|pair/i.test(e.message)
-      ? 'Hint: pairing did not finish. Close the WHOOP app, tap Connect, then tap the strap firmly and repeatedly until its lights flash blue, and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first.'
+      ? 'Hint: pairing did not finish. Close the WHOOP app, tap Connect, then tap the strap firmly and repeatedly until its lights flash blue, and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first. If the strap still will not pair, More > Debug > Clear strap pairings is the last resort.'
       : e.message.includes('timed out') || /GATT|Network|disconnected|not connect/i.test(e.message)
       ? 'Hint: the strap talks to one app at a time. Force-quit the WHOOP app (swipe it away), turn Bluetooth off and on, wait 10 s, then tap Connect again.'
       : /no (commandIn|commandOut|data) channel|Service/i.test(e.message)
@@ -1270,6 +1271,11 @@ function handleFrame(channel, f) {
       log(`Set clock reply: status ${r.status} (1 = accepted), body ${Whoop.hex(r.body)}`);
       if (r.status === 1) { S.clockLogged = false; S.clockCheckAt = 0; }
       else log('The strap did not accept the new time. Send me this log.');
+    } else if (r.opcode === 0x0f) {
+      log(`Clear pairings reply: status ${r.status} (1 = done), body ${Whoop.hex(r.body)}`);
+      if (r.status === 1) { S.bondsCleared = true; log('Pairings cleared. Next: iPhone Settings > Bluetooth > if the strap is listed tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when the iPhone asks.'); alert('Done. Now open iPhone Settings > Bluetooth; if the strap is listed, tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when asked.'); }
+      else if (!S.bondsRetried) { S.bondsRetried = true; log('Trying the other request format.'); send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x0f, 0x01]), 'clear pairings (format 2)'); }
+      else log('The strap did not accept clearing its pairings. Send me this log.');
     } else if (r.opcode === 0x93) {
       clockReply(r.status, r.body);
     } else if (r.opcode === 0x22) {
@@ -2956,6 +2962,15 @@ $('clockFix').onclick = () => {
   log(`Setting the strap clock to ${new Date(sec * 1000).toLocaleString()}.`);
   send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x92, ...body]), 'set clock');
   setTimeout(askClock, 1200);
+};
+// Clearing the strap's pairings is the user's explicit last resort for a strap that refuses to
+// pair with this iPhone (its data channel needs a paired link). Only ever sent from this button.
+$('forgetBonds').onclick = () => {
+  if (!S.device?.gatt.connected) { alert('Connect to the strap first. It only needs to reach "Setting up" or "Tap the strap…".'); return; }
+  if (!confirm('Clear ALL of the strap\'s Bluetooth pairings?\n\nUse this only if the strap will not pair with this iPhone.\n\n• The WHOOP app will also lose its pairing.\n• The strap disconnects and may restart.\n• Data still stored on the strap is not guaranteed to survive.\n\nThis cannot be undone.')) return;
+  S.bondsRetried = false;
+  log('Asking the strap to clear its pairings (user confirmed).');
+  send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x0f]), 'clear pairings');
 };
 $('clockFix2').onclick = () => $('clockFix').onclick();
 $('infoBtn').onclick = () => { if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
