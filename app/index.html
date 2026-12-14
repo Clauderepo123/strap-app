@@ -1057,6 +1057,7 @@ const STATUS = {
   choosing: ['Choose your strap in the list…', 'var(--amber)'],
   connecting: ['Connecting…', 'var(--amber)'],
   setup: ['Setting up…', 'var(--amber)'],
+  pairing: ['Tap Pair on the iPhone prompt', 'var(--amber)'],
   live: ['Live', 'var(--green)'],
   nodata: ['Connected, but the strap sends no heart rate', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
@@ -1111,6 +1112,20 @@ async function choose(all) {
   await setup();
 }
 
+// The strap's data channels only work over a paired (encrypted) link. The first attempt after the
+// iPhone forgot the strap fails with "Encryption is insufficient" and iOS then shows its own
+// Pairing Request; keep the connection and try again while the person taps Pair.
+async function listenWithPairing(c, key) {
+  for (let i = 0; ; i++) {
+    try { await c.startNotifications(); if (i) log(`Paired: listening on ${key}.`); return; }
+    catch (e) {
+      if (!/encrypt|authenticat|insufficient|pair/i.test(e.message) || i >= 12 || !S.device?.gatt.connected) throw e;
+      if (!i) { setStatus('pairing'); log('The iPhone needs to pair with the strap. Look for "Bluetooth Pairing Request" and tap Pair. Waiting up to 60 s…'); }
+      await new Promise(r => setTimeout(r, 5000));
+    }
+  }
+}
+
 async function setup() {
   clearTimers();
   S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.rx = {}; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
@@ -1135,7 +1150,7 @@ async function setup() {
         wired.add(c);
         c.addEventListener('characteristicvaluechanged', e => onValue(key, e.target.value));
       }
-      try { await c.startNotifications(); }
+      try { await listenWithPairing(c, key); }
       catch (e) { if (key !== 'events') throw e; log('Events channel unavailable; carrying on.'); }
     }
     S.reconnectDelay = 1000;
@@ -1147,7 +1162,9 @@ async function setup() {
     }, 8000);
   } catch (e) {
     log('Setup failed: ' + e.message);
-    log(e.message.includes('timed out') || /GATT|Network|disconnected|not connect/i.test(e.message)
+    log(/encrypt|authenticat|insufficient|pair/i.test(e.message)
+      ? 'Hint: pairing did not finish. Close the WHOOP app, then tap Connect and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first.'
+      : e.message.includes('timed out') || /GATT|Network|disconnected|not connect/i.test(e.message)
       ? 'Hint: the strap talks to one app at a time. Force-quit the WHOOP app (swipe it away), turn Bluetooth off and on, wait 10 s, then tap Connect again.'
       : /no (commandIn|commandOut|data) channel|Service/i.test(e.message)
         ? 'Hint: this does not look like the strap\'s data service. Make sure you picked the strap, not another device.' : '');
