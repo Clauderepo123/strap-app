@@ -1057,7 +1057,7 @@ const STATUS = {
   choosing: ['Choose your strap in the list…', 'var(--amber)'],
   connecting: ['Connecting…', 'var(--amber)'],
   setup: ['Setting up…', 'var(--amber)'],
-  pairing: ['Tap Pair on the iPhone prompt', 'var(--amber)'],
+  pairing: ['Tap the strap until it flashes blue', 'var(--amber)'],
   live: ['Live', 'var(--green)'],
   nodata: ['Connected, but the strap sends no heart rate', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
@@ -1119,8 +1119,8 @@ async function listenWithPairing(c, key) {
   for (let i = 0; ; i++) {
     try { await c.startNotifications(); if (i) log(`Paired: listening on ${key}.`); return; }
     catch (e) {
-      if (!/encrypt|authenticat|insufficient|pair/i.test(e.message) || i >= 12 || !S.device?.gatt.connected) throw e;
-      if (!i) { setStatus('pairing'); log('The iPhone needs to pair with the strap. Look for "Bluetooth Pairing Request" and tap Pair. Waiting up to 60 s…'); }
+      if (!/encrypt|authenticat|insufficient|pair/i.test(e.message) || i >= 24 || !S.device?.gatt.connected) throw e;
+      if (!i) { setStatus('pairing'); log('The strap needs to pair with this iPhone. Put it in pairing mode: tap the band firmly and repeatedly on the sensor until its lights flash blue. Then tap Pair on the iPhone\'s "Bluetooth Pairing Request". Waiting up to 2 minutes…'); }
       await new Promise(r => setTimeout(r, 5000));
     }
   }
@@ -1163,7 +1163,7 @@ async function setup() {
   } catch (e) {
     log('Setup failed: ' + e.message);
     log(/encrypt|authenticat|insufficient|pair/i.test(e.message)
-      ? 'Hint: pairing did not finish. Close the WHOOP app, then tap Connect and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first.'
+      ? 'Hint: pairing did not finish. Close the WHOOP app, tap Connect, then tap the strap firmly and repeatedly until its lights flash blue, and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first.'
       : e.message.includes('timed out') || /GATT|Network|disconnected|not connect/i.test(e.message)
       ? 'Hint: the strap talks to one app at a time. Force-quit the WHOOP app (swipe it away), turn Bluetooth off and on, wait 10 s, then tap Connect again.'
       : /no (commandIn|commandOut|data) channel|Service/i.test(e.message)
