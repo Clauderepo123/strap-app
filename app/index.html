@@ -1058,7 +1058,7 @@ const STATUS = {
   choosing: ['Choose your strap in the list…', 'var(--amber)'],
   connecting: ['Connecting…', 'var(--amber)'],
   setup: ['Setting up…', 'var(--amber)'],
-  pairing: ['Tap the strap until it flashes blue', 'var(--amber)'],
+  pairing: ['Pairing mode needed: see More > log', 'var(--amber)'],
   live: ['Live', 'var(--green)'],
   nodata: ['Connected, but the strap sends no heart rate', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
@@ -1121,7 +1121,7 @@ async function listenWithPairing(c, key) {
     try { await c.startNotifications(); if (i) log(`Paired: listening on ${key}.`); return; }
     catch (e) {
       if (!/encrypt|authenticat|insufficient|pair/i.test(e.message) || i >= 24 || !S.device?.gatt.connected) throw e;
-      if (!i) { setStatus('pairing'); log('The strap needs to pair with this iPhone. Put it in pairing mode: tap the band firmly and repeatedly on the sensor until its lights flash blue. Then tap Pair on the iPhone\'s "Bluetooth Pairing Request". Waiting up to 2 minutes…'); }
+      if (!i) { setStatus('pairing'); log('The strap needs to pair with this iPhone. Put it in pairing mode: take it OFF your wrist, wait for the green lights to go out, hold it by its sides and tap the top of the sensor firmly and repeatedly until only BLUE lights flash (if blue and white show, keep tapping). If that never works: close the clasp as if worn and attach the battery pack. Then tap Pair on the iPhone\'s "Bluetooth Pairing Request". Waiting up to 2 minutes…'); }
       await new Promise(r => setTimeout(r, 5000));
     }
   }
