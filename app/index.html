@@ -606,6 +606,11 @@ const Whoop = (() => {
     events: 'fd4b0004' + base,      // notify: events
     data: 'fd4b0005' + base,        // notify: live and stored data
     data2: 'fd4b0007' + base,       // notify: second data channel (listed for 5.0/MG; used if present)
+    // The standard Bluetooth Heart Rate service, the same one gym equipment and apps like
+    // Strava read when WHOOP's own "Heart Rate Broadcast" setting is on. Present on the strap
+    // only while that setting is on; this page never turns it on, only reads it if offered.
+    hrService: '0000180d-0000-1000-8000-00805f9b34fb',
+    hrMeasurement: '00002a37-0000-1000-8000-00805f9b34fb',
   };
   const TYPE = { command: 0x23, response: 0x24, realtime: 0x28, history: 0x2f, metadata: 0x31 };
   // The strap also has erase, reboot and firmware-update commands; this page never
@@ -706,6 +711,18 @@ const Whoop = (() => {
     // [18] is reported as a wear byte; its meaning isn't settled, so it is kept raw.
     const wear = inner.length > 18 ? inner[18] : null;
     return { strapTime, bpm, rr, wear };
+  }
+
+  // Standard GATT Heart Rate Measurement (0x2A37), same format any BLE chest strap uses.
+  // byte 0 flags: bit0 set = bpm is u16 LE at [1..2], clear = u8 at [1]; bit4 set = RR-intervals follow.
+  function parseStandardHR(bytes) {
+    if (!bytes || bytes.length < 2) return null;
+    const flags = bytes[0];
+    let i = 1, bpm;
+    if (flags & 0x01) { bpm = bytes[i] | (bytes[i + 1] << 8); i += 2; } else { bpm = bytes[i]; i += 1; }
+    const rr = [];
+    if (flags & 0x10) for (; i + 1 < bytes.length; i += 2) rr.push(Math.round((bytes[i] | (bytes[i + 1] << 8)) * 1000 / 1024));
+    return { strapTime: 0, bpm, rr, wear: null };
   }
 
   // Reply: [0x24][seq][opcode][request seq][status][body...], status 1 = success.
@@ -970,7 +987,7 @@ const Whoop = (() => {
 
   return { respiratoryRate, sleepStages, dayActivity, trimpStep, strain, zoneOf, zoneFloor, ZONES, markSleep, UUID, TYPE, OP, META, SLEEP_STATES, crc16, crc32, buildFrame, hello, realtimeHR, battery, buzz,
            sendHistory, historyAck, abortHistory, parseMetadata, parseV18,
-           Reassembler, parseHeartRate, parseResponse, hex };
+           Reassembler, parseHeartRate, parseStandardHR, parseResponse, hex };
 })();
 if (typeof module !== 'undefined') module.exports = Whoop;
 // END PROTOCOL
@@ -1101,9 +1118,9 @@ async function choose(all) {
   setStatus('choosing');
   try {
     S.device = await navigator.bluetooth.requestDevice(all === true
-      ? { acceptAllDevices: true, optionalServices: [Whoop.UUID.service] }
+      ? { acceptAllDevices: true, optionalServices: [Whoop.UUID.service, Whoop.UUID.hrService] }
       : { filters: [{ namePrefix: 'WHOOP' }, { services: [Whoop.UUID.service] }, { services: [0xfd4b] }],
-          optionalServices: [Whoop.UUID.service] });
+          optionalServices: [Whoop.UUID.service, Whoop.UUID.hrService] });
   } catch (e) {
     log('No strap chosen' + (e.message ? ': ' + e.message : ' (picker closed).'));
     if (/not found|no devices/i.test(e.message)) log('Hint: the strap is not advertising. Force-quit the WHOOP app, keep the strap within 1 m, and try again. If it still is not listed, put the strap on the charger for a few seconds and retry.');
@@ -1129,6 +1146,27 @@ async function listenWithPairing(c, key) {
       await new Promise(r => setTimeout(r, 5000));
     }
   }
+}
+
+// Only present on the strap while WHOOP's own "Heart Rate Broadcast" setting is turned on
+// (Device Settings in the WHOOP app). This page never turns that setting on; it only reads
+// it if offered, which needs no pairing of its own and gives live bpm with no WHOOP
+// authorization involved, but not sleep/recovery/strain/history.
+async function listenStandardHR(server) {
+  try {
+    const svc = await server.getPrimaryService(Whoop.UUID.hrService);
+    const c = await svc.getCharacteristic(Whoop.UUID.hrMeasurement);
+    if (!wired.has(c)) {
+      wired.add(c);
+      c.addEventListener('characteristicvaluechanged', e => {
+        const bytes = new Uint8Array(e.target.value.buffer, e.target.value.byteOffset, e.target.value.byteLength);
+        const s = Whoop.parseStandardHR(bytes);
+        if (s) { s.hex = Whoop.hex(bytes); onSample(s); }
+      });
+    }
+    await c.startNotifications();
+    log('Also found the standard Bluetooth Heart Rate service (WHOOP\'s "Heart Rate Broadcast" is on) — live bpm from it needs no WHOOP authorization.');
+  } catch (e) { /* Not offered right now; the proprietary channel is the only source. */ }
 }
 
 async function setup() {
@@ -1162,6 +1200,7 @@ async function setup() {
     }
     S.reconnectDelay = 1000;
     log(`Listening on: ${['commandOut', 'data', 'events', 'data2'].filter(k => S.chars[k]).join(', ')}.`);
+    await listenStandardHR(server);
     log('Sending hello. If the iPhone asks to pair with the strap, tap Pair.');
     send(Whoop.hello(nextSeq()), 'hello');
     S.helloTimer = setTimeout(() => {
