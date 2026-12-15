@@ -603,6 +603,7 @@ const Whoop = (() => {
     commandOut: 'fd4b0003' + base,  // notify: replies
     events: 'fd4b0004' + base,      // notify: events
     data: 'fd4b0005' + base,        // notify: live and stored data
+    data2: 'fd4b0007' + base,       // notify: second data channel (listed for 5.0/MG; used if present)
   };
   const TYPE = { command: 0x23, response: 0x24, realtime: 0x28, history: 0x2f, metadata: 0x31 };
   // The strap also has erase, reboot and firmware-update commands; this page never
@@ -1137,11 +1138,11 @@ async function setup() {
       new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 20 s')), 20000))]);
     setStatus('setup');
     const svc = await server.getPrimaryService(Whoop.UUID.service);
-    for (const key of ['commandIn', 'commandOut', 'data', 'events']) {
+    for (const key of ['commandIn', 'commandOut', 'data', 'events', 'data2']) {
       try { S.chars[key] = await svc.getCharacteristic(Whoop.UUID[key]); }
-      catch (e) { if (key !== 'events') throw new Error(`strap has no ${key} channel`); }
+      catch (e) { if (key !== 'events' && key !== 'data2') throw new Error(`strap has no ${key} channel`); }
     }
-    for (const key of ['commandOut', 'data', 'events']) {
+    for (const key of ['commandOut', 'data', 'events', 'data2']) {
       const c = S.chars[key];
       if (!c) continue;
       S.reassemblers[key] = new Whoop.Reassembler();
@@ -1152,10 +1153,10 @@ async function setup() {
         c.addEventListener('characteristicvaluechanged', e => onValue(key, e.target.value));
       }
       try { await listenWithPairing(c, key); }
-      catch (e) { if (key !== 'events') throw e; log('Events channel unavailable; carrying on.'); }
+      catch (e) { if (key !== 'events' && key !== 'data2') throw e; log(`${key} channel unavailable (${e.message}); carrying on.`); }
     }
     S.reconnectDelay = 1000;
-    log(`Listening on: ${['commandOut', 'data', 'events'].filter(k => S.chars[k]).join(', ')}.`);
+    log(`Listening on: ${['commandOut', 'data', 'events', 'data2'].filter(k => S.chars[k]).join(', ')}.`);
     log('Sending hello. If the iPhone asks to pair with the strap, tap Pair.');
     send(Whoop.hello(nextSeq()), 'hello');
     S.helloTimer = setTimeout(() => {
@@ -1195,11 +1196,12 @@ function clockReply(status, body) {
 
 // What has arrived on each strap channel since connecting, for the log.
 function rxSummary() {
-  return ['commandOut', 'data', 'events'].map(ch => {
+  return ['commandOut', 'data', 'events', 'data2'].map(ch => {
     const r = S.rx?.[ch];
     if (!r) return `${ch}: nothing`;
     const t = Object.entries(r.types).map(([k, n]) => `${k}×${n}`).join(' ') || 'no frames';
-    return `${ch}: ${r.b} bytes in ${r.n} notifications, ${r.f} frames (${t}), ${S.reassemblers[ch]?.skipped || 0} unreadable bytes${r.f ? '' : r.first.length ? `, starts ${r.first.join(' | ')}` : ''}`;
+    const ex = ch === 'commandOut' ? '' : Object.entries(r.ex || {}).map(([k, h]) => ` ${k}=${h}`).join('');
+    return `${ch}: ${r.b} bytes in ${r.n} notifications, ${r.f} frames (${t}), ${S.reassemblers[ch]?.skipped || 0} unreadable bytes${r.f ? ex : r.first.length ? `, starts ${r.first.join(' | ')}` : ''}`;
   }).join('; ');
 }
 
@@ -1241,7 +1243,8 @@ function onValue(channel, dataView) {
 
 function handleFrame(channel, f) {
   { const rx = (S.rx ||= {})[channel] ||= { b: 0, f: 0, n: 0, types: {}, first: [] };
-    rx.f++; const k = f.ok ? '0x' + f.inner[0].toString(16).padStart(2, '0') : 'bad'; rx.types[k] = (rx.types[k] || 0) + 1; }
+    rx.f++; const k = f.ok ? '0x' + f.inner[0].toString(16).padStart(2, '0') : 'bad'; rx.types[k] = (rx.types[k] || 0) + 1;
+    (rx.ex ||= {})[k] ||= Whoop.hex(f.inner.slice(0, 20)); }
   if ($('rawToggle').checked) Store.add('raw', { t: Date.now(), ch: channel, ok: f.ok, hex: Whoop.hex(f.inner) });
   if (!f.ok) {
     log(`Dropped a damaged frame on ${channel}.`);
