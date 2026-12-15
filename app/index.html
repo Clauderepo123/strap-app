@@ -329,6 +329,7 @@ body.noscroll{overflow:hidden}
 
 
 <div id="clockWarn" class="card hidden"><h2>Strap clock is wrong</h2><p style="margin:8px 0 12px;color:var(--muted);font-size:14px">The strap's clock shows <b id="clockWarnWhen"></b>, so it is not saving your heart rate or sleep. Setting its clock fixes that from now on. Data it skipped while the clock was wrong can't be recovered.</p><button id="clockFix">Set strap clock</button></div>
+<div id="needsWhoopWarn" class="card hidden"><h2>Strap needs one WHOOP app session</h2><p style="margin:8px 0 12px;color:var(--muted);font-size:14px">The strap is still waiting on its authorization token — it answers commands but won't release heart rate or history to this app. This happens after a reset or re-pair. Fix: turn the WHOOP app's Bluetooth on, open it, let it connect to the strap once, then close it and turn its Bluetooth off again. Come back here after that and tap Connect.</p><p style="margin:0;color:var(--muted);font-size:13px">The night currently on the strap will sync into WHOOP instead of here — it isn't lost, just not in Strap HR.</p></div>
 <div id="pastDay" class="hidden"></div>
 <div class="rings" id="liveRings">
   <button class="ring" data-go="sleep">
@@ -1062,6 +1063,7 @@ const STATUS = {
   pairing: ['Pairing mode needed: see More > log', 'var(--amber)'],
   live: ['Live', 'var(--green)'],
   nodata: ['Connected, but the strap sends no heart rate', 'var(--orange)'],
+  needswhoop: ['Strap needs one WHOOP app session — see below', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
 };
 function setStatus(key) {
@@ -1131,6 +1133,7 @@ async function listenWithPairing(c, key) {
 async function setup() {
   clearTimers();
   S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.rx = {}; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
+  showNeedsWhoopAuth(false);
   try {
     setStatus('connecting');
     log(`Connecting to ${S.device.name || 'strap'}…`);
@@ -1186,6 +1189,11 @@ function showClock(bad, sec) {
   $('clockWarn').classList.toggle('hidden', !bad);
   if (bad) $('clockWarnWhen').textContent = sec > 1e8 ? new Date(sec * 1000).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }) : 'no date';
 }
+function showNeedsWhoopAuth(bad) {
+  if (bad && !S.needsWhoopShown) log('No frames on the data channel while the second channel keeps repeating a message: the strap is waiting for WHOOP-app re-authorization, not an app bug. Received so far: ' + rxSummary());
+  S.needsWhoopShown = bad;
+  $('needsWhoopWarn').classList.toggle('hidden', !bad);
+}
 function clockReply(status, body) {
   const sec = body.length >= 5 ? (body[1] | (body[2] << 8) | (body[3] << 16) | (body[4] << 24)) >>> 0 : 0;
   const diff = sec - Math.floor(Date.now() / 1000);
@@ -1223,6 +1231,10 @@ function checkStream() {
     if (S.retries >= 3) setStatus('nodata');
     log(`No heart rate for ${S.lastSampleAt ? Math.round(quiet / 1000) + ' s' : 'a while'}; asking again (${S.retries}).`);
     if (S.retries === 1 || S.retries % 5 === 0) log('Received so far: ' + rxSummary());
+    // Commands work (hello/battery replies arrive) but the data channel has never produced a
+    // frame, while the second channel keeps repeating something: the strap is withholding data
+    // pending re-authorization through the WHOOP app, not a connection problem Strap HR can fix.
+    if (S.retries >= 3 && !S.rx?.data?.f && S.rx?.data2?.f) { setStatus('needswhoop'); showNeedsWhoopAuth(true); }
     send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
   }
   if (Date.now() - S.lastBatteryAsk > 600000) askBattery();
