@@ -1756,10 +1756,12 @@ const Sleep = {
     this.method = this.estimate(rows);
     const night = this.findNight(rows);
     if (!night) {
+      this.night = null;   // clear any night found on a previous refresh — it's no longer current
       $('sleepSub').textContent = rows.length
         ? `No sleep found in the last 36 hours (${rows.length.toLocaleString()} records)`
         : 'From the strap\'s stored history';
       ['sleepSummary', 'sleepChart', 'sleepLegend'].forEach(id => $(id).classList.add('hidden'));
+      Home.render();
       return;
     }
     this.night = night;
