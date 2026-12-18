@@ -2051,7 +2051,7 @@ async function dayActivityFor(d) {
 // Day switcher in the top bar: ‹ › step back through days that have saved data.
 const View = {
   off: 0,
-  pastActivity: null,  // auto-detected workouts + points for whichever past day is on screen
+  pastActivity: null,  // the frozen auto-detected workouts for whichever past day is on screen
   key() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - this.off); return d; },
   label() {
     if (!this.off) return 'Today';
@@ -2101,24 +2101,32 @@ const View = {
       + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : '')
       + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '')}</div>
       <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
-    // Auto-detected activity (same WHOOP-style detection used on today's Home view), added once computed.
-    const myOff = this.off;
-    log(`Checking activity for ${k}...`);
-    dayActivityFor(d).then(a => {
-      log(`${k}: ${a.minutes} min of HR data, ${a.workouts?.length || 0} auto-detected workout(s), max bpm seen ${Math.max(0, ...(a.workouts || []).map(w => w.max), 0)}`);
-      if (this.off !== myOff) return;
-      this.pastActivity = a;
+    // Auto-detected activity: always the frozen snapshot taken while that day was still "today" (see
+    // Day.refresh) — never recomputed here, so the same day always shows the same answer, every time.
+    const myOff = this.off, snap = store.get('dayWorkouts', {})[k];
+    const showPastActivity = (workouts, minutes) => {
+      this.pastActivity = { workouts };
       const card = $('pastDay').querySelector('.card');
       if (!card) return;
-      if (a.workouts?.length) {
+      if (workouts?.length) {
         const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const autoRows = a.workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'pauto:' + wi)).join('');
+        const autoRows = workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'pauto:' + wi)).join('');
         card.insertAdjacentHTML('beforeend', autoRows);
       }
       // If little heart-rate data was recorded that day, say so — a missing workout is usually a sync/connection gap, not a detection miss.
-      if (a.minutes < 1200) {
-        card.insertAdjacentHTML('beforeend', `<div class="act"><div class="what"><small class="fine">Only ${Math.round(a.minutes / 60)}h of heart-rate data recorded for this day — a workout that's missing here likely wasn't captured (connection drop or not yet synced), not a detection bug.</small></div></div>`);
+      if (minutes != null && minutes < 1200) {
+        card.insertAdjacentHTML('beforeend', `<div class="act"><div class="what"><small class="fine">Only ${Math.round(minutes / 60)}h of heart-rate data recorded for this day — a workout that's missing here likely wasn't captured (connection drop or not yet synced), not a detection bug.</small></div></div>`);
       }
+    };
+    if (snap) { showPastActivity(snap.workouts, snap.minutes); return; }
+    // No snapshot exists for this day (it was never "today" while this app was tracking it, e.g. an
+    // older or imported day) — compute it once and save it, so from now on this day never changes again.
+    dayActivityFor(d).then(a => {
+      if (this.off !== myOff) return;
+      const all = store.get('dayWorkouts', {});
+      all[k] = { workouts: a.workouts, minutes: a.minutes };
+      store.set('dayWorkouts', all);
+      showPastActivity(a.workouts, a.minutes);
     }).catch(e => log(`Activity check for ${k} failed: ${e.message}`));
   },
 };
@@ -2457,6 +2465,12 @@ const Day = {
       days[new Date().toDateString()] = +this.a.strain.toFixed(1);
       store.set('strainDays', Object.fromEntries(Object.entries(days).sort((x, y) => Date.parse(x[0]) - Date.parse(y[0])).slice(-60)));
     }
+    // Lock in today's detected activities as they stand right now. Once today becomes a past day, this
+    // frozen snapshot is what the day switcher shows — never recomputed, so it can't change its mind later
+    // (re-detecting live would use whatever Max/resting HR happen to be current, which drift over time).
+    { const dw = store.get('dayWorkouts', {});
+      dw[new Date().toDateString()] = { workouts: this.a.workouts, minutes: this.a.minutes };
+      store.set('dayWorkouts', Object.fromEntries(Object.entries(dw).sort((x, y) => Date.parse(x[0]) - Date.parse(y[0])).slice(-60))); }
     this.live = 0; this.lastLive = null;
     this.render();
   },
@@ -2703,7 +2717,10 @@ const Detail = {
       this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
     } else if (kind === 'pauto') {
       const w = View.pastActivity?.workouts?.[i]; if (!w) return;
-      this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, auto: true, pts: (View.pastActivity.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
+      Store.since('history', w.start, w.end).then(rows => {
+        const pts = rows.filter(r => r.t && r.bpm > 0).map(r => ({ t: r.t, bpm: r.bpm })).sort((a, b) => a.t - b.t);
+        this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, strain: w.strain, auto: true, pts });
+      });
     } else {
       const x = store.get('workouts', [])[i]; if (!x) return;
       const s0 = x.start / 1000, end = s0 + x.mins * 60;
@@ -3075,7 +3092,7 @@ async function importHistory(text) {
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -3089,7 +3106,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -3097,7 +3114,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
