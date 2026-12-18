@@ -845,6 +845,29 @@ const Whoop = (() => {
   const zoneFloor = (i, rest, max) => Math.round(rest + ZONES[i] * (max - rest));
   const zoneOf = (bpm, rest, max) => { let z = -1; ZONES.forEach((f, i) => { if (bpm >= zoneFloor(i, rest, max)) z = i; }); return z; };
 
+  // Best-effort guess at the kind of a detected workout, from the strap's own movement sensor
+  // (overall motion intensity in g, once a second — no gyroscope or GPS, so no step cadence or
+  // punch count, just how much the wrist is moving). This is a coarse heuristic, nothing like
+  // WHOOP's trained model, so it only ever offers a broad category and says it's a guess; the
+  // person still picks the exact sport via "Name this activity".
+  // 30-second buckets smooth over single-second noise: plenty to see a rest-vs-work rhythm
+  // (strength sets), but not fine enough to tell a run from a ride.
+  function classifyActivity(pts) {
+    const withMove = pts.filter(p => Number.isFinite(p.move));
+    if (withMove.length < pts.length * 0.5 || withMove.length < 60) return null;
+    const buckets = new Map();
+    for (const p of withMove) { const k = Math.floor(p.t / 30), b = buckets.get(k) || []; b.push(p.move); buckets.set(k, b); }
+    const bv = [...buckets.values()].map(b => b.reduce((s, v) => s + v, 0) / b.length);
+    if (bv.length < 4) return null;
+    const avg = bv.reduce((s, v) => s + v, 0) / bv.length;
+    if (avg <= 0) return null;
+    const lowFrac = bv.filter(v => v < avg * 0.35).length / bv.length;
+    const cv = Math.sqrt(bv.reduce((s, v) => s + (v - avg) ** 2, 0) / bv.length) / avg;
+    if (lowFrac >= 0.3) return 'Strength (guess)';       // clear rest gaps between efforts — sets, not continuous
+    if (cv >= 0.8) return 'High-intensity (guess)';       // continuous but irregular, spiky bursts
+    return 'Cardio (guess)';                               // continuous and fairly steady
+  }
+
   // All-day strain and automatic workout detection, from heart rate points [{t (s), bpm}] sorted by
   // time. Each point counts for the time to the next, capped at 5 s so gaps add nothing. A
   // workout is 10+ minutes where the per-minute heart rate stays at 40%+ of heart-rate reserve
@@ -879,7 +902,9 @@ const Whoop = (() => {
         if (!m) continue;
         tr += m.tr; for (const b of m.hr) { sum += b; n++; top = Math.max(top, b); }
       }
-      return { start: w.first * 60, end: (w.last + 1) * 60, strain: strain(tr), avg: Math.round(sum / n), max: top };
+      const start = w.first * 60, end = (w.last + 1) * 60;
+      return { start, end, strain: strain(tr), avg: Math.round(sum / n), max: top,
+        guess: classifyActivity(points.filter(p => p.t >= start && p.t < end)) };
     });
     return { trimp, strain: strain(trimp), workouts, minutes: keys.length };
   }
@@ -2027,7 +2052,7 @@ const Home = {
         <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
         <div class="when sleep">${fmtTime(n.main.start)}<br>${fmtTime(n.main.end)}</div></div>`);
     } else rows.push('<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>Sync the strap in the morning</small></div></div>');
-    (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || 'Activity',
+    (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -2043,8 +2068,8 @@ async function dayActivityFor(d) {
   const mid = new Date(d); mid.setHours(0, 0, 0, 0);
   const t0 = Math.floor(mid.getTime() / 1000), t1 = t0 + 86400;
   const bySec = new Map();
-  for (const r of await Store.since('history', t0, t1)) if (r.t && r.bpm > 0) bySec.set(r.t, r.bpm);
-  const points = [...bySec].map(([t, bpm]) => ({ t, bpm })).sort((a, b) => a.t - b.t);
+  for (const r of await Store.since('history', t0, t1)) if (r.t && r.bpm > 0) bySec.set(r.t, { bpm: r.bpm, move: r.move });
+  const points = [...bySec].map(([t, v]) => ({ t, bpm: v.bpm, move: v.move })).sort((a, b) => a.t - b.t);
   return { ...Whoop.dayActivity(points, Workout.restHr(), Workout.maxHr()), points };
 }
 
@@ -2110,7 +2135,7 @@ const View = {
       if (!card) return;
       if (workouts?.length) {
         const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const autoRows = workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'pauto:' + wi)).join('');
+        const autoRows = workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'pauto:' + wi)).join('');
         card.insertAdjacentHTML('beforeend', autoRows);
       }
       // If little heart-rate data was recorded that day, say so — a missing workout is usually a sync/connection gap, not a detection miss.
@@ -2443,13 +2468,14 @@ const Day = {
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const t0 = Math.floor(midnight / 1000);
     // Downloaded history (per second) first, then live samples fill any seconds it doesn't have.
+    // Only history carries the strap's movement reading; live samples just have heart rate.
     const bySec = new Map();
-    for (const r of await Store.since('history', t0)) if (r.t && r.bpm > 0) bySec.set(r.t, r.bpm);
+    for (const r of await Store.since('history', t0)) if (r.t && r.bpm > 0) bySec.set(r.t, { bpm: r.bpm, move: r.move });
     for (const r of await Store.since('samples', t0 * 1000)) {
       const t = Math.floor(r.t / 1000);
-      if (r.bpm > 0 && !bySec.has(t)) bySec.set(t, r.bpm);
+      if (r.bpm > 0 && !bySec.has(t)) bySec.set(t, { bpm: r.bpm, move: null });
     }
-    const points = [...bySec].map(([t, bpm]) => ({ t, bpm })).sort((a, b) => a.t - b.t);
+    const points = [...bySec].map(([t, v]) => ({ t, bpm: v.bpm, move: v.move })).sort((a, b) => a.t - b.t);
     this.a = Whoop.dayActivity(points, Workout.restHr(), Workout.maxHr());
     // Time in each heart-rate zone today (Z1-Z5), a gap over 5 s counts as 5 s.
     this.points = points;
@@ -2498,7 +2524,7 @@ const Day = {
     $('rStrainSub').textContent = a.workouts.length ? `${a.workouts.length} activit${a.workouts.length > 1 ? 'ies' : 'y'}` : 'today';
     const h = Math.floor(a.minutes / 60), m = a.minutes % 60;
     $('dSub').textContent = `From ${h ? h + 'h ' : ''}${m}m of heart rate today`;
-    $('dActs').innerHTML = a.workouts.length ? a.workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity',
+    $('dActs').innerHTML = a.workouts.length ? a.workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg} · max ${w.max}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)).join('')
       : '<div class="fine">None yet. An activity is 10+ minutes of raised heart rate.</div>';
     Home.render();
@@ -2714,12 +2740,12 @@ const Detail = {
     const [kind, idx] = key.split(':'), i = +idx;
     if (kind === 'auto') {
       const w = Day.a?.workouts?.[i]; if (!w) return;
-      this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
+      this.activity({ sport: autoSportName(w.start) || w.guess || 'Activity', start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
     } else if (kind === 'pauto') {
       const w = View.pastActivity?.workouts?.[i]; if (!w) return;
       Store.since('history', w.start, w.end).then(rows => {
         const pts = rows.filter(r => r.t && r.bpm > 0).map(r => ({ t: r.t, bpm: r.bpm })).sort((a, b) => a.t - b.t);
-        this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, strain: w.strain, auto: true, pts });
+        this.activity({ sport: autoSportName(w.start) || w.guess || 'Activity', start: w.start, end: w.end, strain: w.strain, auto: true, pts });
       });
     } else {
       const x = store.get('workouts', [])[i]; if (!x) return;
@@ -2740,7 +2766,7 @@ const Detail = {
     }).join('');
     const day = new Date(a.start * 1000).toDateString() === new Date().toDateString() ? 'Today' : new Date(a.start * 1000).toLocaleDateString([], { weekday: 'long' });
     this.open(a.sport, `<div class="dsub">${day} ${fmtTime(a.start)} to ${fmtTime(a.end)}</div>
-      ${a.auto ? `<button class="dashrow" id="nameAct"><span>${a.sport === 'Activity' ? 'Name this activity' : 'Change: ' + a.sport}</span><em>›</em></button>` : ''}
+      ${a.auto ? `<button class="dashrow" id="nameAct"><span>${a.sport === 'Activity' ? 'Name this activity' : a.sport.endsWith('(guess)') ? 'Confirm or change: ' + a.sport : 'Change: ' + a.sport}</span><em>›</em></button>` : ''}
       <div class="bigstrain"><b>${strain.toFixed(1)}</b><span>ACTIVITY STRAIN</span></div>
       <canvas id="dChart" class="dchart"></canvas>
       <div class="dur"><span>DURATION</span><b>${fmtHMS(dur)}</b></div>${rows}
