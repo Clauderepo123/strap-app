@@ -831,7 +831,9 @@ const Whoop = (() => {
   // A minute counts as sleep-like when its average movement is near your own floor AND its
   // heart rate is within 12 bpm of your lowest; a 15-minute vote (60%) then smooths out
   // single twitches, so a brief stir doesn't end the sleep.
+  let lastSleepInfo = null;   // thresholds the last markSleep call used, for diagnosing a missed night
   function markSleep(rows) {
+    lastSleepInfo = null;
     const mins = new Map();
     for (const r of rows) {
       const k = Math.floor(r.t / 60);
@@ -852,6 +854,7 @@ const Whoop = (() => {
     const floor = q(per.map(m => m.mv), 0.1);
     const stillT = Math.max(floor * 3, floor + 0.008);
     const hrT = useHr ? q(per.map(m => m.hr), 0.05) + 12 : Infinity;
+    lastSleepInfo = { stillT, hrT };
     const cand = per.map(m => m.mv != null && m.mv <= stillT && (m.hr == null || m.hr <= hrT) ? 1 : 0);
     const asleepMin = new Map();
     for (let i = 0, lo = 0, hi = 0, c = 0; i < per.length; i++) {
@@ -1135,7 +1138,7 @@ const Whoop = (() => {
     return ep.map((e, i) => ({ t: e.t, stage: out[i] }));
   }
 
-  return { respiratoryRate, sleepStages, dayActivity, trimpStep, strain, zoneOf, zoneFloor, ZONES, markSleep, UUID, TYPE, OP, META, SLEEP_STATES, crc16, crc32, buildFrame, hello, realtimeHR, battery, buzz,
+  return { respiratoryRate, sleepStages, dayActivity, trimpStep, strain, zoneOf, zoneFloor, ZONES, markSleep, sleepInfo: () => lastSleepInfo, UUID, TYPE, OP, META, SLEEP_STATES, crc16, crc32, buildFrame, hello, realtimeHR, battery, buzz,
            sendHistory, historyAck, abortHistory, parseMetadata, parseV18, startRaw, stopRaw, toggleImu, parseImu, classifyMotion, motionFeatures, matchKnownMotion,
            Reassembler, parseHeartRate, parseStandardHR, parseResponse, hex };
 })();
@@ -1758,13 +1761,11 @@ const Sleep = {
     const newest = all.reduce((m, r) => Math.max(m, r.t), 0);
     const rows = all.filter(r => r.t >= newest - 36 * 3600).sort((a, b) => a.t - b.t);
     this.method = this.estimate(rows);
+    this.checkLastNight(all);
     const night = this.findNight(rows);
     if (!night) {
       this.night = null;   // clear any night found on a previous refresh — it's no longer current
-      // Say how far the stored history actually reaches: if the newest record is from before last
-      // night, the night was never downloaded here (not a detection problem).
-      $('sleepSub').textContent = rows.length
-        ? `No sleep found. Newest stored record: ${fmtDateTime(newest)} (${rows.length.toLocaleString()} records in the 36 h before it)`
+      $('sleepSub').textContent = rows.length ? `No sleep found. ${this.lastNightNote()}`
         : 'No stored history yet. Tap Sync to download it from the strap.';
       ['sleepSummary', 'sleepChart', 'sleepLegend'].forEach(id => $(id).classList.add('hidden'));
       Home.render();
@@ -1777,7 +1778,37 @@ const Sleep = {
   // Marks each record r.asleep; see Whoop.markSleep.
   estimate(rows) { return Whoop.markSleep(rows); },
 
-  // The biggest sleep, joining pieces separated by up to 45 minutes.
+  // What's actually stored for last night (6 PM yesterday to noon today), so a missing night can be
+  // told apart: never downloaded to this phone, versus downloaded but not recognised as sleep.
+  checkLastNight(all) {
+    const a = new Date(); a.setDate(a.getDate() - 1); a.setHours(18, 0, 0, 0);
+    const b = new Date(); b.setHours(12, 0, 0, 0);
+    const t0 = a / 1000, t1 = Math.min(b / 1000, Date.now() / 1000);
+    const mins = new Map();
+    for (const r of all) if (r.t >= t0 && r.t < t1) {
+      const k = Math.floor(r.t / 60), m = mins.get(k) || { asleep: false, hr: [], mv: [] };
+      if (r.asleep) m.asleep = true;
+      if (r.bpm > 0) m.hr.push(r.bpm);
+      if (Number.isFinite(r.move)) m.mv.push(r.move);
+      mins.set(k, m);
+    }
+    const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+    const ms = [...mins.values()];
+    this.lastNight = { mins: ms.length, asleep: ms.filter(m => m.asleep).length,
+      hr: med(ms.map(m => med(m.hr)).filter(v => v != null)), mv: med(ms.map(m => med(m.mv)).filter(v => v != null)),
+      info: Whoop.sleepInfo() };
+  },
+  lastNightNote() {
+    const L = this.lastNight;
+    if (!L) return '';
+    if (L.mins < 30) return 'Last night isn\'t on this phone: none of its records were downloaded. If the WHOOP app connected to the strap overnight or this morning, it took the night first.';
+    const h = Math.floor(L.mins / 60), m = L.mins % 60, i = L.info, why = [];
+    if (i && Number.isFinite(i.hrT)) why.push(`median heart rate ${L.hr ?? '?'}, sleep needs ≤ ${Math.round(i.hrT)}`);
+    if (i) why.push(`median movement ${L.mv?.toFixed(3) ?? '?'} g, sleep needs ≤ ${i.stillT.toFixed(3)} g`);
+    return `${h}h ${m}m of last night is downloaded, but only ${L.asleep} min of it looked like sleep${why.length ? ` (${why.join('; ')})` : ''}.`;
+  },
+
+  // The latest night's sleep, joining pieces separated by up to 45 minutes.
   findNight(rows) {
     const blocks = [];
     let cur = null;
@@ -1787,7 +1818,11 @@ const Sleep = {
       if (cur && r.t - cur.end <= 45 * 60) { cur.end = r.t; cur.n++; }
       else blocks.push(cur = { start: r.t, end: r.t, n: 1 });
     }
-    const main = blocks.filter(b => b.end - b.start >= 20 * 60).sort((a, b) => b.n - a.n)[0];
+    // The most recent proper night (3 h+) beats an older, longer one, so last night shows even when
+    // the night before it was longer; a shorter block (a nap) only counts if there's nothing else.
+    const real = blocks.filter(b => b.end - b.start >= 20 * 60);
+    const main = real.filter(b => b.end - b.start >= 3 * 3600).sort((a, b) => b.end - a.end)[0]
+      || real.sort((a, b) => b.n - a.n)[0];
     if (!main) return null;
     // Include the settling time before sleep and a little after waking, for the chart.
     const from = main.start - 45 * 60, to = main.end + 30 * 60;
@@ -2207,7 +2242,7 @@ const Home = {
       rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
         <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
         <div class="when sleep">${fmtTime(n.main.start)}<br>${fmtTime(n.main.end)}</div></div>`);
-    } else rows.push('<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>Sync the strap in the morning</small></div></div>');
+    } else rows.push(`<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>${Sleep.lastNightNote() || 'Sync the strap in the morning'}</small></div></div>`);
     (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
