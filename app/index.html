@@ -1362,7 +1362,7 @@ function onSample(s) {
   }
   if (!S.clockLogged && s.strapTime > 1.5e9) { S.clockLogged = true; const d = s.strapTime - Math.floor(now / 1000); log(`Strap clock ${new Date(s.strapTime * 1000).toLocaleString()} vs phone ${new Date(now).toLocaleString()}: strap is ${d >= 0 ? 'ahead by' : 'behind by'} ${Math.abs(d)} s. Wear byte ${s.wear}.`); }
   $('bpm').textContent = s.bpm > 0 ? s.bpm : '--';
-  if (s.bpm > 0) { Workout.onBpm(s.bpm, now); Day.onBpm(s.bpm, now); Stress.onSample(s.bpm, s.rr, now); }
+  if (s.bpm > 0) { Workout.onBpm(s.bpm, now); Day.onBpm(s.bpm, now); Stress.onSample(s.bpm, s.rr, now); Workout.bumpMaxHr(s.bpm); }
   $('homeHr').textContent = s.bpm > 0 ? s.bpm : '--';
   $('homeHrSub').textContent = s.bpm > 0 ? 'bpm · live' : 'no reading';
   S.packets = (S.packets || 0) + 1;
@@ -2266,6 +2266,18 @@ const Workout = {
 
   maxHr() { const v = +$('maxHr').value; return v >= 120 && v <= 230 ? v : store.get('maxHr', 184); },
   restHr() { return Sleep.night?.resting || store.get('restHr', 60); },
+  // A new personal peak raises Max HR (never lowers it from one reading) so strain stays accurate
+  // without the user having to find and type in their real max HR themselves.
+  bumpMaxHr(bpm) {
+    const cur = this.maxHr();
+    if (bpm > cur && bpm <= 230) {
+      store.set('maxHr', bpm);
+      $('maxHr').value = bpm;
+      this.showRange();
+      log(`New peak heart rate ${bpm} bpm — Max HR raised from ${cur} to ${bpm}.`);
+      Day.refresh();
+    }
+  },
 
   init() {
     $('maxHr').value = store.get('maxHr', 184);
