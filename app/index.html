@@ -2278,6 +2278,13 @@ const Workout = {
       Day.refresh();
     }
   },
+  // Catches up Max HR against history already on the phone, not just new live readings - so a
+  // real peak from a past workout fixes it right away instead of waiting to be hit again live.
+  async scanPeakHr() {
+    let peak = 0;
+    for (const r of await Store.since('history', 1)) if (r.bpm > peak) peak = r.bpm;
+    if (peak > 0) this.bumpMaxHr(peak);
+  },
 
   init() {
     $('maxHr').value = store.get('maxHr', 184);
@@ -2285,6 +2292,7 @@ const Workout = {
     $('workoutBtn').onclick = () => this.w ? this.end() : this.start();
     this.w = store.get('workout', null);     // resume after a reload
     this.showRange(); this.render(); this.showHistory();
+    this.scanPeakHr();
   },
 
   showRange() { $('hrRange').textContent = `bpm · resting ${this.restHr()}`; },
