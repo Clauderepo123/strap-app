@@ -169,7 +169,7 @@
   button.ring { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; letter-spacing: normal; text-transform: none; font-weight: 400; }
   .ring-val small { color: inherit; }
   .monitors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-  button.mon { text-align: left; margin: 0; padding: 16px; font-weight: 400; letter-spacing: normal; text-transform: none; }
+  button.mon { text-align: left; margin: 0; padding: 16px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--text); }
   .mon h2 { font-size: 12px; }
   .mon-v { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
   .mon-v b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -434,6 +434,7 @@ body.noscroll{overflow:hidden}
   <button class="card mon" id="homeStressCard"><h2>Stress monitor ›</h2><div class="mon-v"><b id="homeStress">–</b><span id="homeStressSub">No data</span></div></button>
 </div>
 
+<button class="card mon" id="homeSteps" style="width:100%;text-align:left;margin-bottom:12px"><h2>Steps ›</h2><div class="mon-v"><b id="homeStepsV">–</b><span id="homeStepsSub">Sync to count</span></div></button>
 <span class="hidden"><b id="homeHr"></b><span id="homeHrSub"></span><b id="homeHrv"></b><span id="homeHrvSub"></span></span>
 <button id="connectBtn">Connect to strap</button>
 <button id="connectAll" class="secondary">Strap not listed? Show all devices</button>
@@ -664,6 +665,23 @@ body.noscroll{overflow:hidden}
 <div class="card switch">
   <div><h2>Record</h2><small id="savedCount">0 samples saved today</small></div>
   <input type="checkbox" id="recordToggle" checked>
+</div>
+
+<div class="card">
+  <div class="switch"><div><h2>Sync automatically</h2><small>Downloads history after connecting, when you open the app, and every 20 minutes. Pull down on any page to sync now.</small></div>
+    <input type="checkbox" id="autoSyncToggle" checked></div>
+  <div class="switch" style="margin-top:14px"><div><h2>Connect automatically</h2><small>Reconnects to your strap when the app opens, without the device list.</small></div>
+    <input type="checkbox" id="autoConnectToggle" checked></div>
+  <div class="fine" style="margin-top:10px">The iPhone pauses the app in the background, so syncing happens while the app is open.</div>
+</div>
+
+<div class="card" id="stepCard">
+  <h2>Steps</h2><small class="sub" id="stepStatus"></small>
+  <button class="secondary" id="stepWalkBtn" style="margin-top:12px">Start counted walk</button>
+  <div class="form"><label class="hidden">Steps you took<input id="stepWalkN" type="number" inputmode="numeric" min="20" placeholder="200"></label></div>
+  <div class="fine" id="stepWalkMsg"></div>
+  <div class="fine">Optional: walk about 200 steps while counting them (or compare with your iPhone's Health app), with the strap on.
+    The app then knows exactly which part of the strap's data is the step count.</div>
 </div>
 
 <div class="row">
@@ -1247,7 +1265,7 @@ const Store = (() => {
   let dbp;
   function db() {
     if (!dbp) dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open('strap-hr', 2);
+      const req = indexedDB.open('strap-hr', 3);
       req.onupgradeneeded = e => {
         const d = req.result;
         if (e.oldVersion < 1) {
@@ -1257,6 +1275,10 @@ const Store = (() => {
         if (e.oldVersion < 2) {
           // One row per stored second, keyed so a batch served twice is not saved twice.
           d.createObjectStore('history', { keyPath: 'k' }).createIndex('t', 't');
+        }
+        if (e.oldVersion < 3) {
+          // The raw bytes of each history record, kept 3 days for the step finder.
+          d.createObjectStore('recbytes', { keyPath: 't' }).createIndex('t', 't');
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -1295,7 +1317,8 @@ const Store = (() => {
   }
   async function clear() {
     const d = await db();
-    const tx = d.transaction(['samples', 'raw', 'history'], 'readwrite');
+    const tx = d.transaction(['samples', 'raw', 'history', 'recbytes'], 'readwrite');
+    tx.objectStore('recbytes').clear();
     tx.objectStore('samples').clear();
     tx.objectStore('raw').clear();
     tx.objectStore('history').clear();
@@ -1313,7 +1336,28 @@ const Store = (() => {
       tx.onabort = () => reject(tx.error || new Error('save aborted'));
     });
   }
-  return { add, since, edge, clear, putAll };
+  // Several stores in one transaction, so a batch is saved whole or not at all.
+  async function putMany(byStore) {
+    const names = Object.keys(byStore).filter(k => byStore[k]?.length);
+    if (!names.length) return;
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(names, 'readwrite');
+      for (const n of names) { const os = tx.objectStore(n); for (const r of byStore[n]) os.put(r); }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('save aborted'));
+    });
+  }
+  async function pruneBefore(store, key) {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(IDBKeyRange.upperBound(key));
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    });
+  }
+  return { add, since, edge, clear, putAll, putMany, pruneBefore };
 })();
 
 // ---------- page state ----------
@@ -1330,7 +1374,9 @@ function log(msg) {
   const t = new Date().toTimeString().slice(0, 8);
   S.logLines.push(`${t}  ${msg}`);
   if (S.logLines.length > 400) S.logLines.shift();
-  $('log').textContent = S.logLines.slice().reverse().join('\n');
+  if (S.logDraw) return;
+  S.logDraw = true;
+  requestAnimationFrame(() => { S.logDraw = false; $('log').textContent = S.logLines.slice().reverse().join('\n'); });
 }
 
 const STATUS = {
@@ -1390,6 +1436,7 @@ async function choose(all) {
   $('title').textContent = S.device.name || 'Strap HR';
   S.device.addEventListener('gattserverdisconnected', onDisconnected);
   S.want = true;
+  S.userDisconnected = false;
   keepAwake();
   await setup();
 }
@@ -1529,6 +1576,7 @@ function startStreaming() {
   setTimeout(askClock, 1000);
   clearInterval(S.watchdog);
   S.watchdog = setInterval(checkStream, 15000);
+  setTimeout(() => AutoSync.maybe('connected'), 4000);
 }
 
 // The strap can stop streaming; ask again when it goes quiet.
@@ -1676,6 +1724,7 @@ function scheduleReconnect() {
 
 function disconnect() {
   S.want = false;
+  S.userDisconnected = true;
   if (S.device?.gatt.connected) {
     send(Whoop.realtimeHR(nextSeq(), false), 'live heart rate off');
     writeQueue.p.finally(() => S.device.gatt.disconnect());
@@ -1715,15 +1764,19 @@ const Sync = {
   // console logs and three battery-pack wrappers. Metadata frames mark the edges and don't count.
   MEMBERS: new Set([0x2f, 0x30, 0x32, 0x35, 0x36, 0x37]),
 
-  start() {
-    if (!S.device?.gatt.connected) return;
-    if (typeof ImuScan !== 'undefined' && ImuScan.active) { alert('Finish the motion scan (beta) first.'); return; }
+  start(auto = false) {
+    if (!S.device?.gatt.connected || this.active) return;
+    if (typeof ImuScan !== 'undefined' && ImuScan.active) { if (!auto) alert('Finish the motion scan (beta) first.'); return; }
     if (!prefs.get('historyOk', false)) {
+      if (auto) return;
       const ok = confirm('Download the strap\'s stored history?\n\nEach batch is removed from the strap once it is saved on this phone, so the WHOOP app will not get those hours. This cannot be undone.');
       if (!ok) return;
       prefs.set('historyOk', true);
     }
-    Object.assign(this, { active: true, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null, lastToken: null, saving: false });
+    Object.assign(this, { active: true, auto, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null, lastToken: null, saving: false });
+    Steps.prev = null;
+    this.prevStatus = $('statusText').textContent;
+    $('statusText').textContent = 'Syncing…';
     S.skipped0 = S.reassemblers.data?.skipped || 0;
     $('syncBtn').disabled = true;
     $('syncProgress').classList.remove('hidden');
@@ -1754,7 +1807,10 @@ const Sync = {
     }
     if (type === Whoop.TYPE.history) {
       const r = Whoop.parseV18(f.inner);
-      this.batch.push(r ? { ...r, k: `${r.t}-${r.index}` } : { k: 'x' + Whoop.hex(f.inner.slice(0, 12)), t: 0, other: f.inner[1], hex: Whoop.hex(f.inner) });
+      if (r) {
+        const b = Uint8Array.from(f.inner), st = Steps.ofRecord(b, r.t);
+        this.batch.push({ ...r, k: `${r.t}-${r.index}`, ...(st !== undefined && { st }), b });
+      } else this.batch.push({ k: 'x' + Whoop.hex(f.inner.slice(0, 12)), t: 0, other: f.inner[1], hex: Whoop.hex(f.inner) });
       return;
     }
     if (type === 0x32) {   // console log from the strap: keep the readable text for the log
@@ -1803,8 +1859,8 @@ const Sync = {
     }
     this.saving = true;
     try {
-      await Store.putAll('history', rows.filter(r => r.t || r.hex));
-      if (extras.length) await Store.putAll('raw', extras);
+      await Store.putMany({ history: rows.filter(r => r.t || r.hex).map(({ b, ...r }) => r), raw: extras,
+        recbytes: rows.filter(r => r.t && r.b).map(r => ({ t: r.t, b: r.b })) });
     } catch (e) {
       this.saving = false;
       send(Whoop.abortHistory(nextSeq()), 'stop history');
@@ -1825,6 +1881,7 @@ const Sync = {
     send(Whoop.historyAck(nextSeq(), m.token), `acknowledge batch ${this.batches}`);
     const span = this.first ? `${fmtDateTime(this.first)} → ${fmtDateTime(this.last)}` : '';
     this.show(`Downloading… ${this.total.toLocaleString()} records in ${this.batches} batches<br><small>${span}</small>`);
+    $('statusText').textContent = `Syncing… ${this.total.toLocaleString()}`;
   },
 
   async finish() {
@@ -1857,6 +1914,8 @@ const Sync = {
     await Day.refresh();
     await View.render();   // picks up the invalidation above immediately if a past day is on screen right now
     Workout.scanPeakHr();   // only looks at the newly downloaded records
+    try { await Store.pruneBefore('recbytes', Math.floor(Date.now() / 1000) - 3 * 86400); } catch (e) { log('Could not tidy old raw records: ' + e.message); }
+    Steps.afterSync(this.first, this.last);
   },
 
   stop(reason, warn = false, ok = false) {
@@ -1866,6 +1925,8 @@ const Sync = {
     this.show(msg);
     store.set('lastSync', { at: Date.now(), msg });
     log('History download ' + (ok ? 'finished' : 'stopped') + ': ' + reason);
+    AutoSync.done(ok || warn);
+    if (this.prevStatus != null && /^Syncing/.test($('statusText').textContent)) $('statusText').textContent = this.prevStatus;
     if (S.device?.gatt.connected) {
       send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
       $('syncBtn').disabled = false;
@@ -2520,6 +2581,7 @@ const PullRefresh = {
     // Belt-and-suspenders: whatever happens below, the indicator always comes back down —
     // nothing left stuck on screen if a refresh hangs or throws in an unexpected way.
     const safety = setTimeout(() => { log('Pull-to-refresh: taking too long, giving up on it.'); this.finish(); }, 8000);
+    AutoSync.maybe('pull');
     try { await Promise.all([Sleep.refresh(), Day.refresh()]); await View.render(); }
     catch (e) { log('Pull-to-refresh failed: ' + e.message); }
     finally { clearTimeout(safety); this.finish(); }
@@ -2537,6 +2599,278 @@ document.addEventListener('touchend', () => PullRefresh.onEnd());
 document.addEventListener('touchcancel', () => PullRefresh.onEnd());
 
 // Health tab: recovery details, live stress and 30-night trends.
+// ---------- steps ----------
+// The strap's per-second history record has ~40 bytes nobody has publicly decoded. If one of them is
+// a step count, it either climbs by a few each second while you walk (a running counter) or holds
+// 0-8 steps for that second, and it stays at zero while you're still. search() looks for a field that
+// behaves like that against the strap's own movement reading; a counted walk (checkWalk) confirms it
+// by matching your count. Until then, or if there's no such field, steps are estimated from movement.
+// Raw records are kept for 3 days (store 'recbytes') so a field found later can be applied backwards.
+const Steps = {
+  // Bytes already known to be something else (see parseV18), plus the header.
+  SKIP: new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 33, 34, 35, 36, 65, 66, 73]),
+  prev: null,
+  field() { if (this._f === undefined) this._f = store.get('stepField', null); return this._f; },
+  setField(f) { this._f = f; store.set('stepField', f); },
+  read(b, o, w) {
+    if (o + w > b.length) return null;
+    return w === 1 ? b[o] : w === 2 ? b[o] | (b[o + 1] << 8) : (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+  },
+  // Steps in this record's second, from the found field; undefined while none is known.
+  ofRecord(b, t, f = this.field(), state = this) {
+    if (!f) return undefined;
+    const v = this.read(b, f.o, f.w);
+    if (v == null) return undefined;
+    if (f.kind === 'per') return v <= 8 ? v : 0;
+    const p = state.prev; state.prev = { t, v };
+    if (!p || t - p.t < 1 || t - p.t > 3) return 0;
+    const d = v - p.v;
+    return d >= 0 && d <= 10 ? d : 0;
+  },
+  cands(len) {
+    const out = [];
+    for (let o = 0; o < len; o++) for (const w of [1, 2, 4]) {
+      let ok = o + w <= len;
+      for (let i = o; ok && i < o + w; i++) if (this.SKIP.has(i)) ok = false;
+      if (ok) out.push({ o, w });
+    }
+    return out;
+  },
+  moves(recs) { return recs.map(r => Whoop.parseV18(r.b)?.move ?? null); },
+  // Steps a candidate field gives over these records (both readings: counter and per-second).
+  count(recs, o, w) {
+    let cum = 0, per = 0, pv = null, pt = 0;
+    for (const r of recs) {
+      const v = this.read(r.b, o, w); if (v == null) continue;
+      if (v <= 8) per += v;
+      if (pv != null && r.t - pt >= 1 && r.t - pt <= 3) { const d = v - pv; if (d >= 0 && d <= 10) cum += d; }
+      pv = v; pt = r.t;
+    }
+    return { cum, per };
+  },
+  // Score every candidate against movement: a step field rises when you move and not when you're still.
+  analyze(recs) {
+    if (recs.length < 600) return { why: 'not enough downloaded records yet' };
+    const mv = this.moves(recs), ok = mv.filter(v => v != null).sort((a, b) => a - b);
+    if (ok.length < 600) return { why: 'no movement readings' };
+    const q = p => ok[Math.floor(p * (ok.length - 1))], hiT = Math.max(0.02, q(0.85)), loT = q(0.5);
+    if (hiT <= loT * 1.5) return { why: 'not enough movement in the last few hours' };
+    const span = recs[recs.length - 1].t - recs[0].t || 1, found = [];
+    for (const { o, w } of this.cands(recs[0].b.length)) {
+      let n = 0, cOk = 0, cPos = 0, cSum = 0, cPosM = 0, cPosS = 0, pOk = 0, pNz = 0, pSum = 0, pM = 0, pS = 0, nM = 0, nS = 0, pv = null, pt = 0;
+      for (let i = 0; i < recs.length; i++) {
+        const v = this.read(recs[i].b, o, w); if (v == null) { pv = null; continue; }
+        const m = mv[i], moving = m != null && m >= hiT, still = m != null && m <= loT;
+        if (pv != null && recs[i].t - pt >= 1 && recs[i].t - pt <= 3) {
+          n++; const d = v - pv, small = d >= 0 && d <= 10;
+          if (small) cOk++;
+          if (small && d > 0) { cPos++; cSum += d; if (moving) cPosM++; if (still) cPosS++; }
+          if (v <= 8) { pOk++; if (v > 0) { pNz++; pSum += v; if (moving) pM += v; if (still) pS += v; } }
+          if (moving) nM++; if (still) nS++;
+        }
+        pv = v; pt = recs[i].t;
+      }
+      if (n < 500 || !nM || !nS) continue;
+      const day = s => s / span * 86400;
+      const rM = cPosM / nM, rS = cPosS / nS;
+      if (cOk / n >= 0.98 && cPos >= 30 && cPos / n < 0.7 && rM >= 0.1 && rM >= 4 * rS && day(cSum) >= 200 && day(cSum) <= 80000)
+        found.push({ o, w, kind: 'cum', score: (rM - rS) * Math.log(cPos), perDay: Math.round(day(cSum)) });
+      const mM = pM / nM, mS = pS / nS;
+      if (pOk / n >= 0.98 && pNz >= 30 && pNz / n < 0.7 && mM >= 0.1 && mM >= 4 * mS && day(pSum) >= 200 && day(pSum) <= 80000)
+        found.push({ o, w, kind: 'per', score: (mM - mS) * Math.log(pNz), perDay: Math.round(day(pSum)) });
+    }
+    found.sort((a, b) => b.score - a.score || a.w - b.w);
+    return { found };
+  },
+  async search() {
+    store.set('stepSearchAt', Date.now());
+    const recs = await Store.since('recbytes', Date.now() / 1000 - 6 * 3600);
+    const r = this.analyze(recs);
+    if (!r.found) { log(`Step finder: ${r.why}.`); return null; }
+    if (!r.found.length) { log(`Step finder: looked at ${recs.length} records; no field behaves like a step count yet.`); return null; }
+    const best = r.found[0];
+    log(`Step finder: byte ${best.o} (${best.w * 8}-bit, ${best.kind === 'cum' ? 'running counter' : 'steps per second'}) rises with movement, about ${best.perDay.toLocaleString()} steps a day. Using it; a counted walk confirms it.`);
+    this.setField({ o: best.o, w: best.w, kind: best.kind, confirmed: false, at: Date.now() });
+    await this.backfill();
+    return best;
+  },
+  // A counted walk: whichever field went up by your count during it is the step count.
+  async checkWalk() {
+    const walk = store.get('stepWalk', null);
+    if (!walk?.to || !walk.n) return 'Do a counted walk first.';
+    const recs = await Store.since('recbytes', walk.from - 3, walk.to + 3);
+    if (recs.length < (walk.to - walk.from) * 0.5) return 'The walk isn\'t downloaded yet. Sync, then it\'s checked automatically.';
+    // A near-exact match is convincing on its own; a looser one must also behave like steps overall.
+    const auto = this.analyze(await Store.since('recbytes', Date.now() / 1000 - 6 * 3600)).found || [];
+    const inAuto = c => auto.some(a => a.o === c.o && a.w === c.w && a.kind === c.kind);
+    let best = null;
+    for (const { o, w } of this.cands(recs[0].b.length)) {
+      const c = this.count(recs, o, w);
+      for (const kind of ['cum', 'per']) {
+        const s = c[kind], err = Math.abs(s - walk.n) / walk.n, cand = { o, w, kind, s, err };
+        // Ties (an 8-bit and a 16-bit reading of the same counter): prefer the one that behaves like
+        // steps overall, then the wider one, which doesn't wrap every 256 steps.
+        if (!best || err < best.err - 1e-9 || (Math.abs(err - best.err) < 1e-9 && (inAuto(cand) > inAuto(best) || (inAuto(cand) === inAuto(best) && w > best.w))))
+          best = cand;
+      }
+    }
+    // The same counter read wider (16 instead of 8 bits) doesn't wrap; take it if it's about as close.
+    if (best?.kind === 'cum') for (const w of [2, 4]) if (w > best.w) {
+      const s2 = this.count(recs, best.o, w).cum, e2 = Math.abs(s2 - walk.n) / walk.n;
+      if (e2 <= best.err + 0.03 && Math.abs(s2 - best.s) <= Math.max(3, best.s * 0.03)) { best = { ...best, w, s: s2, err: e2 }; break; }
+    }
+    const behaves = best && inAuto(best);
+    walk.checked = true; store.set('stepWalk', walk);
+    if (best && (best.err <= 0.08 || (best.err <= 0.2 && behaves))) {
+      this.setField({ o: best.o, w: best.w, kind: best.kind, confirmed: true, at: Date.now() });
+      log(`Step finder: confirmed by your walk. Byte ${best.o} counted ${best.s} of your ${walk.n} steps.`);
+      await this.backfill();
+      return `Found it: the strap counted ${best.s} of your ${walk.n} steps. Steps now come from the strap.`;
+    }
+    // No field matches: calibrate the movement estimate to the walk instead.
+    const mv = this.moves(recs), est = mv.filter(v => v != null && v >= this.moveT()).length * 1.8;
+    if (this.field() && !this.field().confirmed) this.setField(null);
+    if (est > 20) store.set('stepScale', Math.max(0.3, Math.min(3, walk.n / est)));
+    log(`Step finder: no field matched the ${walk.n}-step walk (closest: ${best ? best.s : 0}). Estimate rescaled.`);
+    return `No step counter matched your ${walk.n} steps, so this strap probably doesn't store steps. The movement estimate is now tuned to your walk.`;
+  },
+  moveT() { return 0.06; },
+  // Daily total from history rows: the strap's count where known, the movement estimate elsewhere.
+  forRows(rows) {
+    let n = 0, have = 0, est = 0;
+    const T = this.moveT(), k = 1.8 * store.get('stepScale', 1);
+    for (const r of rows) {
+      if (r.st !== undefined) { n += r.st; have++; }
+      else if (r.move != null && r.move >= T) est += k;
+    }
+    return { n: Math.round(n + est), exact: rows.length > 0 && have / rows.length > 0.9 };
+  },
+  saveDay(key, v) {
+    const d = store.get('stepDays', {}); d[key] = v;
+    store.set('stepDays', Object.fromEntries(Object.entries(d).sort((x, y) => Date.parse(x[0]) - Date.parse(y[0])).slice(-90)));
+  },
+  async updateDays(first, last) {
+    const d = new Date(first * 1000); d.setHours(0, 0, 0, 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    for (; d < today && d.getTime() / 1000 <= last; d.setDate(d.getDate() + 1)) {
+      const t0 = d.getTime() / 1000, rows = (await Store.since('history', t0, t0 + 86399)).filter(r => r.t);
+      if (rows.length) this.saveDay(d.toDateString(), this.forRows(rows));
+    }
+  },
+  // Apply a newly found field to the last 3 days of downloaded records.
+  async backfill() {
+    const f = this.field(); if (!f) return;
+    const now = Date.now() / 1000;
+    for (let day = 3; day >= 0; day--) {
+      const d = new Date((now - day * 86400) * 1000); d.setHours(0, 0, 0, 0);
+      const t0 = d.getTime() / 1000, t1 = t0 + 86399;
+      const recs = await Store.since('recbytes', t0, t1); if (!recs.length) continue;
+      const st = new Map(), state = { prev: null };
+      for (const r of recs) st.set(r.t, this.ofRecord(r.b, r.t, f, state));
+      const rows = (await Store.since('history', t0, t1)).filter(r => st.has(r.t));
+      for (const r of rows) r.st = st.get(r.t);
+      if (rows.length) await Store.putMany({ history: rows });
+      if (day) this.saveDay(d.toDateString(), this.forRows((await Store.since('history', t0, t1)).filter(r => r.t)));
+    }
+    log('Step finder: applied to the last 3 days.');
+  },
+  async afterSync(first, last) {
+    try {
+      if (!this.field() && Date.now() - store.get('stepSearchAt', 0) > 3600000) await this.search();
+      const walk = store.get('stepWalk', null);
+      if (walk?.to && !walk.checked && last && last >= walk.to) { const msg = await this.checkWalk(); $('stepWalkMsg').textContent = msg; }
+      if (first) await this.updateDays(first, last);
+      await Day.refresh();
+    } catch (e) { log('Steps: ' + e.message); }
+    this.render();
+  },
+  render() {
+    const f = this.field();
+    $('stepStatus').textContent = f?.confirmed ? `Found in the strap's data and confirmed by your walk (byte ${f.o}).`
+      : f ? `Probably found in the strap's data (byte ${f.o}, matched to your movement). Do a counted walk to confirm.`
+      : store.get('stepWalk', null)?.checked ? 'This strap doesn\'t seem to store steps. Showing an estimate from movement, tuned to your walk.'
+      : 'Not found yet. It\'s searched for automatically after each sync; until then steps are estimated from movement.';
+    const w = store.get('stepWalk', null), walking = w && !w.to;
+    $('stepWalkBtn').textContent = walking ? 'Stop walk' : 'Start counted walk';
+    $('stepWalkN').closest('label').classList.toggle('hidden', !w?.to || w.checked);
+    const v = store.get('stepDays', {})[new Date().toDateString()];
+    $('homeStepsV').textContent = v ? v.n.toLocaleString() : '–';
+    $('homeStepsSub').textContent = !v ? 'Sync to count' : v.exact ? 'today · from the strap' : f ? 'today · partly estimated' : 'today · estimated from movement';
+  },
+  init() {
+    $('stepWalkBtn').onclick = () => {
+      const w = store.get('stepWalk', null);
+      if (w && !w.to) { w.to = Math.floor(Date.now() / 1000); store.set('stepWalk', w); $('stepWalkMsg').textContent = 'Now enter how many steps you took.'; }
+      else { store.set('stepWalk', { from: Math.floor(Date.now() / 1000) }); $('stepWalkMsg').textContent = 'Walking… count your steps (or note your iPhone\'s step count), then tap Stop walk.'; }
+      this.render();
+    };
+    $('stepWalkN').onchange = async () => {
+      const w = store.get('stepWalk', null), n = +$('stepWalkN').value;
+      if (!w?.to || !(n >= 20)) return;
+      w.n = n; w.checked = false; store.set('stepWalk', w);
+      $('stepWalkMsg').textContent = await this.checkWalk().catch(e => 'Check failed: ' + e.message);
+      if (/Sync/.test($('stepWalkMsg').textContent)) AutoSync.maybe('pull');
+      this.render(); Day.refresh();
+    };
+    $('homeSteps').onclick = () => { showTab('more'); $('stepCard').scrollIntoView({ behavior: 'smooth' }); };
+    this.render();
+  },
+};
+
+// ---------- automatic sync ----------
+// Downloads history by itself: a few seconds after connecting, when the app comes back to the front,
+// every 20 minutes while connected, and again a little later if one fails. Frequent small syncs are
+// quick; the strap's Bluetooth speed is what it is, so the big win is never having one big backlog.
+// Only after the one-time OK from a manual sync, and never during a workout or motion scan.
+const AutoSync = {
+  fails: 0, retryAt: 0,
+  on() { return prefs.get('autoSync', true); },
+  init() {
+    $('autoSyncToggle').checked = this.on();
+    $('autoSyncToggle').onchange = () => { prefs.set('autoSync', $('autoSyncToggle').checked); this.maybe('setting'); };
+    $('autoConnectToggle').checked = prefs.get('autoConnect', true);
+    $('autoConnectToggle').onchange = () => prefs.set('autoConnect', $('autoConnectToggle').checked);
+    setInterval(() => this.maybe('timer'), 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!S.device?.gatt.connected && !S.want) autoConnect(); else setTimeout(() => this.maybe('opened'), 1500);
+    });
+  },
+  maybe(why) {
+    if (!S.device?.gatt.connected || Sync.active || Workout.w || (typeof ImuScan !== 'undefined' && ImuScan.active)) return;
+    if (!prefs.get('historyOk', false)) return;
+    if (why !== 'pull' && !this.on()) return;
+    if (why !== 'pull' && Date.now() < this.retryAt) return;
+    const gap = { pull: 0, connected: 2, opened: 5, setting: 5 }[why] ?? 20;
+    if (Date.now() - store.get('lastSyncOk', 0) < gap * 60000) return;
+    log(`Syncing automatically (${why === 'timer' ? 'every 20 minutes' : why === 'pull' ? 'pulled to refresh' : why === 'opened' ? 'app opened' : why === 'connected' ? 'just connected' : why}).`);
+    Sync.start(true);
+  },
+  done(ok) {
+    if (ok) { this.fails = 0; this.retryAt = 0; store.set('lastSyncOk', Date.now()); }
+    else { this.fails++; this.retryAt = Date.now() + Math.min(30, 2 ** this.fails) * 60000; log(`Will try the download again in ${Math.min(30, 2 ** this.fails)} min.`); }
+  },
+};
+
+// Reconnect to the last strap when the app opens, without the device list.
+async function autoConnect() {
+  if (!prefs.get('autoConnect', true) || S.userDisconnected || !navigator.bluetooth?.getDevices || S.device?.gatt.connected || S.connecting) return;
+  try {
+    S.connecting = true;
+    const ds = await navigator.bluetooth.getDevices();
+    const d = ds.find(x => /whoop/i.test(x.name || '')) || ds[0];
+    if (!d) return;
+    log(`Connecting to ${d.name || 'your strap'} automatically…`);
+    S.device = d;
+    $('title').textContent = d.name || 'Strap HR';
+    d.addEventListener('gattserverdisconnected', onDisconnected);
+    S.want = true;
+    keepAwake();
+    await setup();
+  } catch (e) { log('Automatic connect skipped: ' + e.message); }
+  finally { S.connecting = false; }
+}
+
 // Body age: an estimate, not a measurement. Each part turns a 30-day average into years older or
 // younger than your real age, using published age links: resting HR (higher is linked to higher
 // mortality), night HRV against typical values for your age, sleep hours (7-9 h is the low-risk
@@ -2674,6 +3008,7 @@ const Health = {
       ['Skin temp', last.map(v => ({ t: v.end, v: v.temp, mine: !v.fromWhoop })), '°C', 'line', '#ffa94a'],
       ['Hours of sleep', last.map(v => ({ t: v.end, v: v.asleep ? +(v.asleep / 3600).toFixed(1) : null })), 'h', 'bars', '#7ba1ff'],
       ['Day strain', strainSeries, '', 'bars', '#2aa6ff'],
+      ['Steps', Object.entries(store.get('stepDays', {})).map(([d, v]) => ({ t: Date.parse(d) / 1000, v: v.n })).sort((a, b) => a.t - b.t).slice(-N), '', 'bars', '#ffd166'],
     ];
     $('trendSub').textContent = `Last ${N} days · WHOOP export + this page`;
     $('trends').innerHTML = series.map(([name, pts, unit, , colour], i) => {
@@ -3085,7 +3420,9 @@ const Day = {
     // Downloaded history (per second) first, then live samples fill any seconds it doesn't have.
     // Only history carries the strap's movement reading; live samples just have heart rate.
     const bySec = new Map();
-    for (const r of await Store.since('history', t0)) if (r.t && r.bpm > 0) bySec.set(r.t, { bpm: r.bpm, move: r.move });
+    const hist = await Store.since('history', t0);
+    for (const r of hist) if (r.t && r.bpm > 0) bySec.set(r.t, { bpm: r.bpm, move: r.move });
+    { const rows = hist.filter(r => r.t); if (rows.length) Steps.saveDay(new Date().toDateString(), Steps.forRows(rows)); Steps.render(); }
     for (const r of await Store.since('samples', t0 * 1000)) {
       const t = Math.floor(r.t / 1000);
       if (r.bpm > 0 && !bySec.has(t)) bySec.set(t, { bpm: r.bpm, move: null });
@@ -3751,7 +4088,7 @@ async function importHistory(text) {
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -3765,7 +4102,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
+    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -3773,7 +4110,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
+    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
@@ -3827,12 +4164,15 @@ window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
   Detail.init();
   Cycle.init();
   BodyAge.init();
+  Steps.init();
+  AutoSync.init();
   showTab('home');
   Home.render();
   Sleep.refresh().then(() => { Workout.showRange(); return Day.refresh(); }).catch(e => log('Sleep data unavailable: ' + e.message));
   { const ls = store.get('lastSync', null);
     if (ls) { $('syncProgress').classList.remove('hidden'); Sync.show(`<small>Last sync, ${new Date(ls.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}:</small><br>${ls.msg}`); } }
   log('Ready. Tap "Connect to strap" and pick your WHOOP from the list.');
+  autoConnect();
 })();
 </script>
 <div id="detail" class="detail hidden"><div class="dhead"><button id="detailBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="detailTitle"></b><span></span></div><div id="detailBody"></div></div>

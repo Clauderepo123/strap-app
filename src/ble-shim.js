@@ -56,7 +56,16 @@ if (Capacitor.isNativePlatform()) {
       await init();
       const filter = opts.acceptAllDevices ? {} : { namePrefix: 'WHOOP' };
       const d = await BleClient.requestDevice({ ...filter, optionalServices: (opts.optionalServices || []).map(String) });
+      try { localStorage.setItem('bleDeviceId', d.deviceId); localStorage.setItem('bleDeviceName', d.name || ''); } catch (e) {}
       return new Device(d);
+    },
+    // The strap picked last time, so the app can reconnect without showing the device list.
+    async getDevices() {
+      await init();
+      const id = localStorage.getItem('bleDeviceId');
+      if (!id) return [];
+      const ds = await BleClient.getDevices([id]);
+      return ds.map(d => new Device({ ...d, name: d.name || localStorage.getItem('bleDeviceName') || '' }));
     },
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth, configurable: true });
