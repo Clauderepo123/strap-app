@@ -278,7 +278,10 @@ body.noscroll{overflow:hidden}
 .tn-row>div{min-width:0}
 #alarmTime{width:158px;max-width:100%;font-size:22px}
 #homeActs+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#homeActs+.row #syncHome{grid-column:1/-1}
+.syncline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;color:var(--muted);font-size:13px}
+.syncline button{width:auto;margin:0;padding:8px 0 8px 12px;background:none;border:0;color:var(--blue);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:none}
+.syncline button:disabled{color:var(--muted);opacity:.6}
+.act.nosleep{cursor:pointer}
 .cyhead{display:flex;align-items:baseline;gap:12px;margin:8px 0}.cyhead b{font-size:34px}.cyhead span{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);font-weight:800}
 .cyrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}
 .cyrow button{width:34px;margin:0;padding:4px;background:none;border:0;color:var(--muted);font-size:20px}
@@ -448,12 +451,8 @@ body.noscroll{overflow:hidden}
   <div class="row" style="margin-top:12px">
     <button class="secondary" id="addAct">Add activity</button>
     <button class="secondary" id="startAct">Start activity</button>
-    <button class="secondary" id="syncHome">Sync strap</button>
   </div>
-  <div class="row" style="margin-top:8px">
-    <button class="secondary" id="scanMotion">Scan motion (beta)</button>
-  </div>
-  <div class="fine" id="scanMotionResult"></div>
+  <div class="syncline"><span id="syncLine">Not synced yet</span><button id="syncHome">Sync now</button></div>
 </div>
 
 <div class="card tonight">
@@ -701,6 +700,8 @@ body.noscroll{overflow:hidden}
       <button class="secondary" id="exportRaw">Export raw</button>
       <button class="secondary" id="copyLog">Copy log</button>
     </div>
+    <button class="secondary" id="scanMotion" style="margin-top:10px">Scan motion (beta)</button>
+    <div class="fine" id="scanMotionResult"></div>
     <button class="secondary" id="clockFix2" style="margin-top:10px">Set strap clock</button>
     <button class="danger" id="forgetBonds" style="margin-top:10px">Clear strap pairings (last resort)</button>
     <button class="secondary" id="infoBtn" style="margin-top:10px">Ask strap for its data range and clock (read-only)</button>
@@ -1402,7 +1403,7 @@ function setStatus(key) {
   $('buzzRow').classList.toggle('hidden', !connected);
   $('syncBtn').disabled = !connected || Sync.active;
   if (typeof Workout !== 'undefined' && !Workout.w) $('workoutBtn').disabled = !connected;
-  $('syncHome').disabled = !connected || Sync.active;
+  if (typeof Sync !== 'undefined') Sync.line();
   document.querySelector('.strap').classList.toggle('on', S.status === 'live');
   if (!connected) { $('homeHr').textContent = '--'; $('homeHrSub').textContent = 'not connected'; }
 }
@@ -1926,6 +1927,7 @@ const Sync = {
     store.set('lastSync', { at: Date.now(), msg });
     log('History download ' + (ok ? 'finished' : 'stopped') + ': ' + reason);
     AutoSync.done(ok || warn);
+    this.line();
     if (this.prevStatus != null && /^Syncing/.test($('statusText').textContent)) $('statusText').textContent = this.prevStatus;
     if (S.device?.gatt.connected) {
       send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
@@ -1933,7 +1935,15 @@ const Sync = {
     }
   },
 
-  show(html) { $('syncProgress').innerHTML = html; },
+  show(html) { $('syncProgress').innerHTML = html; this.line(); },
+  // The small status line under Today's activities.
+  line() {
+    const el = $('syncLine'); if (!el) return;
+    const ok = store.get('lastSyncOk', 0), ago = ok ? Math.round((Date.now() - ok) / 60000) : null;
+    const when = ago == null ? 'not synced yet' : ago < 1 ? 'synced just now' : ago < 60 ? `synced ${ago} min ago` : ago < 1440 ? `synced ${Math.round(ago / 60)} h ago` : `synced ${Math.round(ago / 1440)} d ago`;
+    el.textContent = this.active ? `Syncing… ${this.total.toLocaleString()} records` : S.device?.gatt.connected ? when.charAt(0).toUpperCase() + when.slice(1) : `Not connected · ${when}`;
+    $('syncHome').disabled = this.active || !S.device?.gatt.connected;
+  },
 };
 
 const fmtTime = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -2012,6 +2022,16 @@ const Sleep = {
     return `${h}h ${m}m of last night is downloaded (${when}), but only ${L.asleep} min of it looked like sleep${why.length ? ` (${why.join('; ')})` : ''}.`
       + ` The strap's own sleep flag marks ${L.strapAsleep} min as asleep.`
       + (L.spans.length && L.spans[L.spans.length - 1].to * 60 < new Date().setHours(5, 0, 0, 0) / 1000 ? ' The rest may still be on the strap: sync again.' : '');
+  },
+
+  // One line for Home; the Sleep page has the full explanation.
+  lastNightShort() {
+    const L = this.lastNight;
+    if (!L) return 'Sync the strap in the morning';
+    if (L.mins < 30) return Sync.active ? 'Downloading last night…' : 'Last night isn\'t downloaded yet';
+    const end = L.spans[L.spans.length - 1].to * 60;
+    if (end < new Date().setHours(5, 0, 0, 0) / 1000) return `Downloaded up to ${fmtTime(end)} · ${Sync.active ? 'getting the rest…' : 'sync for the rest'}`;
+    return 'Didn\'t look like sleep · tap for details';
   },
 
   // The latest night's sleep, joining pieces separated by up to 45 minutes.
@@ -2448,7 +2468,7 @@ const Home = {
       rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
         <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
         <div class="when sleep">${fmtTime(n.main.start)}<br>${fmtTime(n.main.end)}</div></div>`);
-    } else rows.push(`<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>${Sleep.lastNightNote() || 'Sync the strap in the morning'}</small></div></div>`);
+    } else rows.push(`<div class="act nosleep"><div class="badge sleep">☾</div><div class="what">No sleep<small>${Sleep.lastNightShort()}</small></div><div class="when" style="border:0">›</div></div>`);
     (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
@@ -2456,6 +2476,8 @@ const Home = {
       rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
     }
     $('homeActs').innerHTML = rows.join('');
+    $('homeActs').querySelector('.nosleep')?.addEventListener('click', () => showTab('sleep'));
+    Sync.line();
   },
 };
 
@@ -2849,7 +2871,7 @@ const AutoSync = {
     $('autoSyncToggle').onchange = () => { prefs.set('autoSync', $('autoSyncToggle').checked); this.maybe('setting'); };
     $('autoConnectToggle').checked = prefs.get('autoConnect', true);
     $('autoConnectToggle').onchange = () => prefs.set('autoConnect', $('autoConnectToggle').checked);
-    setInterval(() => this.maybe('timer'), 60000);
+    setInterval(() => { this.maybe('timer'); Sync.line(); }, 60000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
       if (!S.device?.gatt.connected && !S.want) autoConnect(); else setTimeout(() => this.maybe('opened'), 1500);
@@ -3521,7 +3543,7 @@ $('startAct').onclick = () => {
   showTab('strain');
 };
 $('plusBtn').onclick = () => $('startAct').click();
-$('syncHome').onclick = () => { showTab('sleep'); Sync.start(); };
+$('syncHome').onclick = () => Sync.start();
 $('scanMotion').onclick = () => ImuScan.start();
 $('importHistory').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
