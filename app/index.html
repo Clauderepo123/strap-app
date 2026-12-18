@@ -896,13 +896,13 @@ const Whoop = (() => {
     return 'Cardio (guess)';                               // continuous and fairly steady
   }
 
-  // A richer guess from a short capture of the raw 100 Hz accelerometer + gyroscope (see ImuScan),
-  // not just the per-second movement scalar classifyActivity uses. Still a heuristic, not a trained
-  // model: autocorrelation on the gravity-removed accel magnitude finds a steady swing/step rhythm
-  // (running/cycling-like); failing that, clear low-movement gaps between bursts point to sets and
-  // rest (strength-like); failing that, frequent sharp gyro spikes with no rhythm point to punches
-  // or similar combos (high-intensity-like); otherwise it's continuous without a clear rhythm.
-  function classifyMotion(accel, gyro) {
+  // Summary features from a short capture of the raw 100 Hz accelerometer + gyroscope (see ImuScan).
+  // Shared by classifyMotion (a hand-written, physics-based fallback) and matchKnownMotion (which
+  // compares against the person's own previously confirmed captures — the actual learning part:
+  // WHOOP's sport detection is a model trained on millions of real labeled workouts, which this app
+  // has no access to and cannot fabricate; this instead learns from the one real labeled dataset it
+  // *can* build — the person's own corrections, through "Name this activity").
+  function motionFeatures(accel, gyro) {
     const n = accel.x.length;
     if (n < 500) return null;   // under ~5 s at 100 Hz — too little to say anything
     const mag = []; for (let i = 0; i < n; i++) mag.push(Math.hypot(accel.x[i], accel.y[i], accel.z[i]));
@@ -924,13 +924,46 @@ const Whoop = (() => {
     const windows = []; for (let i = 0; i + wN <= n; i += wN) windows.push(Math.max(...dyn.slice(i, i + wN).map(Math.abs)));
     const wAvg = windows.reduce((s, v) => s + v, 0) / (windows.length || 1);
     const restFrac = windows.filter(v => v < wAvg * 0.3).length / (windows.length || 1);
-    if (bestR > 0.35 && restFrac < 0.25) return 'Rhythmic cardio (guess)';
-    if (restFrac >= 0.3) return 'Strength (guess)';
     const gmag = []; for (let i = 0; i < n; i++) gmag.push(Math.hypot(gyro.x[i], gyro.y[i], gyro.z[i]));
     const gAvg = gmag.reduce((s, v) => s + v, 0) / n;
     const gBurstFrac = gmag.filter(v => v > gAvg * 2.5).length / n;
-    if (gBurstFrac > 0.03) return 'High-intensity (guess)';
+    const stdMag = Math.sqrt(dyn.reduce((s, v) => s + v * v, 0) / n);
+    return { bestR, restFrac, gBurstFrac, gAvg, stdMag };
+  }
+
+  // The physics-based fallback: autocorrelation on the gravity-removed accel magnitude finds a
+  // steady swing/step rhythm (running/cycling-like); failing that, clear low-movement gaps between
+  // bursts point to sets and rest (strength-like); failing that, frequent sharp gyro spikes with no
+  // rhythm point to punches or similar combos (high-intensity-like). Used when matchKnownMotion has
+  // nothing of the person's own to compare against yet.
+  function classifyMotion(accel, gyro) {
+    const f = motionFeatures(accel, gyro);
+    if (!f) return null;
+    if (f.bestR > 0.35 && f.restFrac < 0.25) return 'Rhythmic cardio (guess)';
+    if (f.restFrac >= 0.3) return 'Strength (guess)';
+    if (f.gBurstFrac > 0.03) return 'High-intensity (guess)';
     return 'Cardio (guess)';
+  }
+
+  // k-nearest-neighbours against the person's own confirmed captures: the real learning step. Each
+  // feature is z-scored across the stored examples plus this one so the comparison self-calibrates
+  // as more examples accumulate, rather than relying on hand-picked scales. Only returns a sport
+  // when the closest match is actually close, so a capture unlike anything seen before falls through
+  // to the generic guess instead of a confident-looking wrong answer.
+  function matchKnownMotion(f, examples) {
+    if (!examples?.length) return null;
+    const keys = ['bestR', 'restFrac', 'gBurstFrac', 'gAvg', 'stdMag'];
+    const all = [...examples.map(e => e.features), f];
+    const stats = keys.map(k => { const vals = all.map(e => e[k]); const m = vals.reduce((s, v) => s + v, 0) / vals.length;
+      const sd = Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / vals.length) || 1; return { m, sd }; });
+    const z = obj => keys.map((k, i) => (obj[k] - stats[i].m) / stats[i].sd);
+    const qz = z(f);
+    const scored = examples.map(e => { const ez = z(e.features);
+      return { sport: e.sport, d: Math.sqrt(ez.reduce((s, v, i) => s + (v - qz[i]) ** 2, 0)) }; }).sort((a, b) => a.d - b.d);
+    if (scored[0].d >= 2.5) return null;   // nearest match still isn't close — don't force a guess
+    const votes = {};
+    for (const t of scored.slice(0, Math.min(3, scored.length))) votes[t.sport] = (votes[t.sport] || 0) + 1 / (t.d + 0.3);
+    return Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
   }
 
   // All-day strain and automatic workout detection, from heart rate points [{t (s), bpm}] sorted by
@@ -1076,7 +1109,7 @@ const Whoop = (() => {
   }
 
   return { respiratoryRate, sleepStages, dayActivity, trimpStep, strain, zoneOf, zoneFloor, ZONES, markSleep, UUID, TYPE, OP, META, SLEEP_STATES, crc16, crc32, buildFrame, hello, realtimeHR, battery, buzz,
-           sendHistory, historyAck, abortHistory, parseMetadata, parseV18, startRaw, stopRaw, toggleImu, parseImu, classifyMotion,
+           sendHistory, historyAck, abortHistory, parseMetadata, parseV18, startRaw, stopRaw, toggleImu, parseImu, classifyMotion, motionFeatures, matchKnownMotion,
            Reassembler, parseHeartRate, parseStandardHR, parseResponse, hex };
 })();
 if (typeof module !== 'undefined') module.exports = Whoop;
@@ -2563,19 +2596,26 @@ const ImuScan = {
       $('scanMotionResult').textContent = 'Not enough motion data came back — this beta mode may not work on this strap.';
       return;
     }
-    const guess = Whoop.classifyMotion(this.accel, this.gyro);
+    const f = Whoop.motionFeatures(this.accel, this.gyro);
+    if (!f) { $('scanMotionResult').textContent = 'Not confident enough to guess from this capture.'; return; }
+    const learned = Whoop.matchKnownMotion(f, store.get('motionExamples', []));
+    const guess = learned || Whoop.classifyMotion(this.accel, this.gyro);
     if (!guess) { $('scanMotionResult').textContent = 'Not confident enough to guess from this capture.'; return; }
-    log(`Motion guess: ${guess}.`);
+    log(`Motion guess: ${guess}${learned ? ' (matched one of your own past examples)' : ''}.`);
     const w = Day.a?.workouts?.length ? Day.a.workouts[Day.a.workouts.length - 1] : null;
-    if (w && !autoSportName(w.start)) {
+    if (!w) { $('scanMotionResult').textContent = `Guess: ${guess}. Start or continue an activity so it can be linked to one and you can confirm the name.`; return; }
+    // Hold this capture's features until the person confirms or corrects the name — that pairing
+    // is what gets learned, in Detail.nameActivity.
+    const pending = store.get('motionPending', {});
+    pending[w.start] = f;
+    store.set('motionPending', Object.fromEntries(Object.entries(pending).slice(-20)));
+    if (!autoSportName(w.start)) {
       const names = store.get('autoSport', {});
       names[w.start] = guess;
       store.set('autoSport', names);
       Home.render(); View.render();
-      $('scanMotionResult').textContent = `Guess: ${guess} — applied to the current activity. Tap it to confirm or change.`;
-    } else {
-      $('scanMotionResult').textContent = `Guess: ${guess}. Start or continue an activity for it to apply automatically, or tap an activity to name it yourself.`;
     }
+    $('scanMotionResult').textContent = `Guess: ${guess}. Tap the current activity to confirm or correct its name — that teaches future scans.`;
   },
   // Only cleans up this app's own state — the strap itself may still think raw mode is on, since
   // there is no way to send the stop commands once the connection has already dropped.
@@ -2918,10 +2958,22 @@ const Detail = {
     this.open('Name activity', `<div class="form"><label>What was this?<select id="nSport">${opts}</select></label>
       <button id="nSave">Save</button></div>`, () => {
       $('nSave').onclick = () => {
+        const sport = $('nSport').value;
         const names = store.get('autoSport', {});
-        names[a.start] = $('nSport').value;
+        names[a.start] = sport;
         store.set('autoSport', names);
-        a.sport = $('nSport').value;
+        // If a motion scan ran for this activity, this confirmed (or corrected) name turns that
+        // capture into a labeled example — the actual learning step, compounding with every use.
+        const pending = store.get('motionPending', {});
+        if (pending[a.start]) {
+          const examples = store.get('motionExamples', []);
+          examples.push({ features: pending[a.start], sport });
+          store.set('motionExamples', examples.slice(-200));
+          delete pending[a.start];
+          store.set('motionPending', pending);
+          log(`Learned: saved this capture's motion pattern as a "${sport}" example (${examples.length} saved so far).`);
+        }
+        a.sport = sport;
         View.render();
         this.activity(a);
       };
@@ -3254,7 +3306,7 @@ async function importHistory(text) {
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -3268,7 +3320,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -3276,7 +3328,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
