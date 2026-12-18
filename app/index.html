@@ -928,20 +928,26 @@ const Whoop = (() => {
     const gAvg = gmag.reduce((s, v) => s + v, 0) / n;
     const gBurstFrac = gmag.filter(v => v > gAvg * 2.5).length / n;
     const stdMag = Math.sqrt(dyn.reduce((s, v) => s + v * v, 0) / n);
-    return { bestR, restFrac, gBurstFrac, gAvg, stdMag };
+    // Punches/strikes also show up as sharp linear-deceleration spikes on the accelerometer itself,
+    // not just wrist rotation — catches combos the gyro alone might miss (e.g. a stiff-wristed jab).
+    const accelBurstFrac = dyn.filter(v => Math.abs(v) > stdMag * 2.5).length / n;
+    return { bestR, restFrac, gBurstFrac, accelBurstFrac, gAvg, stdMag };
   }
 
-  // The physics-based fallback: autocorrelation on the gravity-removed accel magnitude finds a
-  // steady swing/step rhythm (running/cycling-like); failing that, clear low-movement gaps between
-  // bursts point to sets and rest (strength-like); failing that, frequent sharp gyro spikes with no
-  // rhythm point to punches or similar combos (high-intensity-like). Used when matchKnownMotion has
-  // nothing of the person's own to compare against yet.
+  // The physics-based fallback. Sharp gyro/accel spikes (punches, strikes, swings) are checked
+  // first and win outright: combat-style activity has real pauses between combos that otherwise
+  // look just like rest between sets, so a burst/impact signal has to override that before the
+  // rest-fraction check ever runs — not after it, which previously let boxing fall through to
+  // "Strength" on its quieter stretches. Failing that: a steady swing/step rhythm with no real rest
+  // points to running/cycling-like cardio; failing that, clear low-movement gaps between bursts
+  // point to sets and rest (strength-like). Used when matchKnownMotion has nothing of the person's
+  // own to compare against yet.
   function classifyMotion(accel, gyro) {
     const f = motionFeatures(accel, gyro);
     if (!f) return null;
+    if (f.gBurstFrac > 0.02 || f.accelBurstFrac > 0.04) return 'High-intensity (guess)';
     if (f.bestR > 0.35 && f.restFrac < 0.25) return 'Rhythmic cardio (guess)';
     if (f.restFrac >= 0.3) return 'Strength (guess)';
-    if (f.gBurstFrac > 0.03) return 'High-intensity (guess)';
     return 'Cardio (guess)';
   }
 
@@ -952,11 +958,12 @@ const Whoop = (() => {
   // to the generic guess instead of a confident-looking wrong answer.
   function matchKnownMotion(f, examples) {
     if (!examples?.length) return null;
-    const keys = ['bestR', 'restFrac', 'gBurstFrac', 'gAvg', 'stdMag'];
+    const keys = ['bestR', 'restFrac', 'gBurstFrac', 'accelBurstFrac', 'gAvg', 'stdMag'];
+    // accelBurstFrac is newer than some stored examples — treat a missing value as 0 rather than NaN.
     const all = [...examples.map(e => e.features), f];
-    const stats = keys.map(k => { const vals = all.map(e => e[k]); const m = vals.reduce((s, v) => s + v, 0) / vals.length;
+    const stats = keys.map(k => { const vals = all.map(e => e[k] ?? 0); const m = vals.reduce((s, v) => s + v, 0) / vals.length;
       const sd = Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / vals.length) || 1; return { m, sd }; });
-    const z = obj => keys.map((k, i) => (obj[k] - stats[i].m) / stats[i].sd);
+    const z = obj => keys.map((k, i) => ((obj[k] ?? 0) - stats[i].m) / stats[i].sd);
     const qz = z(f);
     const scored = examples.map(e => { const ez = z(e.features);
       return { sport: e.sport, d: Math.sqrt(ez.reduce((s, v, i) => s + (v - qz[i]) ** 2, 0)) }; }).sort((a, b) => a.d - b.d);
