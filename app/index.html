@@ -183,7 +183,7 @@
   .act .when.sleep { border-color: var(--sleep); }
   section > h1 { margin-top: 0; }
   .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom));
-    width: min(528px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(5, 1fr);
+    width: min(340px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(3, 1fr);
     background: rgba(37,46,53,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     border: 1px solid var(--line); border-radius: 26px; padding: 8px 6px; z-index: 10; }
   .tabbar button { background: none; border: 0; margin: 0; padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 600;
@@ -602,7 +602,7 @@ body.noscroll{overflow:hidden}
 
 </section>
 
-<nav class="tabbar"><button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button><button data-tab="sleep"><svg viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 13A7 7 0 0 1 15 3z"/></svg><span>Sleep</span></button><button data-tab="strain"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>Strain</span></button><button data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Health</span></button><button data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
+<nav class="tabbar"><button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button><button data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Health</span></button><button data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
 
 <script>
 // BEGIN PROTOCOL
@@ -2591,7 +2591,9 @@ const Alarm = {
 function showTab(name) {
   const page = name.split('-')[0];
   document.querySelectorAll('section[data-page]').forEach(el => el.classList.toggle('hidden', el.dataset.page !== page));
-  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === page));
+  // Sleep and Strain open from their rings on Home, so Home stays the highlighted tab on them.
+  const tab = page === 'sleep' || page === 'strain' ? 'home' : page;
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (name === 'home-live') $('live').scrollIntoView({ behavior: 'smooth' });
   else window.scrollTo(0, 0);
   if (page === 'sleep' && Sleep.night) requestAnimationFrame(() => Sleep.draw());
