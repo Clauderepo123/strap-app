@@ -2267,23 +2267,34 @@ const Workout = {
   maxHr() { const v = +$('maxHr').value; return v >= 120 && v <= 230 ? v : store.get('maxHr', 184); },
   restHr() { return Sleep.night?.resting || store.get('restHr', 60); },
   // A new personal peak raises Max HR (never lowers it from one reading) so strain stays accurate
-  // without the user having to find and type in their real max HR themselves.
+  // without the user having to find and type in their real max HR themselves. A single sample
+  // can be a sensor glitch (motion, a strap that slipped), so this only trusts a peak that's
+  // sustained - several readings close to it within a short span, not one isolated spike.
   bumpMaxHr(bpm) {
     const cur = this.maxHr();
-    if (bpm > cur && bpm <= 230) {
-      store.set('maxHr', bpm);
-      $('maxHr').value = bpm;
-      this.showRange();
-      log(`New peak heart rate ${bpm} bpm — Max HR raised from ${cur} to ${bpm}.`);
-      Day.refresh();
-    }
+    if (bpm <= cur || bpm > 230) return;
+    const cutoff = Date.now() - 12000;
+    const near = S.recent.filter(p => p.t >= cutoff && p.bpm >= bpm - 5);
+    if (near.length < 3) return;
+    store.set('maxHr', bpm);
+    $('maxHr').value = bpm;
+    this.showRange();
+    log(`Sustained peak heart rate ${bpm} bpm (${near.length} readings within 5 bpm of it in the last 12 s) — Max HR raised from ${cur} to ${bpm}.`);
+    Day.refresh();
   },
   // Catches up Max HR against history already on the phone, not just new live readings - so a
   // real peak from a past workout fixes it right away instead of waiting to be hit again live.
+  // Same sustained-reading rule as above: a lone high second doesn't count, a run of them does.
   async scanPeakHr() {
-    let peak = 0;
-    for (const r of await Store.since('history', 1)) if (r.bpm > peak) peak = r.bpm;
-    if (peak > 0) this.bumpMaxHr(peak);
+    const rows = (await Store.since('history', 1)).filter(r => r.bpm > 0).sort((a, b) => a.t - b.t);
+    let best = 0, runStart = null, runPeak = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (runStart !== null && r.t - rows[i - 1].t <= 5 && r.bpm >= runPeak - 5) runPeak = Math.max(runPeak, r.bpm);
+      else { runStart = r.t; runPeak = r.bpm; }
+      if (r.t - runStart >= 10 && runPeak > best) best = runPeak;
+    }
+    if (best > 0) this.bumpMaxHr(best);
   },
 
   init() {
