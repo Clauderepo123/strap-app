@@ -316,6 +316,74 @@ body.noscroll{overflow:hidden}
   #pullRefresh.ready svg { transform: scale(1.15); }
   #pullRefresh.spin svg { animation: pullSpin .9s linear infinite; }
   @keyframes pullSpin { to { transform: rotate(360deg); } }
+
+  /* Health page: glowing body-age hero, pace-of-aging ticks, livelier charts */
+  .hpage { margin: 4px 0 0; }
+  .bage { position: relative; width: min(330px, 86vw); aspect-ratio: 1; margin: -4px auto 4px; }
+  .bage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bage-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+  .bage-in b { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .bage-in span { font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-top: 8px; }
+  .bage-in em { font-style: normal; font-size: 17px; font-weight: 600; margin-top: 10px; color: #e8eef2; }
+  .hnote { display: flex; align-items: center; gap: 12px; background: #16232d; border: 1px solid #1f3442; border-radius: 16px; padding: 14px; margin-bottom: 14px; color: #6cb6e6; font-size: 14px; line-height: 1.35; }
+  .hnote svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .hnote span { flex: 1; }
+  .hnote button { width: auto; margin: 0; padding: 4px 6px; background: none; border: 0; color: var(--muted); font-size: 18px; letter-spacing: 0; }
+  .pace-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pchip { font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: #2a2414; color: var(--amber); white-space: nowrap; }
+  .pchip:empty { display: none; }
+  .pchip.good { background: #12281f; color: var(--green); }
+  .pchip.flat { background: var(--card2); color: var(--muted); }
+  .pace-ends { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 15px; margin: 16px 0 0; }
+  .pace-valrow { position: relative; height: 34px; }
+  .pace-valrow b { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 28px; font-weight: 700; color: var(--text); transition: left .8s cubic-bezier(.2,.8,.2,1); font-variant-numeric: tabular-nums; }
+  .pdot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px; margin: 0 6px; border: 2px solid #6b737a; }
+  .pdot.fast { border-color: #9aa1a8; background: conic-gradient(#9aa1a8 0 70%, transparent 0); }
+  .pace-ticks { position: relative; display: flex; justify-content: space-between; align-items: center; height: 46px; margin: 6px 2px 0; }
+  .pace-ticks i { width: 2px; height: 30px; border-radius: 1px; background: #3a4147; transition: background .5s, height .5s; }
+  .pace-ticks i.on { background: linear-gradient(180deg, #fff, #9aa1a8); }
+  .pace-ticks i.major { height: 38px; }
+  .pace-ticks i.mark { height: 46px; width: 3px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.7); }
+  .pace-lab { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; font-weight: 600; margin: 6px -8px 16px; }
+  .pace-card button.secondary { margin: 0; }
+  #paceParts { margin-top: 14px; }
+  .pp { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .pp b { font-size: 14px; font-weight: 600; }
+  .pp small { grid-column: 1; color: var(--muted); font-size: 12px; }
+  .pp em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pp .ppbar { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 2px; background: #22282d; margin-top: 6px; }
+  .pp .ppbar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+  .pp .ppbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #4a525a; }
+  .big-ring svg { overflow: visible; }
+  .rdelta { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; letter-spacing: 0; }
+  .hmpill { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; }
+  .hmpill.ok { background: #12281f; color: var(--green); }
+  .hmpill.warn { background: #2a2414; color: var(--amber); }
+  .hmbar { height: 10px; border-radius: 5px; background: #1c2227; }
+  .hmrange { background: linear-gradient(90deg, #2c3a43, #3a4b56, #2c3a43); }
+  .hmdot { width: 16px; height: 16px; margin-left: -8px; top: -3px; box-shadow: 0 0 10px currentColor; transition: left .8s cubic-bezier(.2,.8,.2,1); }
+  .tseg { display: inline-flex; background: #0b0d0f; border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-top: 12px; }
+  .tseg button { width: auto; margin: 0; padding: 6px 14px; font-size: 12px; border-radius: 8px; background: none; color: var(--muted); border: 0; }
+  .tseg button.on { background: #22272c; color: var(--text); }
+  .trend { background: #0c0e10; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 10px; margin-top: 10px; }
+  .trend .th b { display: flex; align-items: center; gap: 8px; }
+  .trend .th b i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+  .trend canvas { height: 84px; }
+  section[data-page="health"] > .card:nth-of-type(2) { animation-delay: .05s; }
+  section[data-page="health"] > .card:nth-of-type(3) { animation-delay: .1s; }
+  section[data-page="health"] > .card:nth-of-type(4) { animation-delay: .15s; }
+  section[data-page="health"] > .card:nth-of-type(n+5) { animation-delay: .2s; }
+  @keyframes bageIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  .sgauge { position: relative; width: 230px; margin: 14px auto 0; }
+  .sgauge svg { width: 100%; display: block; overflow: visible; }
+  .sgtrack { fill: none; stroke: #1c2227; stroke-width: 9; stroke-linecap: round; }
+  .sgarc { fill: none; stroke: url(#sgGrad); stroke-width: 9; stroke-linecap: round; opacity: .85; }
+  .sgknob { fill: #fff; stroke: #0b0d0f; stroke-width: 2.5; filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); transition: cx .6s ease, cy .6s ease; }
+  .sgin { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+  .sgin b { display: block; font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .sgin span { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  section[data-page="health"] .zlab3 { width: 260px; margin: 8px auto 0; }
+  .bage { animation: bageIn .7s cubic-bezier(.2,.8,.2,1) both; }
 </style>
 </head>
 <body>
@@ -501,6 +569,31 @@ body.noscroll{overflow:hidden}
 </section>
 
 <section data-page="health" class="hidden">
+<h1 class="hpage">Health</h1>
+<div class="bage" id="bageHero">
+  <canvas id="bageBlob"></canvas>
+  <div class="bage-in"><b id="bageVal">--</b><span>Body age</span><em id="bageDiff">Add your age below</em></div>
+</div>
+<div class="hnote hidden" id="bageNote"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>
+  <span id="bageNoteText"></span><button id="bageNoteX" aria-label="Dismiss">✕</button></div>
+
+<div class="card pace-card">
+  <div class="pace-head"><h2>Pace of aging</h2><span class="pchip" id="paceChip"></span></div>
+  <div class="pace-ends"><span><i class="pdot slow"></i>Slow</span><span>Fast<i class="pdot fast"></i></span></div>
+  <div class="pace-valrow"><b id="paceVal">–</b></div>
+  <div class="pace-ticks" id="paceTicks"></div>
+  <div class="pace-lab"><span>-1.0x</span><span>1.0x</span><span>3.0x</span></div>
+  <button class="secondary" id="paceMore">What drives it</button>
+  <div id="paceParts" class="hidden">
+    <div class="agerow">Your age <input id="ageIn" type="number" inputmode="numeric" min="13" max="99" placeholder="30"></div>
+    <div id="paceList"></div>
+    <div class="fine">Body age is an estimate built from published links between resting heart rate, HRV, sleep,
+      activity and estimated fitness (VO2max from max and resting heart rate) and age. It uses the last 30 days.
+      Pace compares the last 7 days with the month before: 1.0x means steady, above 1 means your habits are adding years.
+      It isn't calibrated against any lab test and isn't medical advice.</div>
+  </div>
+</div>
+
 <div class="card">
   <h2>Recovery</h2><small class="sub" id="recSub">Needs 4 nights measured by this page</small>
   <div class="big-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/>
@@ -518,8 +611,10 @@ body.noscroll{overflow:hidden}
 
 <div class="card">
   <h2>Stress monitor</h2><small class="sub">Live, from heart rate and HRV against your resting levels</small>
-  <div class="stress"><b id="stressVal">–</b><span id="stressLbl">connect to see it</span></div>
-  <div class="stress-bar"><i id="stressFill"></i></div>
+  <div class="sgauge"><svg viewBox="0 0 120 68"><defs><linearGradient id="sgGrad"><stop offset="0" stop-color="#16ec8c"/><stop offset=".5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs>
+    <path d="M10 62 A50 50 0 0 1 110 62" class="sgtrack"/><path d="M10 62 A50 50 0 0 1 110 62" class="sgarc"/>
+    <circle id="stressFill" cx="10" cy="62" r="5.5" class="sgknob"/></svg>
+    <div class="sgin"><b id="stressVal">–</b><span id="stressLbl">connect to see it</span></div></div>
   <div class="zlab3"><span>0 · low</span><span>1.5 · medium</span><span>3 · high</span></div>
 </div>
 
@@ -550,7 +645,8 @@ body.noscroll{overflow:hidden}
 </div>
 
 <div class="card">
-  <h2>Trends</h2><small class="sub" id="trendSub">Last 30 nights (WHOOP export + this page)</small>
+  <h2>Trends</h2><small class="sub" id="trendSub">WHOOP export + this page</small>
+  <div class="tseg" id="trendSeg"><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="90">90 days</button></div>
   <div id="trends"></div>
 </div>
 </section>
@@ -2441,8 +2537,108 @@ document.addEventListener('touchend', () => PullRefresh.onEnd());
 document.addEventListener('touchcancel', () => PullRefresh.onEnd());
 
 // Health tab: recovery details, live stress and 30-night trends.
+// Body age: an estimate, not a measurement. Each part turns a 30-day average into years older or
+// younger than your real age, using published age links: resting HR (higher is linked to higher
+// mortality), night HRV against typical values for your age, sleep hours (7-9 h is the low-risk
+// band), daily strain as activity, and fitness as VO2max from the Uth formula 15.3 x max HR /
+// resting HR against typical VO2max for your age. Each part is capped so no one number dominates.
+const BodyAge = {
+  clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+  calc(age, from, to) {
+    if (!age) return null;
+    const ns = Object.values(store.get('nights', {})).filter(v => v.end > from && v.end <= to);
+    if (ns.length < 3) return null;
+    const avg = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? a.reduce((x, y) => x + +y, 0) / a.length : null; };
+    const ds = Object.entries(store.get('strainDays', {})).filter(([d]) => { const t = Date.parse(d) / 1000; return t > from && t <= to; }).map(([, v]) => v);
+    const rhr = avg(ns.map(v => v.rhr)), hrv = avg(ns.map(v => v.hrv)), sleep = avg(ns.map(v => v.asleep && v.asleep / 3600)), strain = avg(ds);
+    const maxHr = store.get('maxHr', null) || Math.round(208 - 0.7 * age), c = this.clamp, parts = [];
+    if (rhr) parts.push({ name: 'Resting heart rate', detail: `${Math.round(rhr)} bpm average`, y: c((rhr - 60) * 0.2, -4, 4) });
+    if (hrv) { const hrvAge = 20 + (80 - hrv) / 1.2;
+      parts.push({ name: 'HRV', detail: `${Math.round(hrv)} ms, typical for about ${Math.round(c(hrvAge, 18, 90))}`, y: c(0.3 * (hrvAge - age), -4, 4) }); }
+    if (sleep) parts.push({ name: 'Sleep', detail: `${sleep.toFixed(1)} h a night`, y: c((sleep < 7 ? (7 - sleep) * 1.5 : sleep > 9 ? (sleep - 9) * 0.8 : 0) - 0.5, -3, 3) });
+    if (strain != null) parts.push({ name: 'Activity', detail: `day strain ${strain.toFixed(1)} average`, y: c((11 - strain) * 0.5, -2.5, 2.5) });
+    if (rhr) { const vo2 = 15.3 * maxHr / rhr, fitAge = 20 + (50 - vo2) / 0.35;
+      parts.push({ name: 'Fitness', detail: `VO2max about ${Math.round(vo2)} (max HR ${maxHr})`, y: c(0.25 * (fitAge - age), -4, 4) }); }
+    const total = c(parts.reduce((a, p) => a + p.y, 0), -12, 12);
+    return { age: +(age + total).toFixed(1), diff: +total.toFixed(1), parts, nights: ns.length };
+  },
+  render() {
+    const age = store.get('age', null), now = Date.now() / 1000;
+    const cur = this.calc(age, now - 30 * 86400, now);
+    const week = this.calc(age, now - 7 * 86400, now), before = this.calc(age, now - 37 * 86400, now - 7 * 86400);
+    if ($('ageIn').value === '' && age) $('ageIn').value = age;
+    this.tone = !cur ? 'none' : cur.diff <= 0 ? 'young' : 'old';
+    $('bageVal').textContent = cur ? cur.age.toFixed(1) : '--';
+    $('bageDiff').textContent = !age ? 'Add your age below' : !cur ? 'Needs 3 nights of data'
+      : Math.abs(cur.diff) < 0.1 ? 'Same as your age' : `${Math.abs(cur.diff).toFixed(1)} years ${cur.diff < 0 ? 'younger' : 'older'}`;
+    const note = !age ? 'Enter your age under Pace of aging to see your body age.'
+      : cur && cur.nights < 14 ? `Your body age is calibrating (${cur.nights} of 14 nights), so it will move around more until it has two weeks of data.` : '';
+    $('bageNoteText').textContent = note;
+    $('bageNote').classList.toggle('hidden', !note || (age && store.get('bageNoteHidden', false)));
+    if (!age) $('paceParts').classList.remove('hidden');
+    // pace: 1.0x is steady; each year the last week sits above the month before adds 0.8x
+    const pace = week && before ? this.clamp(1 + (week.age - before.age) * 0.8, -1, 3) : null;
+    const chip = $('paceChip');
+    if (pace == null) { chip.textContent = ''; }
+    else { const d = week.age - before.age;
+      chip.className = 'pchip ' + (Math.abs(d) < 0.1 ? 'flat' : d < 0 ? 'good' : '');
+      chip.textContent = Math.abs(d) < 0.1 ? '● steady vs last month' : d < 0 ? '▼ slower vs last month' : '▲ faster vs last month'; }
+    $('paceVal').textContent = pace == null ? '–' : pace.toFixed(1) + 'x';
+    const N = 61, at = pace == null ? -1 : Math.round((pace + 1) / 4 * (N - 1));
+    $('paceTicks').innerHTML = Array.from({ length: N }, (_, i) =>
+      `<i class="${i === at ? 'mark' : i < at ? 'on' : ''}${i % 15 === 0 ? ' major' : ''}"></i>`).join('');
+    $('paceVal').style.left = pace == null ? '50%' : `${Math.max(8, Math.min(92, (pace + 1) / 4 * 100))}%`;
+    $('paceList').innerHTML = !cur ? '<div class="fine">Needs your age and at least 3 nights from the last 30 days.</div>'
+      : cur.parts.map(p => { const zero = Math.abs(p.y) < 0.05, good = p.y <= 0, w = Math.min(50, Math.abs(p.y) / 4 * 50);
+        return `<div class="pp"><b>${p.name}</b><em style="color:${zero ? 'var(--muted)' : good ? 'var(--green)' : 'var(--amber)'}">${zero ? '' : p.y > 0 ? '+' : '−'}${Math.abs(p.y).toFixed(1)} yrs</em>
+          <small>${p.detail}</small><div class="ppbar"><i style="${good ? `right:50%` : `left:50%`};width:${w}%;background:${good ? 'var(--green)' : 'var(--amber)'}"></i></div></div>`; }).join('');
+    this.animate();
+  },
+  init() {
+    $('paceMore').onclick = () => $('paceParts').classList.toggle('hidden');
+    $('ageIn').onchange = () => { const v = +$('ageIn').value; store.set('age', v >= 13 && v <= 99 ? v : null); this.render(); };
+    $('bageNoteX').onclick = () => { store.set('bageNoteHidden', true); $('bageNote').classList.add('hidden'); };
+    const sp = []; for (let i = 0; i < 90; i++) sp.push({ a: Math.random() * 6.283, r: Math.sqrt(Math.random()) * 0.92, s: 0.4 + Math.random() * 1.4, p: Math.random() * 6.283, v: (Math.random() - 0.5) * 0.15 });
+    this.sparks = sp;
+  },
+  // The hero blob: a slowly morphing shape with a coloured glowing rim and drifting sparkles.
+  animate() {
+    if (this.raf) return;
+    const c = $('bageBlob'), t0 = performance.now();
+    const frame = now => {
+      const page = document.querySelector('section[data-page="health"]');
+      if (!page || page.classList.contains('hidden') || document.hidden) { this.raf = null; return; }
+      this.raf = requestAnimationFrame(frame);
+      const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+      if (!W) return;
+      if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      const t = (now - t0) / 1000, cx = W / 2, cy = H / 2, R = W * 0.36;
+      const col = { young: ['#4fd89a', '#4a9fe0'], old: ['#ffc24a', '#ff6a3d'], none: ['#6b8596', '#3e5566'] }[this.tone || 'none'];
+      const rad = a => R * (1 + 0.07 * Math.sin(3 * a + t * 0.6) + 0.045 * Math.sin(5 * a - t * 0.9 + 1) + 0.03 * Math.sin(2 * a + t * 0.4 + 2));
+      g.beginPath();
+      for (let i = 0; i <= 140; i++) { const a = i / 140 * 6.2832, r = rad(a); (i ? g.lineTo : g.moveTo).call(g, cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+      g.closePath();
+      const lin = g.createLinearGradient(0, cy - R, 0, cy + R); lin.addColorStop(0, col[0]); lin.addColorStop(1, col[1]);
+      g.save(); g.shadowColor = col[0]; g.shadowBlur = 40; g.fillStyle = lin; g.globalAlpha = 0.9; g.fill(); g.restore();
+      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.12);
+      rg.addColorStop(0, 'rgba(7,9,11,1)'); rg.addColorStop(0.58, 'rgba(7,9,11,.97)'); rg.addColorStop(0.86, 'rgba(7,9,11,.45)'); rg.addColorStop(1, 'rgba(7,9,11,0)');
+      g.fillStyle = rg; g.fill();
+      g.save(); g.clip();
+      for (const p of this.sparks || []) {
+        const a = p.a + t * p.v * 0.3, rr = p.r * rad(a), tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + p.p));
+        g.globalAlpha = tw * (0.25 + 0.75 * p.r); g.fillStyle = p.r > 0.6 ? col[0] : '#cfe9f5';
+        g.beginPath(); g.arc(cx + rr * Math.cos(a), cy + rr * Math.sin(a), p.s, 0, 6.2832); g.fill();
+      }
+      g.restore();
+    };
+    this.raf = requestAnimationFrame(frame);
+  },
+};
+
 const Health = {
   render() {
+    BodyAge.render();
     const n = Sleep.night;
     const nights = Object.values(store.get('nights', {})).sort((a, b) => a.end - b.end);
     const lastW = [...nights].reverse().find(v => v.whoop != null);
@@ -2453,52 +2649,91 @@ const Health = {
     setArc('recArc', (rec ?? 0) / 100);
     $('recSub').textContent = rec != null ? `From your ${n.main ? fmtDateTime(n.main.end) : ''} wake-up`
       : lastW ? `This page needs 4 nights of its own. Your last WHOOP recovery was ${lastW.whoop}%.` : 'Needs 4 nights measured by this page';
-    const cell = (v, l) => `<div><b>${v ?? '–'}</b><span>${l}</span></div>`;
-    $('recGrid').innerHTML = n ? cell((n.recHrv || n.hrv) && `${n.recHrv || n.hrv} ms`, 'HRV') + cell(n.resting && `${n.resting} bpm`, 'Resting HR')
-      + cell(n.resp && `${n.resp}`, 'Resp. rate') + cell(n.perf != null ? `${n.perf}%` : null, 'Sleep perf.') + cell(n.temp && `${n.temp}°`, 'Skin temp')
+    const base = k => { const a = nights.slice(-31, -1).map(v => v[k]).filter(x => x != null && !isNaN(x)); return a.length >= 5 ? a.reduce((x, y) => x + +y, 0) / a.length : null; };
+    // delta against your 30-night average; better: higher HRV, lower resting HR. Resp and temp are neutral.
+    const dl = (v, k, better, dec = 0) => { const b = base(k); if (v == null || b == null) return '';
+      const d = +v - b; if (Math.abs(d) < (dec ? 0.1 : 1)) return '<small class="rdelta" style="color:var(--muted)">● usual</small>';
+      const c = better === 0 ? 'var(--muted)' : (d > 0) === (better > 0) ? 'var(--green)' : 'var(--amber)';
+      return `<small class="rdelta" style="color:${c}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(dec)} vs avg</small>`; };
+    const cell = (v, l, extra = '') => `<div><b>${v ?? '–'}</b>${extra}<span>${l}</span></div>`;
+    $('recGrid').innerHTML = n ? cell((n.recHrv || n.hrv) && `${n.recHrv || n.hrv} ms`, 'HRV', dl(n.recHrv || n.hrv, 'hrv', 1)) + cell(n.resting && `${n.resting} bpm`, 'Resting HR', dl(n.resting, 'rhr', -1))
+      + cell(n.resp && `${n.resp}`, 'Resp. rate', dl(n.resp, 'resp', 0, 1)) + cell(n.perf != null ? `${n.perf}%` : null, 'Sleep perf.', dl(n.perf, 'perf', 1)) + cell(n.temp && `${n.temp}°`, 'Skin temp', dl(n.temp, 'temp', 0, 1))
       + cell(lastW?.spo2 != null ? `${lastW.spo2.toFixed(1)}%` : null, 'SpO2 (WHOOP)') : '';
     // trends
-    const last = nights.slice(-30);
+    const N = store.get('trendDays', 30);
+    document.querySelectorAll('#trendSeg button').forEach(b => { b.classList.toggle('on', +b.dataset.n === N);
+      b.onclick = () => { store.set('trendDays', +b.dataset.n); this.render(); }; });
+    const last = nights.slice(-N);
     const days = store.get('strainDays', {});
-    const strainSeries = Object.entries(days).map(([d, v]) => ({ t: Date.parse(d) / 1000, v })).sort((a, b) => a.t - b.t).slice(-30);
+    const strainSeries = Object.entries(days).map(([d, v]) => ({ t: Date.parse(d) / 1000, v })).sort((a, b) => a.t - b.t).slice(-N);
     const series = [
-      ['Recovery', last.map(v => ({ t: v.end, v: v.rec ?? v.whoop })), '%', 'bars'],
-      ['HRV', last.map(v => ({ t: v.end, v: v.hrv, mine: !v.fromWhoop })), 'ms'],
-      ['Resting HR', last.map(v => ({ t: v.end, v: v.rhr, mine: !v.fromWhoop })), 'bpm'],
-      ['Resp. rate', last.map(v => ({ t: v.end, v: v.resp, mine: !v.fromWhoop })), 'rpm'],
-      ['Skin temp', last.map(v => ({ t: v.end, v: v.temp, mine: !v.fromWhoop })), '°C'],
-      ['Hours of sleep', last.map(v => ({ t: v.end, v: v.asleep ? +(v.asleep / 3600).toFixed(1) : null })), 'h', 'bars'],
-      ['Day strain', strainSeries, '', 'bars'],
+      ['Recovery', last.map(v => ({ t: v.end, v: v.rec ?? v.whoop })), '%', 'bars', '#16ec8c'],
+      ['HRV', last.map(v => ({ t: v.end, v: v.hrv, mine: !v.fromWhoop })), 'ms', 'line', '#2ee6c5'],
+      ['Resting HR', last.map(v => ({ t: v.end, v: v.rhr, mine: !v.fromWhoop })), 'bpm', 'line', '#ff5a74'],
+      ['Resp. rate', last.map(v => ({ t: v.end, v: v.resp, mine: !v.fromWhoop })), 'rpm', 'line', '#a98bff'],
+      ['Skin temp', last.map(v => ({ t: v.end, v: v.temp, mine: !v.fromWhoop })), '°C', 'line', '#ffa94a'],
+      ['Hours of sleep', last.map(v => ({ t: v.end, v: v.asleep ? +(v.asleep / 3600).toFixed(1) : null })), 'h', 'bars', '#7ba1ff'],
+      ['Day strain', strainSeries, '', 'bars', '#2aa6ff'],
     ];
-    $('trends').innerHTML = series.map(([name, pts, unit], i) => {
+    $('trendSub').textContent = `Last ${N} days · WHOOP export + this page`;
+    $('trends').innerHTML = series.map(([name, pts, unit, , colour], i) => {
       const vals = pts.filter(p => p.v != null);
       const latest = vals.length ? vals[vals.length - 1].v : null;
       const avg = vals.length ? vals.reduce((a, p) => a + p.v, 0) / vals.length : null;
-      return `<div class="trend"><div class="th"><b>${name}</b><span>${latest ?? '–'}${unit && latest != null ? `<small> ${unit}</small>` : ''}
+      return `<div class="trend"><div class="th"><b><i style="background:${colour};color:${colour}"></i>${name}</b><span>${latest ?? '–'}${unit && latest != null ? `<small> ${unit}</small>` : ''}
         <small> · avg ${avg == null ? '–' : (+avg.toFixed(1))}</small></span></div><canvas id="tr${i}"></canvas></div>`;
     }).join('');
-    requestAnimationFrame(() => series.forEach(([name, pts, , kind], i) => this.chart($('tr' + i), pts.filter(p => p.v != null), kind, name === 'Recovery' ? col : null)));
+    requestAnimationFrame(() => series.forEach(([name, pts, , kind, colour], i) => this.chart($('tr' + i), pts.filter(p => p.v != null), kind, name === 'Recovery' ? col : null, colour)));
     Journal.render(); Week.render(); HealthMon.render(); Cycle.render();
   },
-  chart(c, pts, kind, colourOf) {
+  // Trend chart: gradient-filled smooth line (or rounded bars), dashed average, glowing latest
+  // point, drawn in over ~0.6 s.
+  chart(c, pts, kind, colourOf, colour = '#0093e7') {
     if (!c || !pts.length || !c.clientWidth) return;
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     c.width = w * dpr; c.height = h * dpr;
-    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const vs = pts.map(p => p.v), lo = kind === 'bars' ? 0 : Math.min(...vs), hi = Math.max(...vs);
-    const y = v => h - 4 - (v - lo) / Math.max(1e-9, hi - lo) * (h - 12);
-    const step = w / pts.length;
+    const g = c.getContext('2d');
+    const vs = pts.map(p => p.v), lo0 = kind === 'bars' ? 0 : Math.min(...vs), hi = Math.max(...vs);
+    const pad = kind === 'bars' ? 0 : (hi - lo0) * 0.15 || 1, lo = lo0 - pad, top = hi + pad;
+    const y = v => h - 6 - (v - lo) / Math.max(1e-9, top - lo) * (h - 16);
+    const step = w / pts.length, x = i => i * step + step / 2;
     const css = getComputedStyle(document.documentElement);
-    const blue = css.getPropertyValue('--blue').trim();
-    if (kind === 'bars') {
-      pts.forEach((p, i) => { g.fillStyle = colourOf ? css.getPropertyValue(colourOf(p.v).slice(4, -1)).trim() : blue;
-        g.fillRect(i * step + step * 0.18, y(p.v), step * 0.64, h - 4 - y(p.v)); });
-    } else {
-      g.strokeStyle = blue; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
-      pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, i * step + step / 2, y(p.v))); g.stroke();
-      pts.forEach((p, i) => { g.beginPath(); g.arc(i * step + step / 2, y(p.v), p.mine ? 3.5 : 2.2, 0, 7);
-        g.fillStyle = p.mine ? '#fff' : blue; g.fill(); });
-    }
+    const avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+    const rgba = (hx, a) => { const n = parseInt(hx.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const t0 = performance.now(), dur = 650;
+    const draw = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      g.setLineDash([3, 4]); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, y(avg)); g.lineTo(w, y(avg)); g.stroke(); g.setLineDash([]);
+      if (kind === 'bars') {
+        const bw = Math.max(2, step * 0.62), r = Math.min(3, bw / 2), base = h - 6;
+        pts.forEach((p, i) => {
+          let c1 = colourOf ? css.getPropertyValue(colourOf(p.v).slice(4, -1)).trim() : colour;
+          if (!/^#[0-9a-f]{6}$/i.test(c1)) c1 = colour;
+          const ty = base - (base - y(p.v)) * e, bx = x(i) - bw / 2, bh = Math.max(0, base - ty);
+          const gr = g.createLinearGradient(0, ty, 0, base); gr.addColorStop(0, c1); gr.addColorStop(1, rgba(c1, .25));
+          g.fillStyle = gr; g.globalAlpha = i === pts.length - 1 ? 1 : .85;
+          g.beginPath(); if (g.roundRect) g.roundRect(bx, ty, bw, bh, [r, r, 0, 0]); else g.rect(bx, ty, bw, bh); g.fill();
+        });
+        g.globalAlpha = 1;
+      } else {
+        const shown = Math.max(1, Math.ceil(pts.length * e));
+        const path = () => { g.beginPath(); g.moveTo(x(0), y(pts[0].v));
+          for (let i = 1; i < shown; i++) { const mx = (x(i - 1) + x(i)) / 2; g.bezierCurveTo(mx, y(pts[i - 1].v), mx, y(pts[i].v), x(i), y(pts[i].v)); } };
+        path(); g.lineTo(x(shown - 1), h); g.lineTo(x(0), h); g.closePath();
+        const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, rgba(colour, .32)); gr.addColorStop(1, rgba(colour, 0));
+        g.fillStyle = gr; g.fill();
+        path(); g.strokeStyle = colour; g.lineWidth = 2; g.lineJoin = g.lineCap = 'round';
+        g.shadowColor = colour; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+        for (let i = 0; i < shown; i++) if (pts[i].mine) { g.beginPath(); g.arc(x(i), y(pts[i].v), 2.2, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+        if (k === 1) { const i = pts.length - 1;
+          g.beginPath(); g.arc(x(i), y(pts[i].v), 7, 0, 7); g.fillStyle = rgba(colour, .25); g.fill();
+          g.beginPath(); g.arc(x(i), y(pts[i].v), 3.5, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+      }
+      if (k < 1) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
   },
 };
 
@@ -2528,7 +2763,9 @@ const Stress = {
     $('stressVal').textContent = v.toFixed(1);
     $('stressLbl').textContent = v < 1 ? 'low' : v < 2 ? 'medium' : 'high';
     $('stressLbl').style.color = v < 1 ? 'var(--green)' : v < 2 ? 'var(--amber)' : 'var(--red)';
-    $('stressFill').style.left = `calc(${v / 3 * 100}% - 2px)`;
+    const a = Math.PI * (1 - Math.min(3, Math.max(0, v)) / 3), k = $('stressFill');
+    k.setAttribute('cx', (60 + 50 * Math.cos(a)).toFixed(1)); k.setAttribute('cy', (62 - 50 * Math.sin(a)).toFixed(1));
+    k.style.fill = v < 1 ? 'var(--green)' : v < 2 ? 'var(--amber)' : 'var(--red)';
   },
 };
 
@@ -3021,16 +3258,20 @@ const HealthMon = {
       ['Respiratory rate', n.resp && +n.resp, all.map(v => v.resp), 'rpm', 1],
       ['Skin temperature', n.temp && +n.temp, all.map(v => v.temp), '°C', 1],
     ];
+    let inRange = 0, judged = 0;
     el.innerHTML = defs.map(([name, v, hist, unit, dec]) => {
       const h = hist.filter(x => x != null && !isNaN(x));
       if (v == null || h.length < 5) return `<div class="hm"><div class="hmt"><b>${name}</b><span>${v == null ? '–' : (+v).toFixed(dec) + ' ' + unit}</span></div><div class="fine">Needs 5 earlier nights to show a range.</div></div>`;
       const mean = h.reduce((a, b) => a + b, 0) / h.length, sd = Math.sqrt(h.reduce((a, b) => a + (b - mean) ** 2, 0) / h.length) || 0.1;
       const lo = mean - sd, hi = mean + sd, min = mean - 3 * sd, span = 6 * sd;
       const pos = Math.max(0, Math.min(100, (v - min) / span * 100)), ok = v >= lo && v <= hi;
+      judged++; if (ok) inRange++;
       return `<div class="hm"><div class="hmt"><b>${name}</b><span style="color:${ok ? 'var(--green)' : 'var(--amber)'}">${(+v).toFixed(dec)} ${unit}</span></div>
-        <div class="hmbar"><i class="hmrange" style="left:33.3%;width:33.4%"></i><i class="hmdot" style="left:${pos}%;background:${ok ? 'var(--green)' : 'var(--amber)'}"></i></div>
+        <div class="hmbar"><i class="hmrange" style="left:33.3%;width:33.4%"></i><i class="hmdot" style="left:${pos}%;background:${ok ? 'var(--green)' : 'var(--amber)'};color:${ok ? 'var(--green)' : 'var(--amber)'}"></i></div>
         <div class="hmlab"><span>${lo.toFixed(dec)}</span><span>usual range</span><span>${hi.toFixed(dec)}</span></div></div>`;
     }).join('');
+    $('hmSub').innerHTML = 'Last night against your own usual range' + (!judged ? ''
+      : `<br><span class="hmpill ${inRange === judged ? 'ok' : 'warn'}">${inRange === judged ? `✓ All ${judged} metrics in range` : `! ${judged - inRange} of ${judged} outside your range`}</span>`);
   },
 };
 
@@ -3047,15 +3288,16 @@ const Week = {
         rec: avg(ns.map(v => v.fromWhoop ? v.whoop : v.rec).filter(v => v != null)), hrv: avg(ns.filter(v => !v.fromWhoop).map(v => v.hrv)), strain: avg(ds) };
     };
     const a = span(7, 0), b = span(14, 7);
-    const cell = (v, prev, l, f, unit = '') => {
+    const cell = (v, prev, l, f, unit = '', better = 1) => {
       const d = v != null && prev != null ? v - prev : null;
-      const arrow = d == null || Math.abs(d) < 0.05 ? '' : `<small style="color:var(--muted)"> ${d > 0 ? '▲' : '▼'}${f(Math.abs(d))}</small>`;
+      const c = better === 0 ? 'var(--muted)' : d > 0 ? 'var(--green)' : 'var(--amber)';
+      const arrow = d == null || Math.abs(d) < 0.05 ? '' : `<small style="color:${c}"> ${d > 0 ? '▲' : '▼'}${f(Math.abs(d))}</small>`;
       return `<div><b>${v == null ? '–' : f(v) + unit}${arrow}</b><span>${l}</span></div>`;
     };
     const hm = v => { const m = Math.round(v * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
     const r0 = v => Math.round(v), r1 = v => v.toFixed(1);
     $('weekGrid').innerHTML = cell(a.sleep, b.sleep, 'Avg sleep', hm) + cell(a.perf, b.perf, 'Sleep perf.', r0, '%')
-      + cell(a.rec, b.rec, 'Avg recovery', r0, '%') + cell(a.strain, b.strain, 'Avg strain', r1) + cell(a.hrv, b.hrv, 'HRV (this page)', r0);
+      + cell(a.rec, b.rec, 'Avg recovery', r0, '%') + cell(a.strain, b.strain, 'Avg strain', r1, '', 0) + cell(a.hrv, b.hrv, 'HRV (this page)', r0);
   },
 };
 
@@ -3509,7 +3751,7 @@ async function importHistory(text) {
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -3523,7 +3765,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
+    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -3531,7 +3773,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
+    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
@@ -3584,6 +3826,7 @@ window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
   Alarm.init();
   Detail.init();
   Cycle.init();
+  BodyAge.init();
   showTab('home');
   Home.render();
   Sleep.refresh().then(() => { Workout.showRange(); return Day.refresh(); }).catch(e => log('Sleep data unavailable: ' + e.message));
