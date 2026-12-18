@@ -309,9 +309,17 @@ body.noscroll{overflow:hidden}
   .card:active, .srow:active, .scard:active { transform: scale(.995); }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
+  #pullRefresh { position: fixed; top: 0; left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card);
+    border: 1px solid var(--line, #23272b); box-shadow: 0 2px 10px rgba(0,0,0,.35); z-index: 70; opacity: 0; pointer-events: none; }
+  #pullRefresh svg { width: 20px; height: 20px; fill: none; stroke: var(--blue); stroke-width: 1.4; transition: transform .15s ease; }
+  #pullRefresh.ready svg { transform: scale(1.15); }
+  #pullRefresh.spin svg { animation: pullSpin .9s linear infinite; }
+  @keyframes pullSpin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="pullRefresh"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="18.5" cy="4.5" r="2.6" fill="var(--blue)" stroke="none"/></svg></div>
 <header class="topbar">
   <div class="tb-left"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
   <div class="tb-pill"><button class="arr" id="dayPrev" aria-label="Previous day">‹</button><span class="tb-day" id="dayLabel">Today</span><button class="arr" id="dayNext" aria-label="Next day">›</button></div>
@@ -951,23 +959,35 @@ const Whoop = (() => {
     return 'Cardio (guess)';
   }
 
-  // k-nearest-neighbours against the person's own confirmed captures: the real learning step. Each
-  // feature is z-scored across the stored examples plus this one so the comparison self-calibrates
-  // as more examples accumulate, rather than relying on hand-picked scales. Only returns a sport
-  // when the closest match is actually close, so a capture unlike anything seen before falls through
-  // to the generic guess instead of a confident-looking wrong answer.
+  // k-nearest-neighbours against the person's own confirmed captures: the real learning step.
+  // Each feature is z-scored using the stored examples ONLY, never the query itself — scoring the
+  // examples against a pool that includes the very query being classified leaks into the
+  // normalization: with a single example, a 2-point z-score is mathematically always exactly 1
+  // standard deviation in either direction, so distance comes out identical for every query no
+  // matter how close or far it actually is, meaning the very first learned example could never
+  // match anything. Fitting the scale on the examples alone avoids that, and until there are
+  // enough examples to say what "normal spread" looks like, a per-feature fallback scale (rough,
+  // hand-picked units for that feature) stands in so one lone example isn't compared in raw,
+  // mismatched units (a wrist-rotation rate in the hundreds next to a 0-1 fraction). Only returns a
+  // sport when the closest match is actually close, so a capture unlike anything seen before falls
+  // through to the generic guess instead of a confident-looking wrong answer.
   function matchKnownMotion(f, examples) {
     if (!examples?.length) return null;
     const keys = ['bestR', 'restFrac', 'gBurstFrac', 'accelBurstFrac', 'gAvg', 'stdMag'];
-    // accelBurstFrac is newer than some stored examples — treat a missing value as 0 rather than NaN.
-    const all = [...examples.map(e => e.features), f];
-    const stats = keys.map(k => { const vals = all.map(e => e[k] ?? 0); const m = vals.reduce((s, v) => s + v, 0) / vals.length;
-      const sd = Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / vals.length) || 1; return { m, sd }; });
+    const FALLBACK_SD = { bestR: 0.25, restFrac: 0.2, gBurstFrac: 0.05, accelBurstFrac: 0.05, gAvg: 50, stdMag: 0.3 };
+    const stats = keys.map(k => { const vals = examples.map(e => e.features[k] ?? 0);
+      const m = vals.reduce((s, v) => s + v, 0) / vals.length;
+      const sd = Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / vals.length) || FALLBACK_SD[k]; return { m, sd }; });
     const z = obj => keys.map((k, i) => ((obj[k] ?? 0) - stats[i].m) / stats[i].sd);
     const qz = z(f);
+    // Root-mean-square, not summed, z-distance: keeps the "how close counts as a match" threshold
+    // meaningful regardless of how many features are compared (summed squared distance grows with
+    // feature count on its own, which would silently make matches harder to hit every time a
+    // feature is added, like accelBurstFrac was).
     const scored = examples.map(e => { const ez = z(e.features);
-      return { sport: e.sport, d: Math.sqrt(ez.reduce((s, v, i) => s + (v - qz[i]) ** 2, 0)) }; }).sort((a, b) => a.d - b.d);
-    if (scored[0].d >= 2.5) return null;   // nearest match still isn't close — don't force a guess
+      const mse = ez.reduce((s, v, i) => s + (v - qz[i]) ** 2, 0) / keys.length;
+      return { sport: e.sport, d: Math.sqrt(mse) }; }).sort((a, b) => a.d - b.d);
+    if (scored[0].d >= 1.1) return null;   // nearest match still isn't close — don't force a guess
     const votes = {};
     for (const t of scored.slice(0, Math.min(3, scored.length))) votes[t.sport] = (votes[t.sport] || 0) + 1 / (t.d + 0.3);
     return Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
@@ -1585,6 +1605,7 @@ const Sync = {
 
   start() {
     if (!S.device?.gatt.connected) return;
+    if (typeof ImuScan !== 'undefined' && ImuScan.active) { alert('Finish the motion scan (beta) first.'); return; }
     if (!prefs.get('historyOk', false)) {
       const ok = confirm('Download the strap\'s stored history?\n\nEach batch is removed from the strap once it is saved on this phone, so the WHOOP app will not get those hours. This cannot be undone.');
       if (!ok) return;
@@ -1685,8 +1706,26 @@ const Sync = {
       : this.messages ? `done, but the strap had no heart-rate history stored, only ${this.messages} log messages (saved with the raw packets). The WHOOP app has probably synced it recently. Try again after a night without opening the WHOOP app.`
       : 'the strap had no new history.';
     this.stop(reason, false, true);
+    // A day's auto-detected activities are frozen the first time it's viewed (see View.render /
+    // Day.refresh) so they don't flicker. But that means a day visited *before* this sync — e.g.
+    // checked right after waking, before syncing the night — stays frozen on stale (often empty)
+    // data forever unless something invalidates it. Drop the frozen snapshot for every calendar
+    // day this sync actually brought records for, so it gets recomputed from the real data next
+    // time it's viewed (today's is rebuilt immediately below by Day.refresh either way).
+    if (this.first) {
+      const dw = store.get('dayWorkouts', {});
+      let changed = false;
+      const d = new Date(this.first * 1000); d.setHours(0, 0, 0, 0);
+      const end = new Date(this.last * 1000); end.setHours(0, 0, 0, 0);
+      for (; d <= end; d.setDate(d.getDate() + 1)) {
+        const k = d.toDateString();
+        if (k in dw) { delete dw[k]; changed = true; }
+      }
+      if (changed) store.set('dayWorkouts', dw);
+    }
     await Sleep.refresh();
     await Day.refresh();
+    await View.render();   // picks up the invalidation above immediately if a past day is on screen right now
   },
 
   stop(reason, warn = false, ok = false) {
@@ -2267,6 +2306,56 @@ const View = {
 $('dayPrev').onclick = () => View.go(1);
 $('dayNext').onclick = () => View.go(-1);
 
+// Pull-to-refresh: dragging down from the very top of the page reloads today's data and shows
+// the strap icon as a spinner, the same way a native app shows a refresh glyph while reloading.
+const PullRefresh = {
+  startY: 0, dragging: false, pulling: false, refreshing: false,
+  THRESHOLD: 70, MAX: 110,
+  el() { return $('pullRefresh'); },
+  active() { return window.scrollY <= 0 && !document.body.classList.contains('noscroll') && !this.refreshing; },
+  onStart(e) {
+    if (!this.active()) { this.dragging = false; return; }
+    this.startY = e.touches[0].clientY; this.dragging = true; this.pulling = false;
+  },
+  onMove(e) {
+    if (!this.dragging || this.refreshing) return;
+    if (!this.active()) { this.dragging = false; this.reset(); return; }
+    const dy = e.touches[0].clientY - this.startY;
+    if (dy <= 0) { this.pulling = false; this.reset(); return; }
+    this.pulling = true;
+    if (e.cancelable) e.preventDefault();
+    const d = Math.min(this.MAX, dy * 0.5);
+    const el = this.el();
+    el.style.opacity = Math.min(1, d / this.THRESHOLD);
+    el.style.transform = `translate(-50%, ${d - 56}px)`;
+    el.classList.toggle('ready', d >= this.THRESHOLD);
+  },
+  onEnd() {
+    if (!this.dragging) return;
+    this.dragging = false;
+    const ready = this.el().classList.contains('ready') && this.pulling;
+    this.pulling = false;
+    if (ready) this.go(); else this.reset();
+  },
+  reset() { const el = this.el(); el.classList.remove('ready'); el.style.opacity = 0; el.style.transform = 'translate(-50%, -56px)'; },
+  async go() {
+    this.refreshing = true;
+    const el = this.el();
+    el.classList.remove('ready'); el.classList.add('spin');
+    el.style.opacity = 1; el.style.transform = 'translate(-50%, 14px)';
+    log('Pull-to-refresh: reloading.');
+    try { await Promise.all([Sleep.refresh(), Day.refresh()]); await View.render(); }
+    catch (e) { log('Pull-to-refresh failed: ' + e.message); }
+    el.classList.remove('spin');
+    this.refreshing = false;
+    this.reset();
+  },
+};
+document.addEventListener('touchstart', e => PullRefresh.onStart(e), { passive: true });
+document.addEventListener('touchmove', e => PullRefresh.onMove(e), { passive: false });
+document.addEventListener('touchend', () => PullRefresh.onEnd());
+document.addEventListener('touchcancel', () => PullRefresh.onEnd());
+
 // Health tab: recovery details, live stress and 30-night trends.
 const Health = {
   render() {
@@ -2574,6 +2663,7 @@ const ImuScan = {
   start() {
     if (this.active) { this.stop(); return; }
     if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
+    if (Sync.active) { alert('Finish the history download first.'); return; }
     this.active = true; this.stopping = false;
     this.accel = { x: [], y: [], z: [] }; this.gyro = { x: [], y: [], z: [] };
     this.secsLeft = 20;
