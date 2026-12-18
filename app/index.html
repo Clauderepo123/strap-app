@@ -1187,6 +1187,16 @@ const Store = (() => {
       req.onerror = () => reject(req.error);
     });
   }
+  // The first record in time order (dir 'next') or the last ('prev'), ignoring rows with no time.
+  // One cursor step, so it's instant however much history is stored.
+  async function edge(store, dir) {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const req = d.transaction(store).objectStore(store).index('t').openCursor(IDBKeyRange.lowerBound(1), dir);
+      req.onsuccess = () => resolve(req.result ? req.result.value : null);
+      req.onerror = () => reject(req.error);
+    });
+  }
   async function clear() {
     const d = await db();
     const tx = d.transaction(['samples', 'raw', 'history'], 'readwrite');
@@ -1207,7 +1217,7 @@ const Store = (() => {
       tx.onabort = () => reject(tx.error || new Error('save aborted'));
     });
   }
-  return { add, since, clear, putAll };
+  return { add, since, edge, clear, putAll };
 })();
 
 // ---------- page state ----------
@@ -1617,7 +1627,7 @@ const Sync = {
       if (!ok) return;
       prefs.set('historyOk', true);
     }
-    Object.assign(this, { active: true, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null });
+    Object.assign(this, { active: true, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null, lastToken: null, saving: false });
     S.skipped0 = S.reassemblers.data?.skipped || 0;
     $('syncBtn').disabled = true;
     $('syncProgress').classList.remove('hidden');
@@ -1663,7 +1673,19 @@ const Sync = {
     const m = Whoop.parseMetadata(f.inner);
     if (!m) return;
     if (m.kind === Whoop.META.start) this.resetBatch();
-    else if (m.kind === Whoop.META.end) this.endOfBatch(m);
+    else if (m.kind === Whoop.META.end) {
+      // The strap repeats a batch's end marker when the acknowledgement is slow in coming. Same
+      // token and no new messages since means it's that batch again, not a new empty one: wait
+      // for the save to finish, or if it's already acknowledged, acknowledge again (lost reply).
+      const tok = m.token ? Whoop.hex(m.token) : null;
+      if (tok && tok === this.lastToken && !this.batch.length && !this.extras.length) {
+        if (this.saving) log('The strap repeated the end of the batch while it was still being saved; waiting for the save.');
+        else { log('The strap repeated the end of a batch already acknowledged; acknowledging again.'); send(Whoop.historyAck(nextSeq(), m.token), 'acknowledge again'); }
+        return;
+      }
+      this.lastToken = tok;
+      this.endOfBatch(m);
+    }
     else if (m.kind === Whoop.META.complete) this.finish();
   },
 
@@ -1683,13 +1705,19 @@ const Sync = {
       send(Whoop.abortHistory(nextSeq()), 'stop history');
       return this.stop(`${why}, so the batch was not acknowledged and stays on the strap. Tap the button to try again, and send me the log if it keeps happening.`);
     }
+    this.saving = true;
     try {
       await Store.putAll('history', rows.filter(r => r.t || r.hex));
       if (extras.length) await Store.putAll('raw', extras);
     } catch (e) {
+      this.saving = false;
       send(Whoop.abortHistory(nextSeq()), 'stop history');
       return this.stop(`saving failed (${e.message}), so the batch was not acknowledged and stays on the strap.`);
     }
+    this.saving = false;
+    // Stopped while saving (e.g. the connection dropped): the strap was told to stop, so don't
+    // acknowledge now. What was saved is kept; downloading it again later just overwrites it.
+    if (!this.active) { log('Batch saved, but the download had already stopped, so it was not acknowledged.'); return; }
     this.batches++;
     this.total += rows.length;
     this.messages += extras.length;
@@ -1732,6 +1760,7 @@ const Sync = {
     await Sleep.refresh();
     await Day.refresh();
     await View.render();   // picks up the invalidation above immediately if a past day is on screen right now
+    Workout.scanPeakHr();   // only looks at the newly downloaded records
   },
 
   stop(reason, warn = false, ok = false) {
@@ -1757,12 +1786,12 @@ const fmtDur = sec => `${Math.floor(sec / 3600)}h ${String(Math.round(sec % 3600
 // ---------- sleep from the strap's own sleep state ----------
 const Sleep = {
   async refresh() {
-    // The 36 hours up to the newest record, so the last sleep still shows days later.
-    const all = (await Store.since('history', Math.floor(Date.now() / 1000) - 60 * 86400)).filter(r => r.t && r.sleep != null);
-    const newest = all.reduce((m, r) => Math.max(m, r.t), 0);
-    const rows = all.filter(r => r.t >= newest - 36 * 3600).sort((a, b) => a.t - b.t);
+    // The 36 hours up to the newest record, so the last sleep still shows days later. Only that
+    // window is read: scanning weeks of per-second history here held up saving new downloads.
+    const newest = (await Store.edge('history', 'prev'))?.t || 0;
+    const rows = newest ? (await Store.since('history', newest - 36 * 3600)).filter(r => r.t && r.sleep != null).sort((a, b) => a.t - b.t) : [];
     this.method = this.estimate(rows);
-    this.checkLastNight(all);
+    this.checkLastNight(rows);
     const night = this.findNight(rows);
     if (!night) {
       this.night = null;   // clear any night found on a previous refresh — it's no longer current
@@ -2588,31 +2617,51 @@ const Workout = {
   // without the user having to find and type in their real max HR themselves. A single sample
   // can be a sensor glitch (motion, a strap that slipped), so this only trusts a peak that's
   // sustained - several readings close to it within a short span, not one isolated spike.
-  bumpMaxHr(bpm) {
+  // fromHistory: scanPeakHr has already checked the peak was sustained in the stored history, so
+  // don't also demand live readings near it (a past peak never has those).
+  bumpMaxHr(bpm, fromHistory = false) {
     const cur = this.maxHr();
     if (bpm <= cur || bpm > 230) return;
-    const cutoff = Date.now() - 12000;
-    const near = S.recent.filter(p => p.t >= cutoff && p.bpm >= bpm - 5);
-    if (near.length < 3) return;
+    let why = 'held for 10+ s in downloaded history';
+    if (!fromHistory) {
+      const cutoff = Date.now() - 12000;
+      const near = S.recent.filter(p => p.t >= cutoff && p.bpm >= bpm - 5);
+      if (near.length < 3) return;
+      why = `${near.length} readings within 5 bpm of it in the last 12 s`;
+    }
     store.set('maxHr', bpm);
     $('maxHr').value = bpm;
     this.showRange();
-    log(`Sustained peak heart rate ${bpm} bpm (${near.length} readings within 5 bpm of it in the last 12 s) — Max HR raised from ${cur} to ${bpm}.`);
+    log(`Sustained peak heart rate ${bpm} bpm (${why}) — Max HR raised from ${cur} to ${bpm}.`);
     Day.refresh();
   },
   // Catches up Max HR against history already on the phone, not just new live readings - so a
   // real peak from a past workout fixes it right away instead of waiting to be hit again live.
   // Same sustained-reading rule as above: a lone high second doesn't count, a run of them does.
+  // Only history not scanned before, read a day at a time: reading all of it in one go blocked
+  // saving a history download until it finished (the database can't write while it's read).
   async scanPeakHr() {
-    const rows = (await Store.since('history', 1)).filter(r => r.bpm > 0).sort((a, b) => a.t - b.t);
-    let best = 0, runStart = null, runPeak = 0;
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      if (runStart !== null && r.t - rows[i - 1].t <= 5 && r.bpm >= runPeak - 5) runPeak = Math.max(runPeak, r.bpm);
-      else { runStart = r.t; runPeak = r.bpm; }
-      if (r.t - runStart >= 10 && runPeak > best) best = runPeak;
-    }
-    if (best > 0) this.bumpMaxHr(best);
+    if (this.scanning) return;
+    this.scanning = true;
+    try {
+      const end = (await Store.edge('history', 'prev'))?.t;
+      if (!end) return;
+      const first = (await Store.edge('history', 'next'))?.t || end;
+      let t = Math.max(first, store.get('peakScannedTo', 0) - 15);
+      let best = 0, runStart = null, runPeak = 0, prevT = null;
+      for (; t <= end; t += 86400) {
+        const rows = (await Store.since('history', t, t + 86399)).filter(r => r.bpm > 0).sort((a, b) => a.t - b.t);
+        for (const r of rows) {
+          if (runStart !== null && r.t - prevT <= 5 && r.bpm >= runPeak - 5) runPeak = Math.max(runPeak, r.bpm);
+          else { runStart = r.t; runPeak = r.bpm; }
+          if (r.t - runStart >= 10 && runPeak > best) best = runPeak;
+          prevT = r.t;
+        }
+      }
+      store.set('peakScannedTo', end);
+      if (best > 0) this.bumpMaxHr(best, true);
+    } catch (e) { log('Max HR check from history failed: ' + e.message); }
+    finally { this.scanning = false; }
   },
 
   init() {
