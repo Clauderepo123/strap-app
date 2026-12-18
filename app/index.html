@@ -1978,6 +1978,8 @@ const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m 
   return `${h}:${String(m).padStart(2, '0')}<small>:${String(s2).padStart(2, '0')}</small>`; };
 const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ? ` data-act="${key}"` : ''}><div class="badge">${strain.toFixed(1)}</div>
   <div class="what">${name}<small>${detail}</small></div><div class="when">${from}<br>${to}</div></div>`;
+// Name the user picked for an auto-detected activity (there's no motion sensor data to guess the sport), keyed by its start time.
+const autoSportName = start => store.get('autoSport', {})[start] || null;
 
 // Recovery, WHOOP-style: last sleep's HRV and resting heart rate against your own baseline (the
 // nights before it). Like WHOOP it needs a few nights first. A rough estimate, not WHOOP's formula.
@@ -2025,7 +2027,7 @@ const Home = {
         <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
         <div class="when sleep">${fmtTime(n.main.start)}<br>${fmtTime(n.main.end)}</div></div>`);
     } else rows.push('<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>Sync the strap in the morning</small></div></div>');
-    (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, 'Activity',
+    (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -2043,12 +2045,13 @@ async function dayActivityFor(d) {
   const bySec = new Map();
   for (const r of await Store.since('history', t0, t1)) if (r.t && r.bpm > 0) bySec.set(r.t, r.bpm);
   const points = [...bySec].map(([t, bpm]) => ({ t, bpm })).sort((a, b) => a.t - b.t);
-  return Whoop.dayActivity(points, Workout.restHr(), Workout.maxHr());
+  return { ...Whoop.dayActivity(points, Workout.restHr(), Workout.maxHr()), points };
 }
 
 // Day switcher in the top bar: ‹ › step back through days that have saved data.
 const View = {
   off: 0,
+  pastActivity: null,  // auto-detected workouts + points for whichever past day is on screen
   key() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - this.off); return d; },
   label() {
     if (!this.off) return 'Today';
@@ -2104,11 +2107,12 @@ const View = {
     dayActivityFor(d).then(a => {
       log(`${k}: ${a.minutes} min of HR data, ${a.workouts?.length || 0} auto-detected workout(s), max bpm seen ${Math.max(0, ...(a.workouts || []).map(w => w.max), 0)}`);
       if (this.off !== myOff) return;
+      this.pastActivity = a;
       const card = $('pastDay').querySelector('.card');
       if (!card) return;
       if (a.workouts?.length) {
         const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const autoRows = a.workouts.map((w, wi) => actRow(w.strain, 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'auto:' + wi)).join('');
+        const autoRows = a.workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'pauto:' + wi)).join('');
         card.insertAdjacentHTML('beforeend', autoRows);
       }
       // If little heart-rate data was recorded that day, say so — a missing workout is usually a sync/connection gap, not a detection miss.
@@ -2480,7 +2484,7 @@ const Day = {
     $('rStrainSub').textContent = a.workouts.length ? `${a.workouts.length} activit${a.workouts.length > 1 ? 'ies' : 'y'}` : 'today';
     const h = Math.floor(a.minutes / 60), m = a.minutes % 60;
     $('dSub').textContent = `From ${h ? h + 'h ' : ''}${m}m of heart rate today`;
-    $('dActs').innerHTML = a.workouts.length ? a.workouts.map((w, wi) => actRow(w.strain, 'Activity',
+    $('dActs').innerHTML = a.workouts.length ? a.workouts.map((w, wi) => actRow(w.strain, autoSportName(w.start) || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg} · max ${w.max}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)).join('')
       : '<div class="fine">None yet. An activity is 10+ minutes of raised heart rate.</div>';
     Home.render();
@@ -2696,7 +2700,10 @@ const Detail = {
     const [kind, idx] = key.split(':'), i = +idx;
     if (kind === 'auto') {
       const w = Day.a?.workouts?.[i]; if (!w) return;
-      this.activity({ sport: 'Activity', start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
+      this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
+    } else if (kind === 'pauto') {
+      const w = View.pastActivity?.workouts?.[i]; if (!w) return;
+      this.activity({ sport: autoSportName(w.start) || 'Activity', start: w.start, end: w.end, auto: true, pts: (View.pastActivity.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
     } else {
       const x = store.get('workouts', [])[i]; if (!x) return;
       const s0 = x.start / 1000, end = s0 + x.mins * 60;
@@ -2716,6 +2723,7 @@ const Detail = {
     }).join('');
     const day = new Date(a.start * 1000).toDateString() === new Date().toDateString() ? 'Today' : new Date(a.start * 1000).toLocaleDateString([], { weekday: 'long' });
     this.open(a.sport, `<div class="dsub">${day} ${fmtTime(a.start)} to ${fmtTime(a.end)}</div>
+      ${a.auto ? `<button class="dashrow" id="nameAct"><span>${a.sport === 'Activity' ? 'Name this activity' : 'Change: ' + a.sport}</span><em>›</em></button>` : ''}
       <div class="bigstrain"><b>${strain.toFixed(1)}</b><span>ACTIVITY STRAIN</span></div>
       <canvas id="dChart" class="dchart"></canvas>
       <div class="dur"><span>DURATION</span><b>${fmtHMS(dur)}</b></div>${rows}
@@ -2723,7 +2731,22 @@ const Detail = {
         <div class="kc"><span>AVG HR</span><b>${s.avg}<small> bpm</small></b></div>
         <div class="kc"><span>MAX HR</span><b>${s.max}<small> bpm</small></b></div>
         <div class="kc"><span>DURATION</span><b>${fmtHMS(dur)}</b></div></div></div>`,
-      () => this.hrChart($('dChart'), a.pts, a.start, a.end));
+      () => { this.hrChart($('dChart'), a.pts, a.start, a.end); if (a.auto) $('nameAct').onclick = () => this.nameActivity(a); });
+  },
+  // No motion sensor data is available to guess the sport, so the user names it here once, by hand.
+  nameActivity(a) {
+    const opts = [...$('sportSel').options].map(o => `<option${o.text === a.sport ? ' selected' : ''}>${o.text}</option>`).join('');
+    this.open('Name activity', `<div class="form"><label>What was this?<select id="nSport">${opts}</select></label>
+      <button id="nSave">Save</button></div>`, () => {
+      $('nSave').onclick = () => {
+        const names = store.get('autoSport', {});
+        names[a.start] = $('nSport').value;
+        store.set('autoSport', names);
+        a.sport = $('nSport').value;
+        View.render();
+        this.activity(a);
+      };
+    });
   },
   hrChart(c, pts, t0, t1) {
     if (!c || !c.clientWidth) return;
@@ -3052,7 +3075,7 @@ async function importHistory(text) {
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -3066,7 +3089,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -3074,7 +3097,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays']) if (k in d) store.set(k, d[k]);
+    for (const k of ['maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport']) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
