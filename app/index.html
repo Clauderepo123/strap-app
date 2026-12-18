@@ -2036,6 +2036,16 @@ const Home = {
 };
 
 
+// Auto-detected workouts for an arbitrary past day (same detection Day.refresh uses for today).
+async function dayActivityFor(d) {
+  const mid = new Date(d); mid.setHours(0, 0, 0, 0);
+  const t0 = Math.floor(mid.getTime() / 1000), t1 = t0 + 86400;
+  const bySec = new Map();
+  for (const r of await Store.since('history', t0, t1)) if (r.t && r.bpm > 0) bySec.set(r.t, r.bpm);
+  const points = [...bySec].map(([t, bpm]) => ({ t, bpm })).sort((a, b) => a.t - b.t);
+  return Whoop.dayActivity(points, Workout.restHr(), Workout.maxHr());
+}
+
 // Day switcher in the top bar: ‹ › step back through days that have saved data.
 const View = {
   off: 0,
@@ -2060,7 +2070,7 @@ const View = {
       <circle class="arc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - Math.max(0, Math.min(1, f || 0)) * 100}" style="stroke:${colour}"/></svg>
       <div class="ring-val">${val}</div></div><div class="ring-label">${label}</div><div class="ring-sub">${sub || '&nbsp;'}</div></div>`;
   },
-  render() {
+  async render() {
     $('dayLabel').textContent = this.label();
     $('dayNext').style.opacity = this.off ? 1 : .3;
     const past = this.off > 0;
@@ -2088,6 +2098,15 @@ const View = {
       + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : '')
       + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '')}</div>
       <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
+    // Auto-detected activity (same WHOOP-style detection used on today's Home view), added once computed.
+    const myOff = this.off;
+    dayActivityFor(d).then(a => {
+      if (this.off !== myOff || !a.workouts?.length) return;
+      const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const autoRows = a.workouts.map((w, wi) => actRow(w.strain, 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'auto:' + wi)).join('');
+      const card = $('pastDay').querySelector('.card');
+      if (card) card.insertAdjacentHTML('beforeend', autoRows);
+    }).catch(() => {});
   },
 };
 $('dayPrev').onclick = () => View.go(1);
