@@ -2101,11 +2101,18 @@ const View = {
     // Auto-detected activity (same WHOOP-style detection used on today's Home view), added once computed.
     const myOff = this.off;
     dayActivityFor(d).then(a => {
-      if (this.off !== myOff || !a.workouts?.length) return;
-      const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const autoRows = a.workouts.map((w, wi) => actRow(w.strain, 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'auto:' + wi)).join('');
+      if (this.off !== myOff) return;
       const card = $('pastDay').querySelector('.card');
-      if (card) card.insertAdjacentHTML('beforeend', autoRows);
+      if (!card) return;
+      if (a.workouts?.length) {
+        const f = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const autoRows = a.workouts.map((w, wi) => actRow(w.strain, 'Activity', `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, f(w.start), f(w.end), 'auto:' + wi)).join('');
+        card.insertAdjacentHTML('beforeend', autoRows);
+      }
+      // If little heart-rate data was recorded that day, say so — a missing workout is usually a sync/connection gap, not a detection miss.
+      if (a.minutes < 1200) {
+        card.insertAdjacentHTML('beforeend', `<div class="act"><div class="what"><small class="fine">Only ${Math.round(a.minutes / 60)}h of heart-rate data recorded for this day — a workout that's missing here likely wasn't captured (connection drop or not yet synced), not a detection bug.</small></div></div>`);
+      }
     }).catch(() => {});
   },
 };
