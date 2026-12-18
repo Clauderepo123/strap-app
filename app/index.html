@@ -373,6 +373,10 @@ body.noscroll{overflow:hidden}
     <button class="secondary" id="startAct">Start activity</button>
     <button class="secondary" id="syncHome">Sync strap</button>
   </div>
+  <div class="row" style="margin-top:8px">
+    <button class="secondary" id="scanMotion">Scan motion (beta)</button>
+  </div>
+  <div class="fine" id="scanMotionResult"></div>
 </div>
 
 <div class="card tonight">
@@ -612,12 +616,16 @@ const Whoop = (() => {
     hrService: '0000180d-0000-1000-8000-00805f9b34fb',
     hrMeasurement: '00002a37-0000-1000-8000-00805f9b34fb',
   };
-  const TYPE = { command: 0x23, response: 0x24, realtime: 0x28, history: 0x2f, metadata: 0x31 };
+  const TYPE = { command: 0x23, response: 0x24, realtime: 0x28, imu: 0x2b, history: 0x2f, metadata: 0x31 };
   // The strap also has erase, reboot and firmware-update commands; this page never
   // sends them. Clearing pairings (0x0f) is only sent from the confirmed last-resort button. historyResult is the one that removes data: it tells
   // the strap a batch was received, and the strap then frees that batch.
+  // startRaw/stopRaw/toggleImu switch on the strap's raw accelerometer+gyroscope stream — reverse-
+  // engineered, experimental, and (per the people who found it) not something WHOOP's own app relies
+  // on for its real health/activity numbers. Only ImuScan sends these, for a short bounded capture
+  // that it always turns back off itself.
   const OP = { realtimeHR: 0x03, buzz: 0x13, abortHistory: 0x14, sendHistory: 0x16,
-               historyResult: 0x17, battery: 0x1a, hello: 0x91 };
+               historyResult: 0x17, battery: 0x1a, startRaw: 0x51, stopRaw: 0x52, toggleImu: 0x6a, hello: 0x91 };
   const META = { start: 1, end: 2, complete: 3 };
   const SLEEP_STATES = ['awake', 'settling', 'asleep', 'up'];
 
@@ -663,6 +671,9 @@ const Whoop = (() => {
   // notification buzz; the last byte is how many times to play it. Changes no setting.
   const buzz = (seq, loops = 1) =>
     command(seq, OP.buzz, [0x01, 47, 152, 0, 0, 0, 0, 0, 0, 0, 0, Math.max(1, Math.min(10, loops))]);
+  const startRaw = seq => command(seq, OP.startRaw, [0x01]);
+  const stopRaw = seq => command(seq, OP.stopRaw, [0x01]);
+  const toggleImu = (seq, on) => command(seq, OP.toggleImu, [0x01, on ? 1 : 0]);
 
   // Length-based: payloads contain 0xAA too, so a frame only starts where a
   // header's own CRC-16 checks out. One per characteristic.
@@ -787,6 +798,23 @@ const Whoop = (() => {
     };
   }
 
+  // Raw accelerometer + gyroscope ("R21") record: reverse-engineered, experimental, not used by
+  // WHOOP's own production health/activity scores. 100 i16 samples per axis, ~100 Hz, over the
+  // capture window; a handful of header bytes are undescribed in the available documentation and
+  // are skipped rather than guessed at. Scaling: accel raw/4096 g, gyro raw*2000/32768 deg/s —
+  // the source material flags both as an inferred convention, not confirmed for this strap.
+  function parseImu(inner) {
+    if (inner.length < 1236 || inner[1] !== 21) return null;
+    const dv = new DataView(Uint8Array.from(inner).buffer);
+    const accelN = Math.min(100, dv.getUint16(16, true)), gyroN = Math.min(100, dv.getUint16(622, true));
+    const axis = (base, n, scale) => { const a = []; for (let i = 0; i < n; i++) a.push(dv.getInt16(base + 2 * i, true) * scale); return a; };
+    return {
+      t: u32(inner, 7) + dv.getUint16(11, true) / 32768,
+      accel: { x: axis(20, accelN, 1 / 4096), y: axis(220, accelN, 1 / 4096), z: axis(420, accelN, 1 / 4096) },
+      gyro: { x: axis(632, gyroN, 2000 / 32768), y: axis(832, gyroN, 2000 / 32768), z: axis(1032, gyroN, 2000 / 32768) },
+    };
+  }
+
 
   // Sleep from movement and heart rate, the way WHOOP-style trackers do it. Sets r.asleep on
   // each history record and returns which signals it used.
@@ -866,6 +894,43 @@ const Whoop = (() => {
     if (lowFrac >= 0.3) return 'Strength (guess)';       // clear rest gaps between efforts — sets, not continuous
     if (cv >= 0.8) return 'High-intensity (guess)';       // continuous but irregular, spiky bursts
     return 'Cardio (guess)';                               // continuous and fairly steady
+  }
+
+  // A richer guess from a short capture of the raw 100 Hz accelerometer + gyroscope (see ImuScan),
+  // not just the per-second movement scalar classifyActivity uses. Still a heuristic, not a trained
+  // model: autocorrelation on the gravity-removed accel magnitude finds a steady swing/step rhythm
+  // (running/cycling-like); failing that, clear low-movement gaps between bursts point to sets and
+  // rest (strength-like); failing that, frequent sharp gyro spikes with no rhythm point to punches
+  // or similar combos (high-intensity-like); otherwise it's continuous without a clear rhythm.
+  function classifyMotion(accel, gyro) {
+    const n = accel.x.length;
+    if (n < 500) return null;   // under ~5 s at 100 Hz — too little to say anything
+    const mag = []; for (let i = 0; i < n; i++) mag.push(Math.hypot(accel.x[i], accel.y[i], accel.z[i]));
+    const win = 100;   // ~1 s moving average removes the gravity/wrist-orientation bias
+    const dyn = mag.map((v, i) => {
+      let s = 0, c = 0;
+      for (let j = Math.max(0, i - win); j <= Math.min(n - 1, i + win); j++) { s += mag[j]; c++; }
+      return v - s / c;
+    });
+    const mean = dyn.reduce((s, v) => s + v, 0) / n;
+    const var0 = dyn.reduce((s, v) => s + (v - mean) ** 2, 0) / n || 1;
+    let bestR = 0;
+    for (let lag = 28; lag <= 200; lag++) {   // ~0.5-3.5 Hz at 100 Hz: a plausible swing/step band
+      let s = 0;
+      for (let i = 0; i < n - lag; i++) s += (dyn[i] - mean) * (dyn[i + lag] - mean);
+      bestR = Math.max(bestR, s / (n - lag) / var0);
+    }
+    const wN = 200;   // 2 s windows for a rest-vs-work envelope
+    const windows = []; for (let i = 0; i + wN <= n; i += wN) windows.push(Math.max(...dyn.slice(i, i + wN).map(Math.abs)));
+    const wAvg = windows.reduce((s, v) => s + v, 0) / (windows.length || 1);
+    const restFrac = windows.filter(v => v < wAvg * 0.3).length / (windows.length || 1);
+    if (bestR > 0.35 && restFrac < 0.25) return 'Rhythmic cardio (guess)';
+    if (restFrac >= 0.3) return 'Strength (guess)';
+    const gmag = []; for (let i = 0; i < n; i++) gmag.push(Math.hypot(gyro.x[i], gyro.y[i], gyro.z[i]));
+    const gAvg = gmag.reduce((s, v) => s + v, 0) / n;
+    const gBurstFrac = gmag.filter(v => v > gAvg * 2.5).length / n;
+    if (gBurstFrac > 0.03) return 'High-intensity (guess)';
+    return 'Cardio (guess)';
   }
 
   // All-day strain and automatic workout detection, from heart rate points [{t (s), bpm}] sorted by
@@ -1011,7 +1076,7 @@ const Whoop = (() => {
   }
 
   return { respiratoryRate, sleepStages, dayActivity, trimpStep, strain, zoneOf, zoneFloor, ZONES, markSleep, UUID, TYPE, OP, META, SLEEP_STATES, crc16, crc32, buildFrame, hello, realtimeHR, battery, buzz,
-           sendHistory, historyAck, abortHistory, parseMetadata, parseV18,
+           sendHistory, historyAck, abortHistory, parseMetadata, parseV18, startRaw, stopRaw, toggleImu, parseImu, classifyMotion,
            Reassembler, parseHeartRate, parseStandardHR, parseResponse, hex };
 })();
 if (typeof module !== 'undefined') module.exports = Whoop;
@@ -1342,6 +1407,9 @@ function handleFrame(channel, f) {
   if (type === Whoop.TYPE.realtime) {
     const s = Whoop.parseHeartRate(f.inner);
     if (s) { s.hex = Whoop.hex(f.inner); onSample(s); }
+  } else if (type === Whoop.TYPE.imu) {
+    const rec = Whoop.parseImu(f.inner);
+    if (rec && typeof ImuScan !== 'undefined') ImuScan.onRecord(rec);
   } else if (type === Whoop.TYPE.response) {
     const r = Whoop.parseResponse(f.inner);
     if (!r) return;
@@ -1418,6 +1486,7 @@ function onSample(s) {
 
 function onDisconnected() {
   clearTimers();
+  if (typeof ImuScan !== 'undefined' && ImuScan.active) ImuScan.abort('the connection dropped');
   if (Sync.active) Sync.stop('the connection dropped. Nothing unsaved was acknowledged; tap the button again to carry on.');
   $('bpm').textContent = '--';
   if (!S.want) { setStatus('idle'); log('Disconnected.'); return; }
@@ -2452,6 +2521,72 @@ const Workout = {
   },
 };
 
+// Beta: a short, bounded capture of the strap's raw accelerometer/gyroscope (reverse-engineered,
+// experimental — see Whoop.classifyMotion) to guess the kind of a workout better than the plain
+// movement scalar can. Always turns itself off again, on a hard timer, whether or not the result
+// looked useful, so it can never be left silently running.
+const ImuScan = {
+  active: false, accel: null, gyro: null, secsLeft: 0, timer: null, tick: null, stopping: false,
+  render() {
+    const b = $('scanMotion'); if (!b) return;
+    b.textContent = this.active ? `Stop scan (${this.secsLeft}s)` : 'Scan motion (beta)';
+  },
+  start() {
+    if (this.active) { this.stop(); return; }
+    if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
+    this.active = true; this.stopping = false;
+    this.accel = { x: [], y: [], z: [] }; this.gyro = { x: [], y: [], z: [] };
+    this.secsLeft = 20;
+    this.render();
+    log('Starting a 20 s raw motion capture (beta) to guess the kind of workout. This uses an experimental strap mode that this app does not otherwise touch.');
+    send(Whoop.startRaw(nextSeq()), 'start raw data');
+    setTimeout(() => { if (this.active) send(Whoop.toggleImu(nextSeq(), true), 'start IMU stream'); }, 300);
+    this.timer = setTimeout(() => this.stop(), 20000);
+    this.tick = setInterval(() => { this.secsLeft = Math.max(0, this.secsLeft - 1); this.render(); }, 1000);
+  },
+  onRecord(rec) {
+    if (!this.active) return;
+    this.accel.x.push(...rec.accel.x); this.accel.y.push(...rec.accel.y); this.accel.z.push(...rec.accel.z);
+    this.gyro.x.push(...rec.gyro.x); this.gyro.y.push(...rec.gyro.y); this.gyro.z.push(...rec.gyro.z);
+  },
+  stop() {
+    if (!this.active || this.stopping) return;
+    this.stopping = true;
+    clearTimeout(this.timer); clearInterval(this.tick);
+    send(Whoop.toggleImu(nextSeq(), false), 'stop IMU stream');
+    send(Whoop.stopRaw(nextSeq()), 'stop raw data');
+    const n = this.accel.x.length;
+    this.active = false; this.render();
+    log(`Motion capture ended: ${n} accelerometer sample${n === 1 ? '' : 's'} received.`);
+    if (n < 500) {
+      log('Not enough raw motion data came back to guess from — this experimental mode may not have actually started on this strap.');
+      $('scanMotionResult').textContent = 'Not enough motion data came back — this beta mode may not work on this strap.';
+      return;
+    }
+    const guess = Whoop.classifyMotion(this.accel, this.gyro);
+    if (!guess) { $('scanMotionResult').textContent = 'Not confident enough to guess from this capture.'; return; }
+    log(`Motion guess: ${guess}.`);
+    const w = Day.a?.workouts?.length ? Day.a.workouts[Day.a.workouts.length - 1] : null;
+    if (w && !autoSportName(w.start)) {
+      const names = store.get('autoSport', {});
+      names[w.start] = guess;
+      store.set('autoSport', names);
+      Home.render(); View.render();
+      $('scanMotionResult').textContent = `Guess: ${guess} — applied to the current activity. Tap it to confirm or change.`;
+    } else {
+      $('scanMotionResult').textContent = `Guess: ${guess}. Start or continue an activity for it to apply automatically, or tap an activity to name it yourself.`;
+    }
+  },
+  // Only cleans up this app's own state — the strap itself may still think raw mode is on, since
+  // there is no way to send the stop commands once the connection has already dropped.
+  abort(why) {
+    if (!this.active) return;
+    clearTimeout(this.timer); clearInterval(this.tick);
+    this.active = false; this.stopping = false; this.render();
+    log(`Motion capture stopped: ${why}. If the strap's raw sensor mode is still on from this, reconnecting and tapping Scan motion again should turn it back off.`);
+  },
+};
+
 const Day = {
   // Strain target from this morning's recovery: push harder when recovered, take it easy when not.
   coach(st) {
@@ -2551,6 +2686,7 @@ $('startAct').onclick = () => {
 };
 $('plusBtn').onclick = () => $('startAct').click();
 $('syncHome').onclick = () => { showTab('sleep'); Sync.start(); };
+$('scanMotion').onclick = () => ImuScan.start();
 $('importHistory').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
   const file = e.target.files[0];
