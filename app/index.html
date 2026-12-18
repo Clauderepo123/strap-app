@@ -2309,33 +2309,37 @@ $('dayNext').onclick = () => View.go(-1);
 // Pull-to-refresh: dragging down from the very top of the page reloads today's data and shows
 // the strap icon as a spinner, the same way a native app shows a refresh glyph while reloading.
 const PullRefresh = {
-  startY: 0, dragging: false, pulling: false, refreshing: false,
+  startY: 0, dragging: false, refreshing: false, triggered: false,
   THRESHOLD: 70, MAX: 110,
   el() { return $('pullRefresh'); },
   active() { return window.scrollY <= 0 && !document.body.classList.contains('noscroll') && !this.refreshing; },
   onStart(e) {
-    if (!this.active()) { this.dragging = false; return; }
-    this.startY = e.touches[0].clientY; this.dragging = true; this.pulling = false;
+    // Don't hijack a touch that starts inside something with its own scrolling (the log box, a
+    // detail sheet) — let it scroll normally instead of fighting this gesture for the touch.
+    if (!this.active() || e.target.closest('.log, .detail')) { this.dragging = false; return; }
+    this.startY = e.touches[0].clientY; this.dragging = true;
   },
   onMove(e) {
     if (!this.dragging || this.refreshing) return;
     if (!this.active()) { this.dragging = false; this.reset(); return; }
     const dy = e.touches[0].clientY - this.startY;
-    if (dy <= 0) { this.pulling = false; this.reset(); return; }
-    this.pulling = true;
+    if (dy <= 0) { this.reset(); return; }
     if (e.cancelable) e.preventDefault();
     const d = Math.min(this.MAX, dy * 0.5);
     const el = this.el();
     el.style.opacity = Math.min(1, d / this.THRESHOLD);
     el.style.transform = `translate(-50%, ${d - 56}px)`;
-    el.classList.toggle('ready', d >= this.THRESHOLD);
+    const ready = d >= this.THRESHOLD;
+    el.classList.toggle('ready', ready);
+    // Fire the moment the pull crosses the threshold, not on release — a quick swipe should
+    // refresh right away rather than needing the finger lifted at exactly the right instant, and
+    // this doesn't depend on a touchend event ever arriving (some browsers swallow it once
+    // preventDefault has been used mid-gesture).
+    if (ready && !this.triggered) { this.triggered = true; this.go(); }
   },
   onEnd() {
-    if (!this.dragging) return;
     this.dragging = false;
-    const ready = this.el().classList.contains('ready') && this.pulling;
-    this.pulling = false;
-    if (ready) this.go(); else this.reset();
+    if (!this.triggered) this.reset();
   },
   reset() { const el = this.el(); el.classList.remove('ready'); el.style.opacity = 0; el.style.transform = 'translate(-50%, -56px)'; },
   async go() {
@@ -2344,10 +2348,17 @@ const PullRefresh = {
     el.classList.remove('ready'); el.classList.add('spin');
     el.style.opacity = 1; el.style.transform = 'translate(-50%, 14px)';
     log('Pull-to-refresh: reloading.');
+    // Belt-and-suspenders: whatever happens below, the indicator always comes back down —
+    // nothing left stuck on screen if a refresh hangs or throws in an unexpected way.
+    const safety = setTimeout(() => { log('Pull-to-refresh: taking too long, giving up on it.'); this.finish(); }, 8000);
     try { await Promise.all([Sleep.refresh(), Day.refresh()]); await View.render(); }
     catch (e) { log('Pull-to-refresh failed: ' + e.message); }
-    el.classList.remove('spin');
-    this.refreshing = false;
+    finally { clearTimeout(safety); this.finish(); }
+  },
+  finish() {
+    if (!this.refreshing) return;
+    this.el().classList.remove('spin');
+    this.refreshing = false; this.triggered = false; this.dragging = false;
     this.reset();
   },
 };
