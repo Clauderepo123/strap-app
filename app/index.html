@@ -2100,7 +2100,9 @@ const View = {
       <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
     // Auto-detected activity (same WHOOP-style detection used on today's Home view), added once computed.
     const myOff = this.off;
+    log(`Checking activity for ${k}...`);
     dayActivityFor(d).then(a => {
+      log(`${k}: ${a.minutes} min of HR data, ${a.workouts?.length || 0} auto-detected workout(s), max bpm seen ${Math.max(0, ...(a.workouts || []).map(w => w.max), 0)}`);
       if (this.off !== myOff) return;
       const card = $('pastDay').querySelector('.card');
       if (!card) return;
@@ -2113,7 +2115,7 @@ const View = {
       if (a.minutes < 1200) {
         card.insertAdjacentHTML('beforeend', `<div class="act"><div class="what"><small class="fine">Only ${Math.round(a.minutes / 60)}h of heart-rate data recorded for this day — a workout that's missing here likely wasn't captured (connection drop or not yet synced), not a detection bug.</small></div></div>`);
       }
-    }).catch(() => {});
+    }).catch(e => log(`Activity check for ${k} failed: ${e.message}`));
   },
 };
 $('dayPrev').onclick = () => View.go(1);
