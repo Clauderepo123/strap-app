@@ -1949,7 +1949,15 @@ const Sleep = {
     const rows = newest ? (await Store.since('history', newest - 36 * 3600)).filter(r => r.t && r.sleep != null).sort((a, b) => a.t - b.t) : [];
     this.method = this.estimate(rows);
     this.checkLastNight(rows);
-    const night = this.findNight(rows);
+    let night = this.findNight(rows);
+    // Fallback: the strap works out its own sleep state too. If movement + heart rate found no night
+    // but the strap marked 3 h+ of last night as asleep, go by the strap.
+    if ((!night || night.main.end < this.lastNight.start) && this.lastNight?.strapAsleep >= 180) {
+      for (const r of rows) r.asleep = r.sleep === 2;
+      const byStrap = this.findNight(rows);
+      if (byStrap && byStrap.main.end >= this.lastNight.start) { night = byStrap; this.method = 'the strap\'s own sleep flag (movement and heart rate didn\'t look like sleep)'; log(`Sleep: using the strap's own sleep flag (${this.lastNight.strapAsleep} min asleep last night).`); }
+      else { this.estimate(rows); night = this.findNight(rows); }
+    }
     if (!night) {
       this.night = null;   // clear any night found on a previous refresh — it's no longer current
       $('sleepSub').textContent = rows.length ? `No sleep found. ${this.lastNightNote()}`
@@ -1973,15 +1981,23 @@ const Sleep = {
     const t0 = a / 1000, t1 = Math.min(b / 1000, Date.now() / 1000);
     const mins = new Map();
     for (const r of all) if (r.t >= t0 && r.t < t1) {
-      const k = Math.floor(r.t / 60), m = mins.get(k) || { asleep: false, hr: [], mv: [] };
+      const k = Math.floor(r.t / 60), m = mins.get(k) || { asleep: false, strap: 0, n: 0, hr: [], mv: [] };
       if (r.asleep) m.asleep = true;
+      m.n++; if (r.sleep === 2) m.strap++;
       if (r.bpm > 0) m.hr.push(r.bpm);
       if (Number.isFinite(r.move)) m.mv.push(r.move);
       mins.set(k, m);
     }
     const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
     const ms = [...mins.values()];
-    this.lastNight = { mins: ms.length, asleep: ms.filter(m => m.asleep).length,
+    // Which stretches of the night are on this phone (a gap over 10 minutes starts a new one).
+    const spans = [];
+    for (const k of [...mins.keys()].sort((x, y) => x - y)) {
+      const s = spans[spans.length - 1];
+      if (s && k - s.to <= 10) s.to = k; else spans.push({ from: k, to: k });
+    }
+    this.lastNight = { mins: ms.length, asleep: ms.filter(m => m.asleep).length, spans, start: t0,
+      strapAsleep: ms.filter(m => m.strap > m.n / 2).length,
       hr: med(ms.map(m => med(m.hr)).filter(v => v != null)), mv: med(ms.map(m => med(m.mv)).filter(v => v != null)),
       info: Whoop.sleepInfo() };
   },
@@ -1992,7 +2008,10 @@ const Sleep = {
     const h = Math.floor(L.mins / 60), m = L.mins % 60, i = L.info, why = [];
     if (i && Number.isFinite(i.hrT)) why.push(`median heart rate ${L.hr ?? '?'}, sleep needs ≤ ${Math.round(i.hrT)}`);
     if (i) why.push(`median movement ${L.mv?.toFixed(3) ?? '?'} g, sleep needs ≤ ${i.stillT.toFixed(3)} g`);
-    return `${h}h ${m}m of last night is downloaded, but only ${L.asleep} min of it looked like sleep${why.length ? ` (${why.join('; ')})` : ''}.`;
+    const when = L.spans.slice(0, 4).map(s => `${fmtTime(s.from * 60)}–${fmtTime(s.to * 60 + 59)}`).join(', ') + (L.spans.length > 4 ? '…' : '');
+    return `${h}h ${m}m of last night is downloaded (${when}), but only ${L.asleep} min of it looked like sleep${why.length ? ` (${why.join('; ')})` : ''}.`
+      + ` The strap's own sleep flag marks ${L.strapAsleep} min as asleep.`
+      + (L.spans.length && L.spans[L.spans.length - 1].to * 60 < new Date().setHours(5, 0, 0, 0) / 1000 ? ' The rest may still be on the strap: sync again.' : '');
   },
 
   // The latest night's sleep, joining pieces separated by up to 45 minutes.
