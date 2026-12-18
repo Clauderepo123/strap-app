@@ -1723,7 +1723,10 @@ const Sleep = {
     n.perf = perf;
     $('rSleepVal').innerHTML = `${perf}<small>%</small>`;
     setArc('rSleepArc', perf / 100);
-    $('rSleepSub').textContent = `${fmtDur(n.asleep)} of ${fmtDur(need.total)}`;
+    // This ring is meant to be last night's sleep. If nothing newer has synced, it's still showing
+    // whichever night is newest — say so, instead of silently looking like today's when it isn't.
+    const isToday = new Date(n.main.end * 1000).toDateString() === new Date().toDateString();
+    $('rSleepSub').textContent = `${fmtDur(n.asleep)} of ${fmtDur(need.total)}${isToday ? '' : ` · ${night}, not today — sync to update`}`;
     this.renderTop(n, need, perf, eff, cons);
     $('sleepNeed').innerHTML = `<b>Sleep performance ${perf}%</b>: ${fmtDur(n.asleep)} asleep of a ${fmtDur(need.total)} need
       (baseline ${fmtDur(need.base)}${need.strain ? ` + ${Math.round(need.strain / 60)} min for strain` : ''}${need.debt ? ` + ${Math.round(need.debt / 60)} min sleep debt` : ''}).
