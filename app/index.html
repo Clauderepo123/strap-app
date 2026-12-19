@@ -1355,7 +1355,7 @@ const Store = (() => {
     return new Promise((resolve, reject) => {
       const tx = d.transaction(store, 'readwrite');
       tx.objectStore(store).delete(IDBKeyRange.upperBound(key));
-      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('aborted'));
     });
   }
   return { add, since, edge, clear, putAll, putMany, pruneBefore };
@@ -1911,12 +1911,18 @@ const Sync = {
       }
       if (changed) store.set('dayWorkouts', dw);
     }
-    await Sleep.refresh();
-    await Day.refresh();
-    await View.render();   // picks up the invalidation above immediately if a past day is on screen right now
-    Workout.scanPeakHr();   // only looks at the newly downloaded records
-    try { await Store.pruneBefore('recbytes', Math.floor(Date.now() / 1000) - 3 * 86400); } catch (e) { log('Could not tidy old raw records: ' + e.message); }
-    Steps.afterSync(this.first, this.last);
+    // Each step on its own, with a time limit: one that fails or hangs mustn't stop the others.
+    const step = async (name, fn) => {
+      try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('took over 30 s')), 30000))]); }
+      catch (e) { log(`After the sync, ${name} failed: ${e.message}`); }
+    };
+    const first = this.first, last = this.last;
+    await step('updating sleep', () => Sleep.refresh());
+    await step('updating today', () => Day.refresh());
+    await step('redrawing', () => View.render());   // picks up the invalidation above immediately if a past day is on screen right now
+    await step('the max heart rate check', async () => Workout.scanPeakHr());   // only looks at the newly downloaded records
+    await step('tidying old raw records', () => Store.pruneBefore('recbytes', Math.floor(Date.now() / 1000) - 3 * 86400));
+    await step('the step finder', () => Steps.afterSync(first, last));
   },
 
   stop(reason, warn = false, ok = false) {
@@ -2843,10 +2849,13 @@ const Steps = {
     log('Step finder: applied to the last 3 days.');
   },
   async afterSync(first, last) {
+    const f = this.field(), walk0 = store.get('stepWalk', null);
+    log(`Step finder: ${f ? `using byte ${f.o}${f.confirmed ? ' (confirmed)' : ''}` : 'no step field yet'}${walk0?.to && !walk0.checked ? `; a ${walk0.n || '?'}-step walk is waiting to be checked` : ''}.`);
     try {
       if (!this.field() && Date.now() - store.get('stepSearchAt', 0) > 3600000) await this.search();
       const walk = store.get('stepWalk', null);
-      if (walk?.to && !walk.checked && last && last >= walk.to) { const msg = await this.checkWalk(); $('stepWalkMsg').textContent = msg; }
+      if (walk?.to && !walk.checked && !walk.n) log('Step finder: the walk has no step count yet. Enter it under More > Steps.');
+      if (walk?.to && walk.n && !walk.checked && last && last >= walk.to) { const msg = await this.checkWalk(); $('stepWalkMsg').textContent = msg; log('Step finder: ' + msg); }
       if (first) await this.updateDays(first, last);
       await Day.refresh();
     } catch (e) { log('Steps: ' + e.message); }
@@ -4230,6 +4239,10 @@ $('connectBtn').onclick = () => choose();
 $('connectAll').onclick = () => choose(true);
 $('disconnectBtn').onclick = disconnect;
 window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
+
+// Anything that goes wrong without being caught still ends up in the log (More > Debug > Copy log).
+window.addEventListener('error', e => log(`Error: ${e.message}${e.lineno ? ` (line ${e.lineno})` : ''}`));
+window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.message || e.reason}`));
 
 // ---------- start ----------
 (async () => {
