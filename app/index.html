@@ -2511,6 +2511,7 @@ const View = {
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - next);
     if (delta > 0 && d.getTime() < this.oldest() - 86400000) return;   // nothing older than the oldest saved day
     this.off = next; this.render();
+    if (!document.querySelector('section[data-page="health"]').classList.contains('hidden')) Health.render();
   },
   ring(label, val, f, colour, sub) {
     return `<div class="ring"><div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
@@ -2937,8 +2938,8 @@ const BodyAge = {
     const total = c(parts.reduce((a, p) => a + p.y, 0), -12, 12);
     return { age: +(age + total).toFixed(1), diff: +total.toFixed(1), parts, nights: ns.length };
   },
-  render() {
-    const age = store.get('age', null), now = Date.now() / 1000;
+  render(upto = null) {
+    const age = store.get('age', null), now = upto || Date.now() / 1000;
     const cur = this.calc(age, now - 30 * 86400, now);
     const week = this.calc(age, now - 7 * 86400, now), before = this.calc(age, now - 37 * 86400, now - 7 * 86400);
     if ($('ageIn').value === '' && age) $('ageIn').value = age;
@@ -2971,7 +2972,7 @@ const BodyAge = {
   },
   init() {
     $('paceMore').onclick = () => $('paceParts').classList.toggle('hidden');
-    $('ageIn').onchange = () => { const v = +$('ageIn').value; store.set('age', v >= 13 && v <= 99 ? v : null); this.render(); };
+    $('ageIn').onchange = () => { const v = +$('ageIn').value; store.set('age', v >= 13 && v <= 99 ? v : null); Health.render(); };
     $('bageNoteX').onclick = () => { store.set('bageNoteHidden', true); $('bageNote').classList.add('hidden'); };
     const sp = []; for (let i = 0; i < 90; i++) sp.push({ a: Math.random() * 6.283, r: Math.sqrt(Math.random()) * 0.92, s: 0.4 + Math.random() * 1.4, p: Math.random() * 6.283, v: (Math.random() - 0.5) * 0.15 });
     this.sparks = sp;
@@ -3012,10 +3013,20 @@ const BodyAge = {
 };
 
 const Health = {
+  // The day picked in the top bar (‹ Today ›): its end, so everything is shown as of that day.
+  asOf() { if (!View.off) return null; const d = View.key(); d.setHours(23, 59, 59, 0); return d / 1000; },
+  // A saved night in the same shape as Sleep.night (which is only ever the latest one).
+  nightFor(day) {
+    const v = store.get('nights', {})[day.toDateString()];
+    if (!v) return null;
+    return { recovery: v.rec ?? v.whoop ?? null, recHrv: v.hrv, hrv: v.hrv, resting: v.rhr, resp: v.resp, perf: v.perf, temp: v.temp,
+      main: { start: v.onset, end: v.end }, past: true };
+  },
   render() {
-    BodyAge.render();
-    const n = Sleep.night;
-    const nights = Object.values(store.get('nights', {})).sort((a, b) => a.end - b.end);
+    const upto = this.asOf();
+    BodyAge.render(upto);
+    const n = upto ? this.nightFor(View.key()) : Sleep.night || this.nightFor(new Date());
+    const nights = Object.values(store.get('nights', {})).filter(v => !upto || v.end <= upto).sort((a, b) => a.end - b.end);
     const lastW = [...nights].reverse().find(v => v.whoop != null);
     const rec = n?.recovery ?? null;
     const col = v => v >= 67 ? 'var(--green)' : v >= 34 ? 'var(--amber)' : 'var(--red)';
@@ -3023,6 +3034,7 @@ const Health = {
     $('recArc').style.stroke = rec != null ? col(rec) : 'var(--green)';
     setArc('recArc', (rec ?? 0) / 100);
     $('recSub').textContent = rec != null ? `From your ${n.main ? fmtDateTime(n.main.end) : ''} wake-up`
+      : upto && !n ? `No night saved for ${View.label().toLowerCase() === 'yesterday' ? 'yesterday' : View.label()}.`
       : lastW ? `This page needs 4 nights of its own. Your last WHOOP recovery was ${lastW.whoop}%.` : 'Needs 4 nights measured by this page';
     const base = k => { const a = nights.slice(-31, -1).map(v => v[k]).filter(x => x != null && !isNaN(x)); return a.length >= 5 ? a.reduce((x, y) => x + +y, 0) / a.length : null; };
     // delta against your 30-night average; better: higher HRV, lower resting HR. Resp and temp are neutral.
@@ -3040,7 +3052,7 @@ const Health = {
       b.onclick = () => { store.set('trendDays', +b.dataset.n); this.render(); }; });
     const last = nights.slice(-N);
     const days = store.get('strainDays', {});
-    const strainSeries = Object.entries(days).map(([d, v]) => ({ t: Date.parse(d) / 1000, v })).sort((a, b) => a.t - b.t).slice(-N);
+    const strainSeries = Object.entries(days).map(([d, v]) => ({ t: Date.parse(d) / 1000, v })).filter(p => !upto || p.t <= upto).sort((a, b) => a.t - b.t).slice(-N);
     const series = [
       ['Recovery', last.map(v => ({ t: v.end, v: v.rec ?? v.whoop })), '%', 'bars', '#16ec8c'],
       ['HRV', last.map(v => ({ t: v.end, v: v.hrv, mine: !v.fromWhoop })), 'ms', 'line', '#2ee6c5'],
@@ -3049,9 +3061,9 @@ const Health = {
       ['Skin temp', last.map(v => ({ t: v.end, v: v.temp, mine: !v.fromWhoop })), '°C', 'line', '#ffa94a'],
       ['Hours of sleep', last.map(v => ({ t: v.end, v: v.asleep ? +(v.asleep / 3600).toFixed(1) : null })), 'h', 'bars', '#7ba1ff'],
       ['Day strain', strainSeries, '', 'bars', '#2aa6ff'],
-      ['Steps', Object.entries(store.get('stepDays', {})).map(([d, v]) => ({ t: Date.parse(d) / 1000, v: v.n })).sort((a, b) => a.t - b.t).slice(-N), '', 'bars', '#ffd166'],
+      ['Steps', Object.entries(store.get('stepDays', {})).map(([d, v]) => ({ t: Date.parse(d) / 1000, v: v.n })).filter(p => !upto || p.t <= upto).sort((a, b) => a.t - b.t).slice(-N), '', 'bars', '#ffd166'],
     ];
-    $('trendSub').textContent = `Last ${N} days · WHOOP export + this page`;
+    $('trendSub').textContent = `${N} days up to ${upto ? View.label().toLowerCase() === 'yesterday' ? 'yesterday' : View.label() : 'today'} · WHOOP export + this page`;
     $('trends').innerHTML = series.map(([name, pts, unit, , colour], i) => {
       const vals = pts.filter(p => p.v != null);
       const latest = vals.length ? vals[vals.length - 1].v : null;
@@ -3060,7 +3072,10 @@ const Health = {
         <small> · avg ${avg == null ? '–' : (+avg.toFixed(1))}</small></span></div><canvas id="tr${i}"></canvas></div>`;
     }).join('');
     requestAnimationFrame(() => series.forEach(([name, pts, , kind, colour], i) => this.chart($('tr' + i), pts.filter(p => p.v != null), kind, name === 'Recovery' ? col : null, colour)));
-    Journal.render(); Week.render(); HealthMon.render(); Cycle.render();
+    Journal.render(); Week.render(upto); HealthMon.render(n); Cycle.render();
+    // Stress is live only.
+    if (upto) { $('stressVal').textContent = '–'; $('stressLbl').textContent = 'live only · go to Today'; $('stressLbl').style.color = ''; }
+    else if (!Stress.at) $('stressLbl').textContent = 'connect to see it';
   },
   // Trend chart: gradient-filled smooth line (or rounded bars), dashed average, glowing latest
   // point, drawn in over ~0.6 s.
@@ -3125,6 +3140,7 @@ const Stress = {
     while (this.rr.length && this.rr[0].t < cut) this.rr.shift();
     if (now - (this.at || 0) < 5000) return;
     this.at = now;
+    if (View.off) return;
     if (Workout.w) { $('stressVal').textContent = '–'; $('stressLbl').textContent = 'paused during workout'; return; }
     if (this.hr.length < 30) return;
     const hr = this.hr.reduce((a, p) => a + p.v, 0) / this.hr.length;
@@ -3625,9 +3641,9 @@ const Journal = {
 
 // Health monitor: each vital from last night against the mean and spread of your previous nights.
 const HealthMon = {
-  render() {
-    const n = Sleep.night, el = $('hmList');
-    if (!n) { el.innerHTML = '<div class="fine">Sync last night to see this.</div>'; return; }
+  render(night = Sleep.night) {
+    const n = night, el = $('hmList');
+    if (!n) { el.innerHTML = `<div class="fine">${night === null && View.off ? 'No night saved for this day.' : 'Sync last night to see this.'}</div>`; $('hmSub').textContent = 'Last night against your own usual range'; return; }
     const all = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end).sort((a, b) => b.end - a.end).slice(0, 30);
     const own = all.filter(v => !v.fromWhoop);
     const defs = [
@@ -3655,8 +3671,8 @@ const HealthMon = {
 
 // Weekly report: averages of the last 7 days, with the change from the 7 days before.
 const Week = {
-  render() {
-    const now = Date.now() / 1000, nights = Object.values(store.get('nights', {})), days = store.get('strainDays', {});
+  render(upto = null) {
+    const now = upto || Date.now() / 1000, nights = Object.values(store.get('nights', {})), days = store.get('strainDays', {});
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     const span = (from, to) => {
       const inside = t => t > now - from * 86400 && t <= now - to * 86400;
