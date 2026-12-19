@@ -1901,8 +1901,8 @@ const Sync = {
     }
     send(Whoop.historyAck(nextSeq(), m.token), `acknowledge batch ${this.batches}`);
     const span = this.first ? `${fmtDateTime(this.first)} → ${fmtDateTime(this.last)}` : '';
-    this.show(`Downloading… ${this.total.toLocaleString()} records in ${this.batches} batches<br><small>${span}</small>`);
-    $('statusText').textContent = `Syncing… ${this.total.toLocaleString()}`;
+    this.show(`Downloading… ${this.progress() || this.total.toLocaleString() + ' records'}<br><small>${span}</small>`);
+    $('statusText').textContent = `Syncing… ${this.progress(true) || this.total.toLocaleString()}`;
   },
 
   async finish() {
@@ -1965,12 +1965,22 @@ const Sync = {
   },
 
   show(html) { $('syncProgress').innerHTML = html; this.line(); },
+  // How far through the backlog the download is (records arrive oldest first, up to now) and roughly
+  // how long is left, from how fast the strap has been sending.
+  progress(short = false) {
+    if (!this.first || !this.last || !this.t0) return '';
+    const now = Date.now() / 1000, done = this.last - this.first, all = now - this.first, el = (Date.now() - this.t0) / 1000;
+    if (all < 120 || el < 2 || done <= 0) return '';
+    const pct = Math.min(99, Math.round(done / all * 100)), left = (now - this.last) / (done / el);
+    const t = left < 60 ? 'under a minute left' : `about ${Math.round(left / 60)} min left`;
+    return short ? `${pct}%` : `${pct}% · ${t}`;
+  },
   // The small status line under Today's activities.
   line() {
     const el = $('syncLine'); if (!el) return;
     const ok = store.get('lastSyncOk', 0), ago = ok ? Math.round((Date.now() - ok) / 60000) : null;
     const when = ago == null ? 'not synced yet' : ago < 1 ? 'synced just now' : ago < 60 ? `synced ${ago} min ago` : ago < 1440 ? `synced ${Math.round(ago / 60)} h ago` : `synced ${Math.round(ago / 1440)} d ago`;
-    el.textContent = this.active ? `Syncing… ${this.total.toLocaleString()} records` : S.device?.gatt.connected ? when.charAt(0).toUpperCase() + when.slice(1) : `Not connected · ${when}`;
+    el.textContent = this.active ? `Syncing… ${this.progress() || this.total.toLocaleString() + ' records'}` : S.device?.gatt.connected ? when.charAt(0).toUpperCase() + when.slice(1) : `Not connected · ${when}`;
     $('syncHome').disabled = this.active || !S.device?.gatt.connected;
   },
 };
