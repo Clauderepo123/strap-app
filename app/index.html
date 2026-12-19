@@ -1424,8 +1424,10 @@ const nextSeq = () => (S.seq = (S.seq + 1) & 0xff);
 
 async function choose(all) {
   setStatus('choosing');
+  S.choosing = true;   // an automatic connect that hasn't started yet stands down
+  let picked;
   try {
-    S.device = await navigator.bluetooth.requestDevice(all === true
+    picked = await navigator.bluetooth.requestDevice(all === true
       ? { acceptAllDevices: true, optionalServices: [Whoop.UUID.service, Whoop.UUID.hrService] }
       : { filters: [{ namePrefix: 'WHOOP' }, { services: [Whoop.UUID.service] }, { services: [0xfd4b] }],
           optionalServices: [Whoop.UUID.service, Whoop.UUID.hrService] });
@@ -1433,8 +1435,19 @@ async function choose(all) {
     log('No strap chosen' + (e.message ? ': ' + e.message : ' (picker closed).'));
     if (/not found|no devices/i.test(e.message)) log('Hint: the strap is not advertising. Force-quit the WHOOP app, keep the strap within 1 m, and try again. If it still is not listed, put the strap on the charger for a few seconds and retry.');
     setStatus('idle');
+    S.choosing = false;
     return;
   }
+  S.choosing = false;
+  // Picking a strap replaces any connection already under way (e.g. the automatic one), so two
+  // never run at once.
+  if (S.device && S.device !== picked) {
+    const old = S.device;
+    old.removeEventListener('gattserverdisconnected', onDisconnected);
+    try { old.gatt.disconnect(); } catch (e) {}
+    log(`Stopped connecting to ${old.name || 'the other strap'}.`);
+  }
+  S.device = picked;
   $('title').textContent = S.device.name || 'Strap HR';
   S.device.addEventListener('gattserverdisconnected', onDisconnected);
   S.want = true;
@@ -1485,11 +1498,13 @@ async function setup() {
   S.chars = {}; S.reassemblers = {}; S.helloAnswered = false; S.rx = {}; S.clockLogged = false; S.clockBad = undefined; S.clockCheckAt = 0; S.retries = 0;
   showNeedsWhoopAuth(false);
   S.chargeWarnShown = false; $('chargeWarn').classList.add('hidden');
+  const dev = S.device;   // if another strap is picked meanwhile, this setup stops
   try {
     setStatus('connecting');
     log(`Connecting to ${S.device.name || 'strap'}…`);
     const server = await Promise.race([S.device.gatt.connect(),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 20 s')), 20000))]);
+    if (S.device !== dev) return;
     setStatus('setup');
     const svc = await server.getPrimaryService(Whoop.UUID.service);
     for (const key of ['commandIn', 'commandOut', 'data', 'events', 'data2']) {
@@ -1509,6 +1524,7 @@ async function setup() {
       try { await listenWithPairing(c, key); }
       catch (e) { if (key !== 'events' && key !== 'data2') throw e; log(`${key} channel unavailable (${e.message}); carrying on.`); }
     }
+    if (S.device !== dev) return;
     S.reconnectDelay = 1000;
     log(`Listening on: ${['commandOut', 'data', 'events', 'data2'].filter(k => S.chars[k]).join(', ')}.`);
     await listenStandardHR(server);
@@ -1518,6 +1534,7 @@ async function setup() {
       if (!S.helloAnswered) { log('No reply to hello after 8 s; starting heart rate anyway.'); startStreaming(); }
     }, 8000);
   } catch (e) {
+    if (S.device !== dev) return;   // replaced by another strap: nothing to report or retry
     log('Setup failed: ' + e.message);
     log(/encrypt|authenticat|insufficient|pair/i.test(e.message)
       ? 'Hint: pairing did not finish. Close the WHOOP app, tap Connect, then tap the strap firmly and repeatedly until its lights flash blue, and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first. If the strap still will not pair, More > Debug > Clear strap pairings is the last resort.'
@@ -2949,9 +2966,10 @@ async function autoConnect() {
   if (!prefs.get('autoConnect', true) || S.userDisconnected || !navigator.bluetooth?.getDevices || S.device?.gatt.connected || S.connecting) return;
   try {
     S.connecting = true;
+    if (S.choosing || S.device) return;
     const ds = await navigator.bluetooth.getDevices();
     const d = ds.find(x => /whoop/i.test(x.name || '')) || ds[0];
-    if (!d) return;
+    if (!d || S.choosing || S.device) return;
     log(`Connecting to ${d.name || 'your strap'} automatically…`);
     S.device = d;
     $('title').textContent = d.name || 'Strap HR';
