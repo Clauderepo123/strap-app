@@ -1,0 +1,12 @@
+{
+  "name": "strap-night-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Overnight background history download for Strap HR (part of the Strap HR iPhone app)",
+  "license": "MIT",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

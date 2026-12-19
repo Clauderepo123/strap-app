@@ -671,7 +671,9 @@ body.noscroll{overflow:hidden}
     <input type="checkbox" id="autoSyncToggle" checked></div>
   <div class="switch" style="margin-top:14px"><div><h2>Connect automatically</h2><small>Reconnects to your strap when the app opens, without the device list.</small></div>
     <input type="checkbox" id="autoConnectToggle" checked></div>
-  <div class="fine" style="margin-top:10px">The iPhone pauses the app in the background, so syncing happens while the app is open.</div>
+  <div class="switch hidden" id="nightRow" style="margin-top:14px"><div><h2>Sync overnight</h2><small>Keeps downloading every 30 minutes while the phone is locked, so the night is ready when you wake up. Leave the app open in the background (don't swipe it away) and the phone on the charger.</small></div>
+    <input type="checkbox" id="nightToggle" checked></div>
+  <div class="fine" style="margin-top:10px" id="nightFine">The iPhone pauses the app in the background, so syncing happens while the app is open.</div>
 </div>
 
 <div class="card" id="stepCard">
@@ -1596,6 +1598,7 @@ function startStreaming() {
   clearInterval(S.watchdog);
   S.watchdog = setInterval(checkStream, 15000);
   setTimeout(() => AutoSync.maybe('connected'), 4000);
+  Night.configure();
 }
 
 // The strap can stop streaming; ask again when it goes quiet.
@@ -1645,6 +1648,9 @@ function handleFrame(channel, f) {
   if (Sync.active && Sync.MEMBERS.has(type)) Sync.onFrame(f, channel);
   if (type === Whoop.TYPE.realtime) {
     const s = Whoop.parseHeartRate(f.inner);
+    // Live readings that iOS held back while the app was in the background arrive in a rush when it
+    // opens; they're old, so they aren't treated as live (the downloaded history has those seconds).
+    if (s && S.clockBad === false && s.strapTime > 1.6e9 && Date.now() / 1000 - s.strapTime > 600) return;
     if (s) { s.hex = Whoop.hex(f.inner); S.lastWhoopSampleAt = Date.now(); onSample(s); }
   } else if (type === Whoop.TYPE.imu) {
     const rec = Whoop.parseImu(f.inner);
@@ -1752,6 +1758,7 @@ function disconnect() {
   }
   clearTimers();
   S.wakeLock?.release().catch(() => {});
+  Night.configure();
 }
 
 function clearTimers() {
@@ -1785,6 +1792,7 @@ const Sync = {
 
   start(auto = false) {
     if (!S.device?.gatt.connected || this.active) return;
+    if (Night.busy) { if (!auto) alert('Saving the overnight download first. Try again in a moment.'); return; }
     if (typeof ImuScan !== 'undefined' && ImuScan.active) { if (!auto) alert('Finish the motion scan (beta) first.'); return; }
     if (!prefs.get('historyOk', false)) {
       if (auto) return;
@@ -1916,17 +1924,22 @@ const Sync = {
       : this.messages ? `done, but the strap had no heart-rate history stored, only ${this.messages} log messages (saved with the raw packets). The WHOOP app has probably synced it recently. Try again after a night without opening the WHOOP app.`
       : 'the strap had no new history.';
     this.stop(reason, false, true);
+    await this.afterData(this.first, this.last);
+  },
+
+  // After new history is saved (a download here, or the overnight one): refresh what depends on it.
+  async afterData(first, last) {
     // A day's auto-detected activities are frozen the first time it's viewed (see View.render /
     // Day.refresh) so they don't flicker. But that means a day visited *before* this sync — e.g.
     // checked right after waking, before syncing the night — stays frozen on stale (often empty)
     // data forever unless something invalidates it. Drop the frozen snapshot for every calendar
     // day this sync actually brought records for, so it gets recomputed from the real data next
     // time it's viewed (today's is rebuilt immediately below by Day.refresh either way).
-    if (this.first) {
+    if (first) {
       const dw = store.get('dayWorkouts', {});
       let changed = false;
-      const d = new Date(this.first * 1000); d.setHours(0, 0, 0, 0);
-      const end = new Date(this.last * 1000); end.setHours(0, 0, 0, 0);
+      const d = new Date(first * 1000); d.setHours(0, 0, 0, 0);
+      const end = new Date(last * 1000); end.setHours(0, 0, 0, 0);
       for (; d <= end; d.setDate(d.getDate() + 1)) {
         const k = d.toDateString();
         if (k in dw) { delete dw[k]; changed = true; }
@@ -1938,7 +1951,6 @@ const Sync = {
       try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('took over 30 s')), 30000))]); }
       catch (e) { log(`After the sync, ${name} failed: ${e.message}`); }
     };
-    const first = this.first, last = this.last;
     await step('updating sleep', () => Sleep.refresh());
     await step('updating today', () => Day.refresh());
     await step('redrawing', () => View.render());   // picks up the invalidation above immediately if a past day is on screen right now
@@ -1955,6 +1967,7 @@ const Sync = {
     store.set('lastSync', { at: Date.now(), msg });
     log('History download ' + (ok ? 'finished' : 'stopped') + ': ' + reason);
     AutoSync.done(ok || warn);
+    Night.configure();
     this.line();
     if (Update.pending) { Update.pending = false; setTimeout(() => Update.check('after sync'), 2000); }
     if (this.prevStatus != null && /^Syncing/.test($('statusText').textContent)) $('statusText').textContent = this.prevStatus;
@@ -2948,6 +2961,101 @@ const Steps = {
 // every 20 minutes while connected, and again a little later if one fails. Frequent small syncs are
 // quick; the strap's Bluetooth speed is what it is, so the big win is never having one big backlog.
 // Only after the one-time OK from a manual sync, and never during a workout or motion scan.
+// ---------- overnight sync (iPhone app) ----------
+// iOS pauses this page while the app is in the background, so the iPhone app's native part
+// (plugins/night-sync) downloads the strap's history then, every 30 minutes, and keeps each batch
+// in a file. It only acknowledges a batch (letting the strap delete it) after the file is flushed
+// to disk. When the app opens, this saves the file's contents here, then the file is cleared.
+const Night = {
+  plugin: null, busy: false,
+  CH: { 3: 'commandOut', 4: 'events', 5: 'data', 7: 'data2' },
+  on() { return prefs.get('nightSync', true); },
+  init() {
+    this.plugin = window.StrapNightSync || null;
+    if (!this.plugin) return;   // an app build without it: the page works as before
+    $('nightRow').classList.remove('hidden');
+    $('nightFine').textContent = 'Overnight sync stops if the app is swiped away or the phone restarts, until you open it again.';
+    $('nightToggle').checked = this.on();
+    $('nightToggle').onchange = () => { prefs.set('nightSync', $('nightToggle').checked); this.configure(); };
+    $('autoSyncToggle').addEventListener('change', () => this.configure());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        // The page is about to be paused mid-download: stop cleanly (the unacknowledged batch stays
+        // on the strap) and let the overnight sync carry on.
+        if (Sync.active && this.wanted()) { send(Whoop.abortHistory(nextSeq()), 'stop history'); Sync.stop('the app went to the background; the overnight sync carries on from here.'); }
+        this.configure();
+      } else this.importNow();
+    });
+    this.importNow();
+  },
+  wanted() { return !!this.plugin && this.on() && AutoSync.on() && prefs.get('historyOk', false) && !S.userDisconnected; },
+  configure() {
+    if (!this.plugin) return;
+    const id = S.device?.id || localStorage.getItem('bleDeviceId') || '';
+    this.plugin.configure({ enabled: this.wanted() && !!id, deviceId: id, every: 30, pageSync: store.get('lastSyncOk', 0) })
+      .catch(e => log('Overnight sync setting failed: ' + e.message));
+  },
+  async importNow() {
+    if (!this.plugin || this.busy) return;
+    this.busy = true;
+    let got = null;
+    try {
+      const st = await this.plugin.status({ takeLog: true });
+      for (const l of st.log || []) log('Overnight sync, ' + l);
+      if (st.pending > 0) got = await this.load(st.pending);
+      if (st.lastRun > store.get('lastSyncOk', 0)) store.set('lastSyncOk', st.lastRun);
+    } catch (e) { log('Overnight sync: reading its saved data failed: ' + e.message); }
+    finally { this.busy = false; }
+    Sync.line();
+    if (got?.first) {
+      $('syncProgress').classList.remove('hidden');
+      Sync.show(`✓ Overnight sync saved ${got.n.toLocaleString()} records, covering ${fmtDateTime(got.first)} → ${fmtDateTime(got.last)}.`);
+      await Sync.afterData(got.first, got.last);
+    }
+    AutoSync.maybe('opened');
+  },
+  b64(s) { const bin = atob(s), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
+  // Each message: [u32 received time][u8 channel][u16 length][the frame's inner bytes].
+  async load(size) {
+    const t0 = Date.now();
+    let from = 0, carry = new Uint8Array(0), first = null, last = null, n = 0, other = 0;
+    Steps.prev = null;
+    while (from < size) {
+      const r = await this.plugin.read({ from, max: 512 * 1024 });
+      const chunk = this.b64(r.data || '');
+      if (!chunk.length) break;
+      from = r.next;
+      const buf = new Uint8Array(carry.length + chunk.length);
+      buf.set(carry); buf.set(chunk, carry.length);
+      const rows = [], extras = [];
+      let i = 0;
+      while (i + 7 <= buf.length) {
+        const len = buf[i + 5] | (buf[i + 6] << 8);
+        if (i + 7 + len > buf.length) break;
+        const at = (buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16) | (buf[i + 3] << 24)) >>> 0, ch = buf[i + 4];
+        const inner = buf.slice(i + 7, i + 7 + len);
+        i += 7 + len;
+        if (!inner.length) continue;
+        if (inner[0] === Whoop.TYPE.history) {
+          const rec = Whoop.parseV18(inner);
+          if (rec) {
+            const st = Steps.ofRecord(inner, rec.t);
+            rows.push({ ...rec, k: `${rec.t}-${rec.index}`, ...(st !== undefined && { st }), b: inner });
+            if (rec.t) { n++; if (!first || rec.t < first) first = rec.t; if (!last || rec.t > last) last = rec.t; }
+          } else rows.push({ k: 'x' + Whoop.hex(inner.slice(0, 12)), t: 0, other: inner[1], hex: Whoop.hex(inner) });
+        } else { other++; extras.push({ t: at * 1000, ch: this.CH[ch] || String(ch), ok: true, hex: Whoop.hex(inner), from: 'overnight' }); }
+      }
+      carry = buf.slice(i);
+      await Store.putMany({ history: rows.filter(r => r.t || r.hex).map(({ b, ...r }) => r), raw: extras,
+        recbytes: rows.filter(r => r.t && r.b).map(r => ({ t: r.t, b: r.b })) });
+    }
+    // Everything read is saved here now, so the file can go (anything added meanwhile stays).
+    await this.plugin.clear({ upTo: from - carry.length });
+    log(`Overnight sync: saved ${n} records and ${other} other messages from the background downloads` + (first ? `, covering ${fmtDateTime(first)} → ${fmtDateTime(last)}` : '') + ` (${((Date.now() - t0) / 1000).toFixed(1)} s).`);
+    return { n, first, last };
+  },
+};
+
 const AutoSync = {
   fails: 0, retryAt: 0,
   on() { return prefs.get('autoSync', true); },
@@ -2964,7 +3072,7 @@ const AutoSync = {
     });
   },
   maybe(why) {
-    if (!S.device?.gatt.connected || Sync.active || Workout.w || (typeof ImuScan !== 'undefined' && ImuScan.active)) return;
+    if (!S.device?.gatt.connected || Sync.active || Night.busy || Workout.w || (typeof ImuScan !== 'undefined' && ImuScan.active)) return;
     if (!prefs.get('historyOk', false)) return;
     if (why !== 'pull' && !this.on()) return;
     if (why !== 'pull' && Date.now() < this.retryAt) return;
@@ -4335,6 +4443,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   BodyAge.init();
   Steps.init();
   AutoSync.init();
+  Night.init();
   showTab('home');
   Home.render();
   Sleep.refresh().then(() => { Workout.showRange(); return Day.refresh(); }).catch(e => log('Sleep data unavailable: ' + e.message));

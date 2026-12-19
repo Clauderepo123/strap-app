@@ -1,7 +1,7 @@
 // Makes navigator.bluetooth work inside the native app by forwarding to the Capacitor Bluetooth LE plugin.
 // Only the calls the app uses are implemented.
 import { BleClient } from '@capacitor-community/bluetooth-le';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 if (Capacitor.isNativePlatform()) {
   let ready = null;
@@ -69,4 +69,6 @@ if (Capacitor.isNativePlatform()) {
     },
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth, configurable: true });
+  // Overnight sync: only in app builds that include it (plugins/night-sync).
+  if (Capacitor.isPluginAvailable('NightSync')) window.StrapNightSync = registerPlugin('NightSync');
 }
