@@ -2511,6 +2511,7 @@ const View = {
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - next);
     if (delta > 0 && d.getTime() < this.oldest() - 86400000) return;   // nothing older than the oldest saved day
     this.off = next; this.render();
+    Steps.render();
     if (!document.querySelector('section[data-page="health"]').classList.contains('hidden')) Health.render();
   },
   ring(label, val, f, colour, sub) {
@@ -2770,13 +2771,18 @@ const Steps = {
       return `Found it: the strap counted ${best.s} of your ${walk.n} steps. Steps now come from the strap.`;
     }
     // No field matches: calibrate the movement estimate to the walk instead.
-    const mv = this.moves(recs), est = mv.filter(v => v != null && v >= this.moveT()).length * 1.8;
+    const mv = this.moves(recs).filter(v => v != null).sort((a, b) => a - b);
+    if (mv.length) store.set('stepMoveT', Math.max(0.05, Math.min(0.5, 0.5 * mv[mv.length >> 1])));
+    const est = mv.filter(v => v >= this.moveT()).length * 1.8;
     if (this.field() && !this.field().confirmed) this.setField(null);
     if (est > 20) store.set('stepScale', Math.max(0.3, Math.min(3, walk.n / est)));
+    this.dropEstimates();
     log(`Step finder: no field matched the ${walk.n}-step walk (closest: ${best ? best.s : 0}). Estimate rescaled.`);
     return `No step counter matched your ${walk.n} steps, so this strap probably doesn't store steps. The movement estimate is now tuned to your walk.`;
   },
-  moveT() { return 0.06; },
+  // Movement (g, per second) counted as walking by the estimate. Sitting awake reads about 0.06 g on
+  // this strap, so the default sits well above that; a counted walk sets it from your own walking.
+  moveT() { return store.get('stepMoveT', 0.15); },
   // Daily total from history rows: the strap's count where known, the movement estimate elsewhere.
   forRows(rows) {
     let n = 0, have = 0, est = 0;
@@ -2786,6 +2792,26 @@ const Steps = {
       else if (r.move != null && r.move >= T) est += k;
     }
     return { n: Math.round(n + est), exact: rows.length > 0 && have / rows.length > 0.9 };
+  },
+  // A past day with no saved total (synced before steps existed): count it from its stored history once.
+  async fillDay(day) {
+    const key = day.toDateString();
+    (this.filling ||= new Set()); (this.empty ||= new Set());
+    if (this.filling.has(key) || this.empty.has(key)) return;
+    this.filling.add(key);
+    try {
+      const d = new Date(day); d.setHours(0, 0, 0, 0);
+      const t0 = d / 1000, rows = (await Store.since('history', t0, t0 + 86399)).filter(r => r.t);
+      if (rows.length) this.saveDay(key, this.forRows(rows)); else this.empty.add(key);
+    } catch (e) { log('Steps: ' + e.message); this.empty.add(key); }
+    this.filling.delete(key);
+    this.render();
+  },
+  // Estimated totals were made with an older threshold: drop them so they're counted again.
+  dropEstimates() {
+    const d = store.get('stepDays', {});
+    for (const k of Object.keys(d)) if (!d[k].exact) delete d[k];
+    store.set('stepDays', d); this.empty?.clear();
   },
   saveDay(key, v) {
     const d = store.get('stepDays', {}); d[key] = v;
@@ -2835,11 +2861,16 @@ const Steps = {
     const w = store.get('stepWalk', null), walking = w && !w.to;
     $('stepWalkBtn').textContent = walking ? 'Stop walk' : 'Start counted walk';
     $('stepWalkN').closest('label').classList.toggle('hidden', !w?.to || w.checked);
-    const v = store.get('stepDays', {})[new Date().toDateString()];
+    // The day picked in the top bar, not always today.
+    const day = View.off ? View.key() : new Date(), key = day.toDateString(), label = View.off ? View.label() : 'today';
+    const v = store.get('stepDays', {})[key];
+    if (!v && View.off) this.fillDay(day);
     $('homeStepsV').textContent = v ? v.n.toLocaleString() : '–';
-    $('homeStepsSub').textContent = !v ? 'Sync to count' : v.exact ? 'today · from the strap' : f ? 'today · partly estimated' : 'today · estimated from movement';
+    $('homeStepsSub').textContent = !v ? (View.off ? (this.empty?.has(key) ? `${label} · no data` : `${label} · counting…`) : 'Sync to count')
+      : `${label} · ${v.exact ? 'from the strap' : f ? 'partly estimated' : 'estimated from movement'}`;
   },
   init() {
+    if (store.get('stepEstV', 1) < 2) { this.dropEstimates(); store.set('stepEstV', 2); }
     $('stepWalkBtn').onclick = () => {
       const w = store.get('stepWalk', null);
       if (w && !w.to) { w.to = Math.floor(Date.now() / 1000); store.set('stepWalk', w); $('stepWalkMsg').textContent = 'Now enter how many steps you took.'; }
