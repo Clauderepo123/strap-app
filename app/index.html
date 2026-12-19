@@ -1935,6 +1935,7 @@ const Sync = {
     log('History download ' + (ok ? 'finished' : 'stopped') + ': ' + reason);
     AutoSync.done(ok || warn);
     this.line();
+    if (Update.pending) { Update.pending = false; setTimeout(() => Update.check('after sync'), 2000); }
     if (this.prevStatus != null && /^Syncing/.test($('statusText').textContent)) $('statusText').textContent = this.prevStatus;
     if (S.device?.gatt.connected) {
       send(Whoop.realtimeHR(nextSeq(), true), 'live heart rate on');
@@ -2631,6 +2632,7 @@ const PullRefresh = {
     // Belt-and-suspenders: whatever happens below, the indicator always comes back down —
     // nothing left stuck on screen if a refresh hangs or throws in an unexpected way.
     const safety = setTimeout(() => { log('Pull-to-refresh: taking too long, giving up on it.'); this.finish(); }, 8000);
+    Update.check('pull');
     AutoSync.maybe('pull');
     try { await Promise.all([Sleep.refresh(), Day.refresh()]); await View.render(); }
     catch (e) { log('Pull-to-refresh failed: ' + e.message); }
@@ -2922,6 +2924,7 @@ const AutoSync = {
     setInterval(() => { this.maybe('timer'); Sync.line(); }, 60000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
+      Update.check('opened');
       if (!S.device?.gatt.connected && !S.want) autoConnect(); else setTimeout(() => this.maybe('opened'), 1500);
     });
   },
@@ -4247,6 +4250,27 @@ $('connectAll').onclick = () => choose(true);
 $('disconnectBtn').onclick = disconnect;
 window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
 
+// ---------- updates ----------
+// The iPhone app loads this page from the web and may keep a cached copy for a while after an update.
+// Look for a newer build (bypassing the cache) when the app opens and on pull-to-refresh, and reload
+// into it, but never in the middle of a download, workout or motion scan.
+const Update = {
+  BUILD: '__BUILD_ID__',
+  async check(why) {
+    if (this.BUILD === 'local' || location.protocol === 'file:' || this.checking) return;
+    this.checking = true;
+    try {
+      const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+      const id = (await r.text()).match(/const Update = \{\s*BUILD: '([0-9a-f]{7})'/)?.[1];
+      if (!id || id === this.BUILD) return;
+      if (Sync.active || Workout.w || (typeof ImuScan !== 'undefined' && ImuScan.active)) { log(`A new version (${id}) is ready; it loads once this finishes.`); this.pending = true; return; }
+      log(`Updating to the new version ${id}…`);
+      location.replace(location.pathname + '?v=' + id);
+    } catch (e) { /* offline: try again next time */ }
+    finally { this.checking = false; }
+  },
+};
+
 // Anything that goes wrong without being caught still ends up in the log (More > Debug > Copy log).
 window.addEventListener('error', e => log(`Error: ${e.message}${e.lineno ? ` (line ${e.lineno})` : ''}`));
 window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.message || e.reason}`));
@@ -4281,6 +4305,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
     if (ls) { $('syncProgress').classList.remove('hidden'); Sync.show(`<small>Last sync, ${new Date(ls.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}:</small><br>${ls.msg}`); } }
   log('Ready. Tap "Connect to strap" and pick your WHOOP from the list.');
   autoConnect();
+  setTimeout(() => Update.check('start'), 3000);
 })();
 </script>
 <div id="detail" class="detail hidden"><div class="dhead"><button id="detailBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="detailTitle"></b><span></span></div><div id="detailBody"></div></div>
