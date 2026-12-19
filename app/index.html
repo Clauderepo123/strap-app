@@ -658,7 +658,15 @@ body.noscroll{overflow:hidden}
   <button class="secondary" id="buzzBtn">Buzz strap</button>
   <button class="secondary" id="longBuzzBtn">Long buzz</button>
 </div>
-<button id="disconnectBtn" class="secondary hidden">Disconnect</button>
+<div class="card" id="strapCard">
+  <h2>Your strap</h2><small class="sub" id="strapName">None yet</small>
+  <div class="row" style="margin-top:12px">
+    <button class="secondary" id="changeStrap">Change strap</button>
+    <button class="secondary hidden" id="disconnectBtn">Disconnect</button>
+  </div>
+  <button class="secondary" id="changeStrapAll" style="margin-top:10px">Strap not listed? Show all devices</button>
+  <div class="fine" style="margin-top:10px">The app connects to this strap by itself whenever it opens.</div>
+</div>
 
 
 <div class="card switch">
@@ -1400,15 +1408,38 @@ function setStatus(key) {
   $('statusText').textContent = text;
   $('dot').style.background = color;
   const connected = key !== 'idle' && key !== 'choosing';
-  $('connectBtn').classList.toggle('hidden', connected);
-  $('disconnectBtn').classList.toggle('hidden', !connected);
-  $('connectAll').classList.toggle('hidden', connected);
+  connectUI();
   $('buzzRow').classList.toggle('hidden', !connected);
   $('syncBtn').disabled = !connected || Sync.active;
   if (typeof Workout !== 'undefined' && !Workout.w) $('workoutBtn').disabled = !connected;
   if (typeof Sync !== 'undefined') Sync.line();
   document.querySelector('.strap').classList.toggle('on', S.status === 'live');
   if (!connected) { $('homeHr').textContent = '--'; $('homeHrSub').textContent = 'not connected'; }
+}
+
+// Once a strap has connected, the app reconnects to it by itself whenever it opens, so Home shows
+// no connect button; choosing a different strap is in More > Your strap. Home shows the button only
+// before the first strap, after Disconnect, or with Connect automatically turned off.
+function savedStrap() { try { return { id: localStorage.getItem('bleDeviceId'), name: localStorage.getItem('bleDeviceName') || 'your strap' }; } catch { return {}; } }
+function connectUI() {
+  const connected = S.status && S.status !== 'idle' && S.status !== 'choosing';
+  const sv = savedStrap(), auto = typeof prefs === 'undefined' || prefs.get('autoConnect', true);
+  const home = !connected && (!sv.id || S.userDisconnected || !auto);
+  $('connectBtn').classList.toggle('hidden', !home);
+  $('connectBtn').textContent = sv.id ? `Connect to ${sv.name}` : 'Connect to strap';
+  $('connectAll').classList.toggle('hidden', !home || !!sv.id);
+  $('disconnectBtn').classList.toggle('hidden', !connected);
+  $('strapName').textContent = sv.id ? `${sv.name}${S.status === 'live' ? ' · connected' : ''}` : 'None yet. Connect on Home first.';
+}
+// Connect to the remembered strap without the device list (after Disconnect, or a tap on Home).
+async function connectSaved() {
+  const sv = savedStrap();
+  if (!sv.id) return choose();
+  S.userDisconnected = false;
+  if (S.device && S.device.id === sv.id && !S.device.gatt.connected) { S.want = true; keepAwake(); return setup(); }
+  if (S.device?.gatt.connected) return;
+  S.device = null;
+  return autoConnect(true);
 }
 
 // ---------- Bluetooth ----------
@@ -1426,7 +1457,8 @@ const nextSeq = () => (S.seq = (S.seq + 1) & 0xff);
 
 async function choose(all) {
   setStatus('choosing');
-  S.choosing = true;   // an automatic connect that hasn't started yet stands down
+  S.choosing = true;
+  S.autoConnecting = false;   // an automatic connect that hasn't started yet stands down
   let picked;
   try {
     picked = await navigator.bluetooth.requestDevice(all === true
@@ -1466,6 +1498,7 @@ async function listenWithPairing(c, key) {
     try { await c.startNotifications(); if (i) log(`Paired: listening on ${key}.`); return; }
     catch (e) {
       if (!/encrypt|authenticat|insufficient|pair/i.test(e.message) || i >= 24 || !S.device?.gatt.connected) throw e;
+      if (S.autoConnecting) throw new Error('not paired: the saved strap is not paired with this iPhone');
       if (!i) { setStatus('pairing'); log('The strap needs to pair with this iPhone. Put it in pairing mode: take it OFF your wrist, wait for the green lights to go out, hold it by its sides and tap the top of the sensor firmly and repeatedly until only BLUE lights flash (if blue and white show, keep tapping). If that never works: close the clasp as if worn and attach the battery pack. Then tap Pair on the iPhone\'s "Bluetooth Pairing Request". Waiting up to 2 minutes…'); }
       await new Promise(r => setTimeout(r, 5000));
     }
@@ -1528,6 +1561,7 @@ async function setup() {
     }
     if (S.device !== dev) return;
     S.reconnectDelay = 1000;
+    S.autoConnecting = false;
     log(`Listening on: ${['commandOut', 'data', 'events', 'data2'].filter(k => S.chars[k]).join(', ')}.`);
     await listenStandardHR(server);
     log('Sending hello. If the iPhone asks to pair with the strap, tap Pair.');
@@ -1537,6 +1571,16 @@ async function setup() {
     }, 8000);
   } catch (e) {
     if (S.device !== dev) return;   // replaced by another strap: nothing to report or retry
+    if (S.autoConnecting && /not paired/.test(e.message)) {
+      // Don't keep asking to pair on every open: forget it and let the person pick in More.
+      S.autoConnecting = false; S.want = false;
+      log(`${S.device.name || 'The saved strap'} isn't paired with this iPhone, so it won't be connected automatically. If an iPhone pairing request is showing, tap Cancel. Pick your strap in More > Your strap > Change strap.`);
+      try { localStorage.removeItem('bleDeviceId'); localStorage.removeItem('bleDeviceName'); } catch {}
+      try { S.device.gatt.disconnect(); } catch {}
+      S.device = null;
+      setStatus('idle');
+      return;
+    }
     log('Setup failed: ' + e.message);
     log(/encrypt|authenticat|insufficient|pair/i.test(e.message)
       ? 'Hint: pairing did not finish. Close the WHOOP app, tap Connect, then tap the strap firmly and repeatedly until its lights flash blue, and tap Pair as soon as the iPhone asks. If no prompt appears, open iPhone Settings > Bluetooth and check the strap is not listed; if it is, tap ⓘ > Forget This Device first. If the strap still will not pair, More > Debug > Clear strap pairings is the last resort.'
@@ -1698,6 +1742,7 @@ function onSample(s) {
     if (S.device?.id && localStorage.getItem('bleDeviceId') !== S.device.id) {
       localStorage.setItem('bleDeviceId', S.device.id); localStorage.setItem('bleDeviceName', S.device.name || '');
       log(`${S.device.name || 'This strap'} will be used when connecting automatically.`);
+      connectUI();
       Night.configure();
     }
   }
@@ -3072,7 +3117,7 @@ const AutoSync = {
     $('autoSyncToggle').checked = this.on();
     $('autoSyncToggle').onchange = () => { prefs.set('autoSync', $('autoSyncToggle').checked); this.maybe('setting'); };
     $('autoConnectToggle').checked = prefs.get('autoConnect', true);
-    $('autoConnectToggle').onchange = () => prefs.set('autoConnect', $('autoConnectToggle').checked);
+    $('autoConnectToggle').onchange = () => { prefs.set('autoConnect', $('autoConnectToggle').checked); connectUI(); };
     setInterval(() => { this.maybe('timer'); Sync.line(); }, 60000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
@@ -3097,8 +3142,8 @@ const AutoSync = {
 };
 
 // Reconnect to the last strap when the app opens, without the device list.
-async function autoConnect() {
-  if (!prefs.get('autoConnect', true) || S.userDisconnected || !navigator.bluetooth?.getDevices || S.device?.gatt.connected || S.connecting) return;
+async function autoConnect(force = false) {
+  if ((!force && (!prefs.get('autoConnect', true) || S.userDisconnected)) || !navigator.bluetooth?.getDevices || S.device?.gatt.connected || S.connecting) return;
   try {
     S.connecting = true;
     if (S.choosing || S.device) return;
@@ -3110,6 +3155,8 @@ async function autoConnect() {
     $('title').textContent = d.name || 'Strap HR';
     d.addEventListener('gattserverdisconnected', onDisconnected);
     S.want = true;
+    S.userDisconnected = false;
+    S.autoConnecting = true;
     keepAwake();
     await setup();
   } catch (e) { log('Automatic connect skipped: ' + e.message); }
@@ -4399,7 +4446,9 @@ $('infoBtn').onclick = () => { if (!S.device?.gatt.connected) { alert('Connect t
   log('Asking the strap for its data range and clock (read-only).');
   send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x22]), 'get data range');
   setTimeout(askClock, 800); };
-$('connectBtn').onclick = () => choose();
+$('connectBtn').onclick = () => (savedStrap().id ? connectSaved() : choose());
+$('changeStrap').onclick = () => choose();
+$('changeStrapAll').onclick = () => choose(true);
 $('connectAll').onclick = () => choose(true);
 $('disconnectBtn').onclick = disconnect;
 window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
