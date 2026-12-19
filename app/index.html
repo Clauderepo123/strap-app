@@ -1792,7 +1792,7 @@ const Sync = {
       if (!ok) return;
       prefs.set('historyOk', true);
     }
-    Object.assign(this, { active: true, auto, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null, lastToken: null, saving: false });
+    Object.assign(this, { active: true, auto, t0: Date.now(), saveMs: 0, batch: [], extras: [], tally: {}, damaged: 0, total: 0, batches: 0, messages: 0, decoded: 0, first: null, last: null, lastToken: null, saving: false });
     Steps.prev = null;
     this.prevStatus = $('statusText').textContent;
     $('statusText').textContent = 'Syncing…';
@@ -1877,6 +1877,7 @@ const Sync = {
       return this.stop(`${why}, so the batch was not acknowledged and stays on the strap. Tap the button to try again, and send me the log if it keeps happening.`);
     }
     this.saving = true;
+    const ts = Date.now();
     try {
       await Store.putMany({ history: rows.filter(r => r.t || r.hex).map(({ b, ...r }) => r), raw: extras,
         recbytes: rows.filter(r => r.t && r.b).map(r => ({ t: r.t, b: r.b })) });
@@ -1886,6 +1887,7 @@ const Sync = {
       return this.stop(`saving failed (${e.message}), so the batch was not acknowledged and stays on the strap.`);
     }
     this.saving = false;
+    this.saveMs += Date.now() - ts;
     // Stopped while saving (e.g. the connection dropped): the strap was told to stop, so don't
     // acknowledge now. What was saved is kept; downloading it again later just overwrites it.
     if (!this.active) { log('Batch saved, but the download had already stopped, so it was not acknowledged.'); return; }
@@ -1905,6 +1907,8 @@ const Sync = {
 
   async finish() {
     log(`History complete: ${this.total} records and ${this.messages} other messages in ${this.batches} batches.`);
+    { const sec = (Date.now() - this.t0) / 1000, rate = this.total / Math.max(0.1, sec);
+      if (this.total > 100) log(`Speed: ${Math.round(rate)} records a second (an hour of data in about ${Math.round(3600 / rate)} s); saving took ${Math.round(this.saveMs / 10 / sec)}% of the ${sec.toFixed(1)} s, the rest was the strap sending over Bluetooth.`); }
     if (!this.total && this.texts?.length) { const u = [...new Set(this.texts)]; log(`Strap log text (${u.length} different lines, last 25):\n` + u.slice(-25).join('\n')); }
     this.texts = [];
     if (this.total) log(`Decoded ${this.decoded || 0} of ${this.total} records` + (this.first ? `, covering ${fmtDateTime(this.first)} → ${fmtDateTime(this.last)}.` : '. None had a readable time; please send Export raw.'));
@@ -1978,6 +1982,7 @@ const fmtDur = sec => `${Math.floor(sec / 3600)}h ${String(Math.round(sec % 3600
 // ---------- sleep from the strap's own sleep state ----------
 const Sleep = {
   async refresh() {
+    if (Sync.active) return;   // reading would hold up saving the download; it refreshes when done
     // The 36 hours up to the newest record, so the last sleep still shows days later. Only that
     // window is read: scanning weeks of per-second history here held up saving new downloads.
     const newest = (await Store.edge('history', 'prev'))?.t || 0;
@@ -2651,6 +2656,9 @@ const PullRefresh = {
     const safety = setTimeout(() => { log('Pull-to-refresh: taking too long, giving up on it.'); this.finish(); }, 8000);
     Update.check('pull');
     AutoSync.maybe('pull');
+    // While downloading, reading stored data makes each batch wait to be saved (2-4 s stalls); the
+    // download refreshes everything itself when it finishes.
+    if (Sync.active) { log('Pull-to-refresh: a download is running; the screens update when it finishes.'); clearTimeout(safety); this.finish(); return; }
     try { await Promise.all([Sleep.refresh(), Day.refresh()]); await View.render(); }
     catch (e) { log('Pull-to-refresh failed: ' + e.message); }
     finally { clearTimeout(safety); this.finish(); }
@@ -3539,6 +3547,7 @@ const Day = {
   },
   live: 0,    // strain added by live samples since the last full refresh
   async refresh() {
+    if (Sync.active) return;   // see Sleep.refresh
     this.refreshedAt = Date.now();
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const t0 = Math.floor(midnight / 1000);
