@@ -1456,6 +1456,7 @@ function send(frame, label) {
 const nextSeq = () => (S.seq = (S.seq + 1) & 0xff);
 
 async function choose(all) {
+  const prev = S.status;
   setStatus('choosing');
   S.choosing = true;
   S.autoConnecting = false;   // an automatic connect that hasn't started yet stands down
@@ -1468,18 +1469,25 @@ async function choose(all) {
   } catch (e) {
     log('No strap chosen' + (e.message ? ': ' + e.message : ' (picker closed).'));
     if (/not found|no devices/i.test(e.message)) log('Hint: the strap is not advertising. Force-quit the WHOOP app, keep the strap within 1 m, and try again. If it still is not listed, put the strap on the charger for a few seconds and retry.');
-    setStatus('idle');
     S.choosing = false;
+    // Closing the list leaves a connection that's already under way alone.
+    setStatus(S.device && prev && prev !== 'choosing' && prev !== 'idle' ? prev : 'idle');
     return;
   }
   S.choosing = false;
+  // The same strap that's already connected or connecting: carry on with that, don't start over.
+  if (S.device && S.device.id === picked.id && (S.device.gatt.connected || ['connecting', 'setup', 'pairing', 'lost', 'live', 'nodata'].includes(prev))) {
+    log(`Already ${S.device.gatt.connected ? 'connected' : 'connecting'} to ${S.device.name || 'that strap'}.`);
+    setStatus(prev);
+    return;
+  }
   // Picking a strap replaces any connection already under way (e.g. the automatic one), so two
   // never run at once.
   if (S.device && S.device !== picked) {
     const old = S.device;
     old.removeEventListener('gattserverdisconnected', onDisconnected);
     try { old.gatt.disconnect(); } catch (e) {}
-    log(`Stopped connecting to ${old.name || 'the other strap'}.`);
+    if (old.id !== picked.id) log(`Stopped connecting to ${old.name || 'the other strap'}.`);
   }
   S.device = picked;
   $('title').textContent = S.device.name || 'Strap HR';
@@ -4507,7 +4515,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Sleep.refresh().then(() => { Workout.showRange(); return Day.refresh(); }).catch(e => log('Sleep data unavailable: ' + e.message));
   { const ls = store.get('lastSync', null);
     if (ls) { $('syncProgress').classList.remove('hidden'); Sync.show(`<small>Last sync, ${new Date(ls.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}:</small><br>${ls.msg}`); } }
-  log('Ready. Tap "Connect to strap" and pick your WHOOP from the list.');
+  log(savedStrap().id && prefs.get('autoConnect', true) ? `Ready. Connecting to ${savedStrap().name} by itself.` : 'Ready. Tap "Connect to strap" and pick your WHOOP from the list.');
   autoConnect();
   setTimeout(() => Update.check('start'), 3000);
 })();
