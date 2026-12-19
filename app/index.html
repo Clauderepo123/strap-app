@@ -1691,7 +1691,16 @@ function onSample(s) {
   const now = Date.now();
   S.lastSampleAt = now;
   S.retries = 0;
-  if (S.status !== 'live') { setStatus('live'); log('Live heart rate is coming in.'); }
+  if (S.status !== 'live') {
+    setStatus('live'); log('Live heart rate is coming in.');
+    // Remember this strap for connecting automatically (and the overnight sync) only now that it's
+    // paired and sending, so a wrong pick from the list or a strap that never paired isn't reused.
+    if (S.device?.id && localStorage.getItem('bleDeviceId') !== S.device.id) {
+      localStorage.setItem('bleDeviceId', S.device.id); localStorage.setItem('bleDeviceName', S.device.name || '');
+      log(`${S.device.name || 'This strap'} will be used when connecting automatically.`);
+      Night.configure();
+    }
+  }
   if (now - (S.clockCheckAt || 0) > 5000 && s.strapTime) {
     S.clockCheckAt = now;
     const diff = s.strapTime - Math.floor(now / 1000), bad = s.strapTime < 1.6e9 || Math.abs(diff) > 300;
@@ -2991,7 +3000,7 @@ const Night = {
   wanted() { return !!this.plugin && this.on() && AutoSync.on() && prefs.get('historyOk', false) && !S.userDisconnected; },
   configure() {
     if (!this.plugin) return;
-    const id = S.device?.id || localStorage.getItem('bleDeviceId') || '';
+    const id = localStorage.getItem('bleDeviceId') || '';   // the strap that last connected and sent heart rate
     this.plugin.configure({ enabled: this.wanted() && !!id, deviceId: id, every: 30, pageSync: store.get('lastSyncOk', 0) })
       .catch(e => log('Overnight sync setting failed: ' + e.message));
   },

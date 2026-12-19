@@ -56,10 +56,10 @@ if (Capacitor.isNativePlatform()) {
       await init();
       const filter = opts.acceptAllDevices ? {} : { namePrefix: 'WHOOP' };
       const d = await BleClient.requestDevice({ ...filter, optionalServices: (opts.optionalServices || []).map(String) });
-      try { localStorage.setItem('bleDeviceId', d.deviceId); localStorage.setItem('bleDeviceName', d.name || ''); } catch (e) {}
       return new Device(d);
     },
-    // The strap picked last time, so the app can reconnect without showing the device list.
+    // The last strap that connected and sent heart rate (the page saves it), so the app can reconnect
+    // without showing the device list.
     async getDevices() {
       await init();
       const id = localStorage.getItem('bleDeviceId');
