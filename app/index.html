@@ -56,6 +56,11 @@
   .ring .track { fill: none; stroke: #343e46; stroke-width: 6; }
   .ring .arc { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
   .ring-wrap { position: relative; }
+  /* The faint inner ring: your 30-day average, so today reads as above or below normal. */
+  .ring .avg-track { fill: none; stroke: #1a1f23; stroke-width: 2.5; }
+  .ring .avg { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: .4; transition: stroke-dashoffset .9s ease .15s; }
+  .ring-avg { position: absolute; left: 0; right: 0; top: 67%; font-size: 10px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ring-avg .up { color: #8dffcb; } .ring-avg .down { color: #ff8fa3; }
   .ring-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
   .ring-val small { font-size: 14px; font-weight: 600; margin-left: 1px; }
@@ -414,20 +419,23 @@ body.noscroll{overflow:hidden}
 <div class="rings" id="liveRings">
   <button class="ring" data-go="sleep">
     <div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
-      <circle class="arc" id="rSleepArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--sleep)"/></svg>
-      <div class="ring-val" id="rSleepVal">--<small>%</small></div></div>
+      <circle class="arc" id="rSleepArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--sleep)"/>
+      <circle class="avg-track" cx="50" cy="50" r="35"/><circle class="avg" id="rSleepAvgArc" cx="50" cy="50" r="35" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--sleep)"/></svg>
+      <div class="ring-val" id="rSleepVal">--<small>%</small></div><div class="ring-avg" id="rSleepAvg"></div></div>
     <div class="ring-label">Sleep ›</div><div class="ring-sub" id="rSleepSub">&nbsp;</div>
   </button>
   <button class="ring" id="ringRec">
     <div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
-      <circle class="arc" id="rRecArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--green)"/></svg>
-      <div class="ring-val" id="rRecVal">--<small>%</small></div></div>
+      <circle class="arc" id="rRecArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--green)"/>
+      <circle class="avg-track" cx="50" cy="50" r="35"/><circle class="avg" id="rRecAvgArc" cx="50" cy="50" r="35" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--green)"/></svg>
+      <div class="ring-val" id="rRecVal">--<small>%</small></div><div class="ring-avg" id="rRecAvg"></div></div>
     <div class="ring-label">Recovery ›</div><div class="ring-sub" id="rRecSub">&nbsp;</div>
   </button>
   <button class="ring" data-go="strain">
     <div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
-      <circle class="arc" id="rStrainArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--blue)"/></svg>
-      <div class="ring-val" id="rStrainVal">--<small>%</small></div></div>
+      <circle class="arc" id="rStrainArc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--blue)"/>
+      <circle class="avg-track" cx="50" cy="50" r="35"/><circle class="avg" id="rStrainAvgArc" cx="50" cy="50" r="35" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--blue)"/></svg>
+      <div class="ring-val" id="rStrainVal">--<small>%</small></div><div class="ring-avg" id="rStrainAvg"></div></div>
     <div class="ring-label">Strain ›</div><div class="ring-sub" id="rStrainSub">&nbsp;</div>
   </button>
 </div>
@@ -2283,6 +2291,7 @@ const Sleep = {
     n.perf = perf;
     $('rSleepVal').innerHTML = `${perf}<small>%</small>`;
     setArc('rSleepArc', perf / 100);
+    RingAvg.set('Sleep', 'sleep', perf);
     // This ring is meant to be last night's sleep. If nothing newer has synced, it's still showing
     // whichever night is newest — say so, instead of silently looking like today's when it isn't.
     const isToday = new Date(n.main.end * 1000).toDateString() === new Date().toDateString();
@@ -2534,6 +2543,33 @@ const setArc = (id, f) => {
   el.style.strokeDashoffset = 100 - f * 100;
   el.style.opacity = f > 0.005 ? 1 : 0;     // no stray dot from the round cap at zero
 };
+// 30-day averages for the rings' inner circle: the 30 days before the given day, not counting it.
+const RingAvg = {
+  of(kind, day = new Date()) {
+    const d0 = new Date(day); d0.setHours(0, 0, 0, 0);
+    const to = d0 / 1000, from = to - 30 * 86400;
+    let vals;
+    if (kind === 'strain') vals = Object.entries(store.get('strainDays', {})).filter(([k]) => { const t = Date.parse(k) / 1000; return t >= from && t < to; }).map(([, v]) => v);
+    else vals = Object.values(store.get('nights', {})).filter(n => n.end >= from && n.end < to).map(n => kind === 'sleep' ? n.perf : (n.rec ?? n.whoop));
+    vals = vals.filter(v => Number.isFinite(v));
+    return vals.length >= 3 ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
+  },
+  // Text under the number: ▲/▼ against the average (green/pink for sleep and recovery, where higher
+  // is better; plain for strain, where it isn't).
+  label(kind, value, avg) {
+    if (avg == null) return '';
+    const a = kind === 'strain' ? avg.toFixed(1) : Math.round(avg);
+    if (value == null) return `avg ${a}`;
+    const up = value >= avg, cls = kind === 'strain' ? '' : up ? 'up' : 'down';
+    return `<span class="${cls}">${up ? '▲' : '▼'}</span> avg ${a}`;
+  },
+  set(key, kind, value) {
+    const avg = this.of(kind), max = kind === 'strain' ? 21 : 100;
+    setArc(`r${key}AvgArc`, avg == null ? 0 : avg / max);
+    const arc = $(`r${key}AvgArc`); if (arc) arc.style.opacity = avg == null ? 0 : '';   // setArc's full opacity would hide that it's faint
+    const el = $(`r${key}Avg`); if (el) el.innerHTML = this.label(kind, value, avg);
+  },
+};
 const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
   return `${h}:${String(m).padStart(2, '0')}<small>:${String(s2).padStart(2, '0')}</small>`; };
 const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ? ` data-act="${key}"` : ''}><div class="badge">${strain.toFixed(1)}</div>
@@ -2557,7 +2593,7 @@ const Recovery = {
     const before = keep.map(([, v]) => v).filter(v => v.end < n.main.end && !v.fromWhoop);
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     if (before.length < 3 || !hrv || !n.resting) {
-      $('rRecVal').innerHTML = '--<small>%</small>'; setArc('rRecArc', 0);
+      $('rRecVal').innerHTML = '--<small>%</small>'; setArc('rRecArc', 0); RingAvg.set('Rec', 'rec', null);
       $('rRecSub').textContent = `learning · ${Math.min(before.length + 1, 4)}/4 nights`;
       return;
     }
@@ -2572,6 +2608,7 @@ const Recovery = {
     if (nights[key]) { nights[key].rec = score; store.set('nights', Object.fromEntries(Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90))); }
     $('rRecVal').innerHTML = `${score}<small>%</small>`;
     $('rRecArc').style.stroke = col; setArc('rRecArc', score / 100);
+    $('rRecAvgArc').style.stroke = col; RingAvg.set('Rec', 'rec', score);
     $('rRecSub').textContent = `HRV ${hrv} · RHR ${n.resting}`;
   },
 };
@@ -2636,10 +2673,12 @@ const View = {
     Steps.render();
     if (!document.querySelector('section[data-page="health"]').classList.contains('hidden')) Health.render();
   },
-  ring(label, val, f, colour, sub) {
+  ring(label, val, f, colour, sub, avgF = null, avgTxt = '') {
+    const off = x => 100 - Math.max(0, Math.min(1, x || 0)) * 100;
     return `<div class="ring"><div class="ring-wrap"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/>
-      <circle class="arc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - Math.max(0, Math.min(1, f || 0)) * 100}" style="stroke:${colour}"/></svg>
-      <div class="ring-val">${val}</div></div><div class="ring-label">${label}</div><div class="ring-sub">${sub || '&nbsp;'}</div></div>`;
+      <circle class="arc" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${off(f)}" style="stroke:${colour}"/>
+      <circle class="avg-track" cx="50" cy="50" r="35"/><circle class="avg" cx="50" cy="50" r="35" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${off(avgF)}" style="stroke:${colour};${avgF ? '' : 'opacity:0'}"/></svg>
+      <div class="ring-val">${val}</div><div class="ring-avg">${avgTxt}</div></div><div class="ring-label">${label}</div><div class="ring-sub">${sub || '&nbsp;'}</div></div>`;
   },
   async render() {
     $('dayLabel').textContent = this.label();
@@ -2665,9 +2704,10 @@ const View = {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
     });
-    $('pastDay').innerHTML = `<div class="rings">${this.ring('Sleep', pct(perf), (perf || 0) / 100, 'var(--sleep)', n && n.asleep ? fmtDur(n.asleep) : '')
-      + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : '')
-      + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '')}</div>
+    const av = { sleep: RingAvg.of('sleep', d), rec: RingAvg.of('rec', d), strain: RingAvg.of('strain', d) };
+    $('pastDay').innerHTML = `<div class="rings">${this.ring('Sleep', pct(perf), (perf || 0) / 100, 'var(--sleep)', n && n.asleep ? fmtDur(n.asleep) : '', av.sleep / 100, RingAvg.label('sleep', perf, av.sleep))
+      + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : '', av.rec / 100, RingAvg.label('rec', rec, av.rec))
+      + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '', av.strain / 21, RingAvg.label('strain', st, av.strain))}</div>
       <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
     // Auto-detected activity: always the frozen snapshot taken while that day was still "today" (see
     // Day.refresh) — never recomputed here, so the same day always shows the same answer, every time.
@@ -3786,7 +3826,7 @@ const Day = {
   render() {
     const a = this.a;
     if (!a || !a.minutes) {
-      $('dStrain').textContent = '–'; setArc('dArc', 0); $('rStrainVal').textContent = '–'; setArc('rStrainArc', 0);
+      $('dStrain').textContent = '–'; setArc('dArc', 0); $('rStrainVal').textContent = '–'; setArc('rStrainArc', 0); RingAvg.set('Strain', 'strain', null);
       $('dSub').textContent = 'No heart rate recorded today yet. Connect, or download history.';
       $('dActs').innerHTML = ''; $('dZones').innerHTML = ''; this.coach(0);
       Stress.dayCompute(); Detail.weekStrain(); Detail.hmHome(); Home.chart(); return;
@@ -3796,6 +3836,7 @@ const Day = {
     Day.coach(st);
     Detail.zoneRows();
     $('rStrainVal').textContent = st.toFixed(1); setArc('rStrainArc', st / 21);
+    RingAvg.set('Strain', 'strain', st);
     $('rStrainSub').textContent = a.workouts.length ? `${a.workouts.length} activit${a.workouts.length > 1 ? 'ies' : 'y'}` : 'today';
     const h = Math.floor(a.minutes / 60), m = a.minutes % 60;
     $('dSub').textContent = `From ${h ? h + 'h ' : ''}${m}m of heart rate today`;
