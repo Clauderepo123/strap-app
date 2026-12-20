@@ -2136,7 +2136,8 @@ const Sleep = {
     const when = L.spans.slice(0, 4).map(s => `${fmtTime(s.from * 60)}–${fmtTime(s.to * 60 + 59)}`).join(', ') + (L.spans.length > 4 ? '…' : '');
     return `${h}h ${m}m of last night is downloaded (${when}), but only ${L.asleep} min of it looked like sleep${why.length ? ` (${why.join('; ')})` : ''}.`
       + ` The strap's own sleep flag marks ${L.strapAsleep} min as asleep.`
-      + (L.spans.length && L.spans[L.spans.length - 1].to * 60 < new Date().setHours(5, 0, 0, 0) / 1000 ? ' The rest may still be on the strap: sync again.' : '');
+      + (L.spans.length && L.spans[L.spans.length - 1].to * 60 < new Date().setHours(5, 0, 0, 0) / 1000
+        && Date.now() / 1000 - L.spans[L.spans.length - 1].to * 60 > 20 * 60 ? ' The rest may still be on the strap: sync again.' : '');
   },
 
   // One line for Home; the Sleep page has the full explanation.
@@ -2145,6 +2146,8 @@ const Sleep = {
     if (!L) return 'Sync the strap in the morning';
     if (L.mins < 30) return Sync.active ? 'Downloading last night…' : 'Last night isn\'t downloaded yet';
     const end = L.spans[L.spans.length - 1].to * 60;
+    // Downloaded right up to now in the small hours: the night simply isn't over yet.
+    if (Date.now() / 1000 - end < 20 * 60 && new Date().getHours() < 5) return 'Tonight\'s sleep isn\'t over yet';
     if (end < new Date().setHours(5, 0, 0, 0) / 1000) return `Downloaded up to ${fmtTime(end)} · ${Sync.active ? 'getting the rest…' : 'sync for the rest'}`;
     return 'Didn\'t look like sleep · tap for details';
   },
@@ -2578,7 +2581,11 @@ const Home = {
   render() {
     const rows = [];
     const n = Sleep.night, today = new Date().toDateString();
-    if (n && new Date(n.main.end * 1000).toDateString() === today) {
+    // Your day runs from waking to the next sleep, so after midnight (before 6 AM) the sleep you woke
+    // from yesterday still belongs to the day you're in, as long as it ended in the last 24 hours.
+    const current = n && (new Date(n.main.end * 1000).toDateString() === today
+      || (new Date().getHours() < 6 && Date.now() / 1000 - n.main.end < 24 * 3600));
+    if (current) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
       rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
         <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
