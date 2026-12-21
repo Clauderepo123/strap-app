@@ -579,7 +579,7 @@ body.noscroll{overflow:hidden}
   #detailBody #cycleCard, #detailBody #jPage { margin-top: 0; }
   /* Friends */
   .fh { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 14px; }
-  .fh h1.fttl { font-size: 28px; font-weight: 800; letter-spacing: -.4px; text-transform: none; text-align: left; margin: 0; }
+  h1.fttl { font-size: 28px; font-weight: 800; letter-spacing: -.4px; text-transform: none; text-align: left; margin: 0; }
   .fadd { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 999px; background: #fff; color: #000; border: 0; }
   .fseg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: #ffffff0d; border-radius: 14px; padding: 3px; margin-bottom: 14px; }
   .fseg button { margin: 0; padding: 8px 0; width: auto; background: none; border: 0; border-radius: 11px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); transition: background .2s, color .2s; }
@@ -653,6 +653,41 @@ body.noscroll{overflow:hidden}
   .ob-ph button.link { padding: 4px 0; }
   .ob-cols { display: flex; justify-content: space-between; gap: 6px; }
   .ob-cols button { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 0; flex: none; }
+  /* More */
+  .mttl { margin: 2px 2px 14px !important; }
+  .mhero { padding: 18px; border-radius: 22px; margin-bottom: 14px; border: 1px solid #ffffff10;
+    background: radial-gradient(120% 120% at 0 0, #2ee6c822, transparent 55%), linear-gradient(180deg, #171b1e, #0f1113); }
+  .mstrap { display: flex; align-items: center; gap: 14px; }
+  .mbat { width: 64px; height: 64px; flex: none; }
+  .mbat circle { transition: stroke-dasharray .6s ease; }
+  .mt { flex: 1; min-width: 0; }
+  .mt b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  #acctEdit .mt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mstrap .mt b { font-size: 18px; }
+  .mstat { --sc: var(--muted); display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: color-mix(in srgb, var(--sc) 30%, #fff); margin-top: 2px; }
+  .mstat i { width: 6px; height: 6px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 8px var(--sc); flex: none; }
+  .mstat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .mbtns button { margin: 0; padding: 10px 0; border-radius: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; background: #ffffff10; color: #fff; border: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .mbtns button:disabled { opacity: .35; }
+  .mbtns svg, .mi svg { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mbtns svg { width: 20px; height: 20px; }
+  .mi { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+  .mi svg { width: 18px; height: 18px; }
+  .mg { background: linear-gradient(180deg, #14171a, #101214); border-radius: 18px; padding: 2px 0; margin-bottom: 6px; border: 1px solid #ffffff08; }
+  .mg .mr { display: flex; align-items: center; gap: 12px; padding: 11px 14px; position: relative; width: 100%; margin: 0; background: none; border: 0; border-radius: 0;
+    color: inherit; font: inherit; letter-spacing: 0; text-transform: none; text-align: left; cursor: pointer; }
+  .mg .mr.hidden { display: none; }
+  .mg .mr:active { background: #ffffff08; }
+  .mg .mr + .mr::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; height: 1px; background: #1f2428; }
+  .mg .chev { color: #4b555d; font-size: 20px; }
+  .mgh { font-size: 12px; font-weight: 700; color: var(--muted); margin: 18px 6px 7px; letter-spacing: .02em; }
+  .mgf { font-size: 12px; color: #6b7279; margin: 0 8px 4px; line-height: 1.45; }
+  .mpill { width: auto; margin: 0; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; background: #fff; color: #000; border: 0; flex: none; }
+  .mver { text-align: center; font-size: 12px; color: #5c636a; margin: 22px 0 8px; }
+  #detailBody #strapPage .card:first-child, #detailBody #stepCard, #detailBody #backupPage, #detailBody #dbgPage { margin-top: 0; }
   .ob-cols button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
 </style>
 </head>
@@ -944,39 +979,52 @@ body.noscroll{overflow:hidden}
 </section>
 
 <section data-page="more" class="hidden">
-<h1 id="title">Strap HR</h1>
-<div class="fine" style="margin:-6px 0 12px">Version __BUILD__</div>
-<div class="card" id="acctCard"></div>
-<div class="row hidden" id="buzzRow">
-  <button class="secondary" id="buzzBtn">Buzz strap</button>
-  <button class="secondary" id="longBuzzBtn">Long buzz</button>
+<h1 class="fttl mttl">More</h1><span id="title" hidden></span>
+<div class="mhero" id="strapCard">
+  <div class="mstrap"><svg class="mbat" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2a3238" stroke-width="2.4"/>
+    <circle id="mBatArc" cx="18" cy="18" r="15.5" fill="none" stroke="#6b7279" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/>
+    <rect x="14" y="10" width="8" height="16" rx="2.6" fill="none" stroke="#fff" stroke-width="1.4"/></svg>
+    <div class="mt"><small>Your strap</small><b id="strapName">No strap yet</b><span class="mstat" id="mStat"><i></i><span id="mStatT">Not connected</span></span></div></div>
+  <div class="mbtns"><button id="mSync"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span id="mSyncT">Sync now</span></button><button id="mBuzz"><svg viewBox="0 0 24 24"><rect x="8" y="5" width="8" height="14" rx="2.4"/><path d="M4 9v6M20 9v6"/></svg>Buzz</button><button id="mStrap"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2.6"/></svg>Strap</button></div>
 </div>
-<div class="card" id="strapCard">
-  <h2>Your strap</h2><small class="sub" id="strapName">None yet</small>
+<div class="mg" id="acctCard"></div>
+
+<div class="mgh">Syncing</div>
+<div class="mg">
+  <label class="mr"><span class="mi" style="background:#ff3b5c"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></span><div class="mt"><b>Record</b><small id="savedCount">0 samples saved today</small></div><span class="sw"><input type="checkbox" id="recordToggle" checked><i></i></span></label>
+  <label class="mr"><span class="mi" style="background:#0093e7"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span><div class="mt"><b>Sync automatically</b><small>When you connect, open the app and every 20 min</small></div><span class="sw"><input type="checkbox" id="autoSyncToggle" checked><i></i></span></label>
+  <label class="mr"><span class="mi" style="background:#16b8a6"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div class="mt"><b>Connect automatically</b><small>No device list when the app opens</small></div><span class="sw"><input type="checkbox" id="autoConnectToggle" checked><i></i></span></label>
+  <label class="mr hidden" id="nightRow"><span class="mi" style="background:#6f7dc7"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div class="mt"><b>Sync overnight</b><small>Every 30 min while locked. Leave the app open in the background and the phone charging</small></div><span class="sw"><input type="checkbox" id="nightToggle" checked><i></i></span></label>
+</div>
+<div class="mgf"><span>Pull down on any page to sync now. </span><span id="nightFine">The iPhone pauses the app in the background, so syncing happens while the app is open.</span></div>
+
+<div class="mgh">Your data</div>
+<div class="mg">
+  <button class="mr" id="mSteps"><span class="mi" style="background:#ffb020"><svg viewBox="0 0 24 24"><path d="M8 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 17h4M16 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 21h4"/></svg></span><div class="mt"><b>Steps</b><small id="mStepSub">Not found yet</small></div><span class="chev">›</span></button>
+  <button class="mr" id="exportToday"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export today</b><small>Today's heart rate as a spreadsheet (CSV)</small></div><span class="chev">›</span></button>
+  <button class="mr" id="exportAll"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export all</b><small>Every saved day</small></div><span class="chev">›</span></button>
+  <button class="mr" id="mBackup"><span class="mi" style="background:#8a99a6"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span><div class="mt"><b>Back up and restore</b><small>Settings, nights, friends and your account</small></div><span class="chev">›</span></button>
+</div>
+
+<div class="mgh">Advanced</div>
+<div class="mg">
+  <button class="mr" id="mDebug"><span class="mi" style="background:#5c636a"><svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8V5M9 5l1.5 1.5M15 5l-1.5 1.5M3 13h4M17 13h4M4 19l3-2M20 19l-3-2"/></svg></span><div class="mt"><b>Debug and strap tools</b><small>Log, raw packets, strap clock, pairings</small></div><span class="chev">›</span></button>
+</div>
+<div class="mver">Strap HR · Version __BUILD__</div>
+
+<div class="hidden" id="moreHold">
+<div id="strapPage">
+<div class="card">
+  <h2>Your strap</h2><small class="sub">The app connects to this strap by itself whenever it opens.</small>
   <div class="row" style="margin-top:12px">
     <button class="secondary" id="changeStrap">Change strap</button>
     <button class="secondary hidden" id="disconnectBtn">Disconnect</button>
   </div>
   <button class="secondary" id="changeStrapAll" style="margin-top:10px">Strap not listed? Show all devices</button>
-  <div class="fine" style="margin-top:10px">The app connects to this strap by itself whenever it opens.</div>
 </div>
-
-
-<div class="card switch">
-  <div><h2>Record</h2><small id="savedCount">0 samples saved today</small></div>
-  <input type="checkbox" id="recordToggle" checked>
+<div class="card hidden" id="buzzRow"><h2>Buzz</h2><small class="sub">Makes the strap vibrate, to find it or check it's connected.</small>
+  <div class="row" style="margin-top:12px"><button class="secondary" id="buzzBtn">Buzz strap</button><button class="secondary" id="longBuzzBtn">Long buzz</button></div></div>
 </div>
-
-<div class="card">
-  <div class="switch"><div><h2>Sync automatically</h2><small>Downloads history after connecting, when you open the app, and every 20 minutes. Pull down on any page to sync now.</small></div>
-    <input type="checkbox" id="autoSyncToggle" checked></div>
-  <div class="switch" style="margin-top:14px"><div><h2>Connect automatically</h2><small>Reconnects to your strap when the app opens, without the device list.</small></div>
-    <input type="checkbox" id="autoConnectToggle" checked></div>
-  <div class="switch hidden" id="nightRow" style="margin-top:14px"><div><h2>Sync overnight</h2><small>Keeps downloading every 30 minutes while the phone is locked, so the night is ready when you wake up. Leave the app open in the background (don't swipe it away) and the phone on the charger.</small></div>
-    <input type="checkbox" id="nightToggle" checked></div>
-  <div class="fine" style="margin-top:10px" id="nightFine">The iPhone pauses the app in the background, so syncing happens while the app is open.</div>
-</div>
-
 <div class="card" id="stepCard">
   <h2>Steps</h2><small class="sub" id="stepStatus"></small>
   <button class="secondary" id="stepWalkBtn" style="margin-top:12px">Start counted walk</button>
@@ -986,15 +1034,15 @@ body.noscroll{overflow:hidden}
   <div class="fine">Optional: walk about 200 steps while counting them (or compare with your iPhone's Health app), with the strap on.
     The app then knows exactly which part of the strap's data is the step count.</div>
 </div>
-
-<div class="row">
-  <button class="secondary" id="exportToday">Export today</button>
-  <button class="secondary" id="exportAll">Export all</button>
+<div class="card" id="backupPage"><h2>Back up and restore</h2>
+  <small class="sub">Saves your settings, nights, journal, friends and account to a file you can keep (for example in Files or iCloud Drive), and loads it back on this or another phone.</small>
+  <div class="row" style="margin-top:12px">
+    <button class="secondary" id="backupBtn">Back up settings</button>
+    <button class="secondary" id="restoreBtn">Restore backup</button>
+  </div>
+  <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
 </div>
-
-<div class="card">
-  <details>
-    <summary>Debug</summary>
+<div class="card" id="dbgPage">
     <div class="switch" style="margin-top:10px">
       <div>Capture raw packets<small>For decoding sleep, temperature and SpO2 later</small></div>
       <input type="checkbox" id="rawToggle">
@@ -1009,16 +1057,10 @@ body.noscroll{overflow:hidden}
     <button class="secondary" id="clockFix2" style="margin-top:10px">Set strap clock</button>
     <button class="danger" id="forgetBonds" style="margin-top:10px">Clear strap pairings (last resort)</button>
     <button class="secondary" id="infoBtn" style="margin-top:10px">Ask strap for its data range and clock (read-only)</button>
-    <div class="row" style="margin-top:10px">
-      <button class="secondary" id="backupBtn">Back up settings</button>
-      <button class="secondary" id="restoreBtn">Restore backup</button>
-    </div>
-    <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
     <button class="danger" id="clearData">Delete all saved data</button>
     <div class="log" id="log"></div>
-  </details>
 </div>
-
+</div>
 </section>
 
 <nav class="tabbar"><button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button><button data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Health</span></button><button data-tab="friends"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2.1.7 3.5 2.7 3.5 5.6"/></svg><span>Friends</span></button><button data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
@@ -1726,7 +1768,7 @@ function connectUI() {
   $('connectBtn').textContent = sv.id ? `Connect to ${sv.name}` : 'Connect to strap';
   $('connectAll').classList.toggle('hidden', !home || !!sv.id);
   $('disconnectBtn').classList.toggle('hidden', !connected);
-  $('strapName').textContent = sv.id ? `${sv.name}${S.status === 'live' ? ' · connected' : ''}` : 'None yet. Connect on Home first.';
+  if (typeof More !== 'undefined') More.hero();
 }
 // Connect to the remembered strap without the device list (after Disconnect, or a tap on Home).
 async function connectSaved() {
@@ -2013,7 +2055,7 @@ function handleFrame(channel, f) {
       S.helloAnswered = true;
       startStreaming();
     } else if (r.battery != null) {
-      $('battery').textContent = `${r.battery}%`;
+      $('battery').textContent = `${r.battery}%`; S.battery = r.battery; if (typeof More !== 'undefined') More.hero();
       showChargeWarn(r.battery <= 15, r.battery);
     } else if (r.opcode === Whoop.OP.buzz) {
       log(r.status === 1 ? 'Strap accepted the buzz. Did you feel it?' : `Strap answered the buzz with status ${r.status}.`);
@@ -2357,6 +2399,7 @@ const Sync = {
     const when = ago == null ? 'not synced yet' : ago < 1 ? 'synced just now' : ago < 60 ? `synced ${ago} min ago` : ago < 1440 ? `synced ${Math.round(ago / 60)} h ago` : `synced ${Math.round(ago / 1440)} d ago`;
     el.textContent = this.active ? `Syncing… ${this.progress() || this.total.toLocaleString() + ' records'}` : S.device?.gatt.connected ? when.charAt(0).toUpperCase() + when.slice(1) : `Not connected · ${when}`;
     $('syncHome').disabled = this.active || !S.device?.gatt.connected;
+    if (typeof More !== 'undefined') More.hero();
   },
 };
 
@@ -3353,6 +3396,7 @@ const Steps = {
       : f ? `Probably found in the strap's data (byte ${f.o}, matched to your movement). Do a counted walk to confirm.`
       : store.get('stepWalk', null)?.checked ? 'This strap doesn\'t seem to store steps. Showing an estimate from movement, tuned to your walk.'
       : 'Not found yet. It\'s searched for automatically after each sync; until then steps are estimated from movement.';
+    $('mStepSub').textContent = f?.confirmed ? 'Found and confirmed by your walk' : f ? 'Probably found · confirm with a counted walk' : store.get('stepWalk', null)?.checked ? 'Estimated from movement, tuned to your walk' : 'Not found yet · estimated from movement';
     const w = store.get('stepWalk', null), walking = w && !w.to;
     $('stepWalkBtn').textContent = walking ? 'Stop walk' : 'Start counted walk';
     $('stepWalkForm').classList.toggle('hidden', !w?.to || !!w.checked);
@@ -4712,18 +4756,46 @@ const Friends = {
 };
 
 // The account card at the top of More.
+// More tab: the strap card on top (battery ring, connection, last sync) and the pages its rows open.
+var More = {   // var, so early calls during start-up can test for it
+  hero() {
+    const el = $('mBatArc'); if (!el) return;
+    const sv = savedStrap(), on = !!S.device?.gatt?.connected, st = S.status || 'idle', b = S.battery;
+    const col = st === 'live' ? 'var(--green)' : (STATUS[st] || STATUS.idle)[1];
+    $('strapName').textContent = sv.id ? sv.name : 'No strap yet';
+    el.setAttribute('stroke-dasharray', `${on && b != null ? b : 0} 100`); el.setAttribute('stroke', on ? col : '#6b7279');
+    const ok = store.get('lastSyncOk', 0), ago = ok ? Math.round((Date.now() - ok) / 60000) : null;
+    const when = ago == null ? 'not synced yet' : ago < 1 ? 'synced just now' : ago < 60 ? `synced ${ago} min ago` : ago < 1440 ? `synced ${Math.round(ago / 60)} h ago` : `synced ${Math.round(ago / 1440)} d ago`;
+    const word = st === 'live' ? 'Connected' : (STATUS_SHORT[st] || STATUS[st]?.[0] || 'Offline');
+    $('mStatT').textContent = Sync.active ? 'Syncing…' : !sv.id ? 'Connect on Home to get started' : [word, on && b != null ? `${b}%` : null, when].filter(Boolean).join(' · ');
+    $('mStat').style.setProperty('--sc', on ? col : 'var(--muted)');
+    $('mSyncT').textContent = on ? 'Sync now' : 'Connect';
+    $('mSync').disabled = !!Sync.active; $('mBuzz').disabled = !on;
+  },
+  init() {
+    $('mSync').onclick = () => { if (S.device?.gatt?.connected) Sync.start(); else if (savedStrap().id) connectSaved(); else choose(); };
+    $('mBuzz').onclick = () => $('buzzBtn').onclick();
+    $('mStrap').onclick = () => Detail.openNode('Your strap', $('strapPage'));
+    $('mSteps').onclick = () => Detail.openNode('Steps', $('stepCard'));
+    $('mBackup').onclick = () => Detail.openNode('Back up and restore', $('backupPage'));
+    $('mDebug').onclick = () => Detail.openNode('Debug and strap tools', $('dbgPage'));
+    setInterval(() => this.hero(), 60e3);
+    this.hero();
+  },
+};
+
 const Account = {
   render() {
     const a = Friends.acct(), el = $('acctCard'); if (!el) return; TopBar.render();
-    if (!a) { el.innerHTML = `<h2>Your account</h2><small class="sub">Make a profile to compare with friends. It stays on this phone.</small><button id="acctMake" style="margin-top:12px">Create your profile</button>`;
+    const ico = (d, c) => `<span class="mi" style="background:${c}"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+    if (!a) { el.innerHTML = `<button class="mr" id="acctMake">${ico('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>', '#2ee6c8')}<div class="mt"><b>Create your profile</b><small>Compare with friends. It stays on this phone.</small></div><span class="chev">›</span></button>`;
       $('acctMake').onclick = () => Onboard.open(); return; }
     const n = Object.keys(Friends.list()).length;
-    el.innerHTML = `<div class="acc">${Friends.avatar({ ...a, me: true }, 56)}<div class="fln"><b style="font-size:18px">${Friends.esc(a.name)}</b><small>Your account · on this phone</small></div><button class="link" id="acctEdit">Edit</button></div>
-      <div class="fcode" id="acctCode" role="button" style="margin:14px 0 0"><span><small>YOUR FRIEND CODE</small><b>${Friends.fmtCode(a.c)}</b></span><em>Share ›</em></div>
-      <button class="lrow" id="acctRec"><span class="lt"><b>Recovery code</b></span><span class="chev">›</span></button>
-      <button class="lrow" id="acctFr"><span class="lt"><b>Friends sharing</b></span><span class="lv none" style="font-size:13px;font-weight:500">${n ? `On · ${n} friend${n === 1 ? '' : 's'}` : 'No friends yet'}</span><span class="chev">›</span></button>`;
+    el.innerHTML = `<div class="mr" id="acctEdit" role="button">${Friends.avatar({ ...a, me: false }, 30)}<div class="mt"><b>${Friends.esc(a.name)}</b><small>Code ${Friends.fmtCode(a.c)} · Edit</small></div><button class="mpill" id="acctCode">Share</button></div>
+      <button class="mr" id="acctRec">${ico('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>', '#ff9f0a')}<div class="mt"><b>Recovery code</b><small>Moves your account to a new phone</small></div><span class="chev">›</span></button>
+      <button class="mr" id="acctFr">${ico('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.2c2.3-.3 4.3 1.3 5 4.3"/>', '#9b8cff')}<div class="mt"><b>Friends sharing</b><small>${n ? `On · ${n} friend${n === 1 ? '' : 's'}` : 'No friends yet'}</small></div><span class="chev">›</span></button>`;
     $('acctEdit').onclick = () => Onboard.open(true);
-    $('acctCode').onclick = () => Friends.share();
+    $('acctCode').onclick = e => { e.stopPropagation(); Friends.share(); };
     $('acctFr').onclick = () => Friends.addPage();
     $('acctRec').onclick = () => this.recovery();
   },
@@ -4872,8 +4944,8 @@ const Detail = {
   // Show a part of the page (the journal questions, cycle form, full trend charts) as this page,
   // keeping its elements and handlers; it goes back to its hidden holder when the page closes.
   moved: null,
-  openNode(title, node, after) { this.open(title, ''); this.moved = node; $('detailBody').appendChild(node); if (after) after(); },
-  restore() { if (this.moved) { $('healthHold').appendChild(this.moved); this.moved = null; } },
+  openNode(title, node, after) { this.open(title, ''); this.moved = node; this.movedFrom = node.parentNode; $('detailBody').appendChild(node); if (after) after(); },
+  restore() { if (this.moved) { this.movedFrom.appendChild(this.moved); this.moved = null; } },
 
   // ---- Strain tab: zone rows under the ring, and the weekly bars ----
   zoneRows() {
@@ -5404,6 +5476,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Cycle.init();
   Friends.init();
   TopBar.init();
+  More.init();
   Account.render();
   Onboard.init();
   BodyAge.init();
