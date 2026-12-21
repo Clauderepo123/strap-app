@@ -155,16 +155,29 @@
   .trend .th span small { color: var(--muted); font-size: 12px; font-weight: 500; }
   .trend canvas { height: 70px; margin-top: 6px; }
   body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 2px 0 22px; }
-  .tb-left { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); min-width: 0; }
-  .tb-left span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tb-pill { display: flex; align-items: center; background: #2a3238; border-radius: 14px; padding: 3px; }
-  .tb-pill .arr { background: none; border: 0; margin: 0; width: auto; cursor: pointer; color: #fff; font-size: 22px; line-height: 1; padding: 0 12px; opacity: .9; }
-  .tb-day { background: #3a434a; border-radius: 11px; padding: 9px 20px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-  .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--muted); font-size: 15px; font-weight: 600; }
-  .strap { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; }
-  .strap circle { fill: #4b565f; stroke: none; }
-  .strap.on circle { fill: var(--green); }
+  .topbar { margin: 2px 0 20px; }
+  .topbar button { background: none; border: 0; margin: 0; padding: 0; width: auto; color: inherit; font: inherit; letter-spacing: 0; text-transform: none; }
+  .tb-r { display: flex; align-items: center; gap: 10px; }
+  .tb-hi { flex: 1; min-width: 0; }
+  .tb-hi small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tb-hi b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .tb-chip { --sc: var(--muted); display: flex; align-items: center; gap: 6px; max-width: 48%; font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 999px;
+    background: color-mix(in srgb, var(--sc) 9%, transparent); border: 1px solid color-mix(in srgb, var(--sc) 30%, transparent); color: #e8edf0; white-space: nowrap; }
+  .tb-chip #statusText { overflow: hidden; text-overflow: ellipsis; }
+  .tb-chip .dot { width: 6px; height: 6px; box-shadow: 0 0 8px var(--sc); }
+  .tb-chip #battery:not(:empty)::before { content: '·'; margin-right: 5px; }
+  .tb-chip.off #battery { display: none; }
+  .tb-me { flex: none; }
+  .tb-week { display: grid; grid-template-columns: 22px repeat(7, 1fr) 22px; gap: 3px; margin-top: 14px; }
+  .tb-week.hidden { display: none; }
+  .tb-week button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; border-radius: 14px; }
+  .tb-week small { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+  .tb-week b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tb-week i { width: 5px; height: 5px; border-radius: 50%; }
+  .tb-week button.on { background: #fff; color: #000; }
+  .tb-week button.on small { color: #000a; }
+  .tb-week button:disabled { opacity: .3; }
+  .tb-week .tb-ar { font-size: 20px; color: var(--muted); justify-content: center; }
   button.ring { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; letter-spacing: normal; text-transform: none; font-weight: 400; }
   .ring-val small { color: inherit; }
   .myday { font-size: 26px; font-weight: 700; margin: 22px 2px 12px; letter-spacing: -.2px; }
@@ -565,22 +578,35 @@ body.noscroll{overflow:hidden}
   .hx-rt svg { width: 100%; height: 26px; display: block; margin-top: 4px; overflow: visible; }
   #detailBody #cycleCard, #detailBody #jPage { margin-top: 0; }
   /* Friends */
-  .fh { position: relative; }
-  .fadd { position: absolute; right: 0; top: -9px; width: auto; margin: 0; padding: 6px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 999px; background: #1a1d20; color: var(--text); border: 1px solid var(--line); }
+  .fh { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 14px; }
+  .fh h1.fttl { font-size: 28px; font-weight: 800; letter-spacing: -.4px; text-transform: none; text-align: left; margin: 0; }
+  .fadd { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 999px; background: #fff; color: #000; border: 0; }
+  .fseg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: #ffffff0d; border-radius: 14px; padding: 3px; margin-bottom: 14px; }
+  .fseg button { margin: 0; padding: 8px 0; width: auto; background: none; border: 0; border-radius: 11px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); transition: background .2s, color .2s; }
+  .fseg button.on { background: #fff; color: #000; box-shadow: 0 2px 10px #0006; }
+  .fring { position: relative; display: grid; place-items: center; flex: none; }
+  .fring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .fring circle { transition: stroke-dasharray .6s ease; }
+  .fmed { position: relative; margin-top: -12px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #000; box-shadow: 0 0 0 3px #111416; }
+  .fbar { height: 5px; border-radius: 3px; background: #ffffff0d; margin: 5px 0 4px; overflow: hidden; }
+  .fbar i { display: block; height: 100%; border-radius: 3px; }
+  .finv { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 20px; margin-bottom: 12px;
+    background: radial-gradient(120% 140% at 0 0, #2ee6c82a, transparent 60%), linear-gradient(180deg, #15191c, #0f1113); border: 1px solid #2ee6c833; }
+  .finv > div { flex: 1; min-width: 0; }
+  .finv small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .finv b { display: block; font-size: 19px; font-weight: 800; letter-spacing: .1em; }
+  .finv button { width: auto; margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 13px; letter-spacing: 0; text-transform: none; }
   .flabel { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
   .flabel input { display: block; width: 100%; margin-top: 6px; }
-  .fchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; }
-  .fchips::-webkit-scrollbar { display: none; }
-  .fchips button { flex: none; width: auto; margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 999px; background: none; border: 1px solid var(--line); color: var(--muted); }
-  .fchips button.on { background: #fff; color: #000; border-color: #fff; }
   .fav { display: grid; place-items: center; border-radius: 50%; border: 1.5px solid; font-weight: 800; flex: none; }
-  .fpod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; margin: 18px 0 6px; text-align: center; }
+  .fpod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin: 4px 0 8px; text-align: center; }
   .fpc { display: flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 0; }
-  .fpc b { font-size: 13px; margin-top: 4px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fpc em { font-style: normal; font-weight: 800; font-size: 15px; }
-  .fstep { width: 100%; margin-top: 6px; background: linear-gradient(180deg, #23272b, #14171a); border-radius: 10px 10px 0 0; display: grid; place-items: start center; padding-top: 6px; }
-  .fstep span { font-weight: 800; color: #5c636a; }
+  .fpc b { font-size: 13.5px; margin-top: 4px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fpc em { font-style: normal; font-weight: 800; font-size: 17px; }
+  .fstep { width: 100%; margin-top: 8px; border-radius: 14px 14px 4px 4px; border-top: 2px solid var(--c);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 38%, transparent), color-mix(in srgb, var(--c) 4%, transparent)); }
   .flr { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid #1c2024; cursor: pointer; }
+  .fpod:empty + #fList .flr:first-child { border-top-color: transparent; }
   .flr.me { background: #ffffff0a; border-radius: 12px; border-top-color: transparent; }
   .flr:active, .fpc:active { opacity: .7; }
   .frk { width: 16px; font-size: 13px; font-weight: 800; color: #5c636a; text-align: center; flex: none; }
@@ -634,10 +660,10 @@ body.noscroll{overflow:hidden}
 <div id="sbShade"></div>
 <div id="pullRefresh"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="18.5" cy="4.5" r="2.6" fill="var(--blue)" stroke="none"/></svg></div>
 <header class="topbar">
-  <div class="tb-left"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
-  <div class="tb-pill"><button class="arr" id="dayPrev" aria-label="Previous day">‹</button><span class="tb-day" id="dayLabel">Today</span><button class="arr" id="dayNext" aria-label="Next day">›</button></div>
-  <div class="tb-right"><span id="battery"></span>
-    <svg class="strap" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle id="strapDot" cx="18.5" cy="4.5" r="2.6"/></svg></div>
+  <div class="tb-r"><div class="tb-hi"><small id="tbDate"></small><b id="tbHello">Hello</b></div>
+    <button class="tb-chip off" id="tbChip" aria-label="Strap status"><i class="dot" id="dot"></i><span id="statusText">Offline</span><span id="battery"></span></button>
+    <button class="tb-me" id="tbMe" aria-label="Your account"></button></div>
+  <div class="tb-week" id="tbWeek"></div>
 </header>
 
 <section data-page="home">
@@ -900,19 +926,19 @@ body.noscroll{overflow:hidden}
 </section>
 
 <section data-page="friends" class="hidden">
-<div class="fh"><h1 class="hpage">Friends</h1><button class="fadd hidden" id="fAddBtn" aria-label="Add friends">+ Add</button></div>
+<div class="fh"><h1 class="fttl">Friends</h1><button class="fadd hidden" id="fAddBtn" aria-label="Add friends">+ Add</button></div>
 <div class="card hidden" id="fStart"><h2>Compare with friends</h2>
   <small class="sub">Add friends who use Strap HR and see who's most recovered, slept longest or pushed hardest today.</small>
   <p class="fine">Make a profile first. It stays on this phone, and only daily summary numbers are shared, only with friends you add. Never your raw heart rate, location or journal.</p>
   <button id="fMake">Create your profile</button></div>
 <div class="hidden" id="fMain">
-  <div class="card">
-    <div class="fchips" id="fChips"></div>
+  <div class="fseg" id="fChips"></div>
+  <div class="card fcard">
     <div class="fpod" id="fPod"></div>
     <div id="fList"></div>
     <div class="hx-key"><span id="fKey"></span></div>
   </div>
-  <div class="fcode" id="fCodeCard" role="button"><span><small>YOUR FRIEND CODE</small><b id="fCode">–</b></span><em>Share ›</em></div>
+  <div class="finv"><div><small>Invite with your friend code</small><b id="fCode">–</b></div><button id="fCodeCard">Share</button></div>
   <div class="fine" id="fMsg"></div>
 </div>
 </section>
@@ -1669,10 +1695,15 @@ const STATUS = {
   needswhoop: ['Strap needs one WHOOP app session — see below', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
 };
+// Short words for the status chip in the top bar.
+const STATUS_SHORT = { idle: 'Offline', choosing: 'Choosing…', pairing: 'Pairing needed', nodata: 'No heart rate', needswhoop: 'Needs WHOOP once', lost: 'Reconnecting…' };
 function setStatus(key) {
   S.status = key;
   const [text, color] = STATUS[key];
-  $('statusText').textContent = text;
+  $('statusText').textContent = STATUS_SHORT[key] || text;
+  $('tbChip').title = text;
+  $('tbChip').style.setProperty('--sc', color);
+  $('tbChip').classList.toggle('off', key === 'idle' || key === 'choosing');
   $('dot').style.background = color;
   const connected = key !== 'idle' && key !== 'choosing';
   connectUI();
@@ -1680,7 +1711,6 @@ function setStatus(key) {
   $('syncBtn').disabled = !connected || Sync.active;
   if (typeof Workout !== 'undefined' && !Workout.w) $('workoutBtn').disabled = !connected;
   if (typeof Sync !== 'undefined') Sync.line();
-  document.querySelector('.strap').classList.toggle('on', S.status === 'live');
   if (!connected) { $('homeHr').textContent = '--'; $('homeHrSub').textContent = 'not connected'; }
 }
 
@@ -2946,8 +2976,7 @@ const View = {
       <div class="ring-val">${val}</div><div class="ring-avg">${avgTxt}</div></div><div class="ring-label">${label}</div><div class="ring-sub">${sub || '&nbsp;'}</div></div>`;
   },
   async render() {
-    $('dayLabel').textContent = this.label();
-    $('dayNext').style.opacity = this.off ? 1 : .3;
+    TopBar.week();
     const past = this.off > 0;
     $('pastDay').classList.toggle('hidden', !past);
     $('liveRings').classList.toggle('hidden', past);
@@ -3001,8 +3030,39 @@ const View = {
     }).catch(e => log(`Activity check for ${k} failed: ${e.message}`));
   },
 };
-$('dayPrev').onclick = () => View.go(1);
-$('dayNext').onclick = () => View.go(-1);
+// Top bar: greeting, strap status, your profile, and a strip of 7 days to jump between (Home and Health).
+const TopBar = {
+  page: 'home',
+  render() {
+    const now = new Date(), h = now.getHours(), a = Friends.acct();
+    $('tbDate').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    $('tbHello').textContent = (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (a ? `, ${a.name}` : '');
+    $('tbMe').innerHTML = a ? Friends.avatar({ ...a, me: false }, 32)
+      : '<span class="fav" style="width:32px;height:32px;border-color:#ffffff30;background:#ffffff10;color:#c9d1d9"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg></span>';
+    this.week();
+  },
+  // The 7 days around the day on screen; each dot is that night's recovery colour.
+  week() {
+    const el = $('tbWeek'), show = this.page === 'home' || this.page === 'health';
+    el.classList.toggle('hidden', !show); if (!show) return;
+    const end = Math.floor(View.off / 7) * 7, nights = store.get('nights', {}), oldest = View.oldest() - 86400000;
+    const days = [...Array(7)].map((_, i) => { const o = end + 6 - i, d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - o); return { o, d }; });
+    const col = d => { const n = nights[d.toDateString()], r = n ? (n.rec ?? n.whoop ?? null) : null;
+      return r == null ? 'transparent' : r >= 67 ? 'var(--green)' : r >= 34 ? 'var(--amber)' : 'var(--red)'; };
+    const older = days[0].d.getTime() - 86400000 >= oldest;
+    el.innerHTML = `<button class="tb-ar" data-o="${end + 7}" aria-label="Earlier week"${older ? '' : ' style="visibility:hidden"'}>‹</button>`
+      + days.map(({ o, d }) => `<button data-o="${o}" class="${o === View.off ? 'on' : ''}"${o && d.getTime() < oldest ? ' disabled' : ''}><small>${d.toLocaleDateString([], { weekday: 'narrow' })}</small><b>${d.getDate()}</b><i style="background:${col(d)}"></i></button>`).join('')
+      + `<button class="tb-ar" data-o="${Math.max(0, end - 7)}" aria-label="Later week"${end ? '' : ' style="visibility:hidden"'}>›</button>`;
+    el.querySelectorAll('button').forEach(b => b.onclick = () => { const o = +b.dataset.o; if (o !== View.off) { View.off = o; View.go(0); } });
+  },
+  init() {
+    $('tbChip').onclick = () => { showTab('more'); $('strapCard').scrollIntoView({ behavior: 'smooth' }); };
+    $('tbMe').onclick = () => { if (!Friends.acct()) { Onboard.open(); return; } showTab('more'); $('acctCard').scrollIntoView({ behavior: 'smooth' }); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.render(); });
+    setInterval(() => this.render(), 10 * 60e3);
+    this.render();
+  },
+};
 
 // Pull-to-refresh: dragging down from the very top of the page reloads today's data and shows
 // the strap icon as a spinner, the same way a native app shows a refresh glyph while reloading.
@@ -3799,6 +3859,7 @@ function showTab(name) {
   if (page === 'home') requestAnimationFrame(() => render());
   if (page === 'health') Health.render();
   if (page === 'friends') Friends.show();
+  TopBar.page = page; TopBar.week();
   if (page === 'home') Home.chart();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { SwipeBack.from = null; showTab(b.dataset.tab); });
@@ -4548,6 +4609,12 @@ const Friends = {
     const t = p.me ? 'ME' : this.esc((p.name || '?').trim()[0]?.toUpperCase() || '?');
     return `<span class="fav" style="${st};background:${c}22;color:${c};font-size:${Math.round(size * .38)}px">${t}</span>`;
   },
+  // An avatar inside a ring filled to today's number (full = top of that metric's scale).
+  ring(p, m, size) {
+    const v = this.val(p, m), f = v == null ? 0 : Math.max(0, Math.min(1, v / { rec: 100, strain: 21, sleep: 9, hrv: 100, steps: 15000 }[m]));
+    return `<span class="fring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43.6" fill="none" stroke="#ffffff12" stroke-width="6.4"/>
+      <circle cx="50" cy="50" r="43.6" fill="none" stroke="${this.vcol(m, v)}" stroke-width="6.4" stroke-linecap="round" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100"/></svg>${this.avatar(p, Math.round(size * .74))}</span>`;
+  },
   ago(ms) { const m = Math.round((Date.now() - ms) / 60e3); return m < 2 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; },
   today(p) { return p.stats?.day === this.ymd(new Date()); },
   val(p, m) { return this.today(p) ? p.stats?.[m] ?? null : null; },
@@ -4568,15 +4635,17 @@ const Friends = {
     $('fCode').textContent = this.fmtCode(a.c);
     $('fChips').innerHTML = Object.entries(this.M).map(([k, [l]]) => `<button data-m="${k}" class="${k === this.metric ? 'on' : ''}">${l}</button>`).join('');
     $('fChips').querySelectorAll('button').forEach(b => b.onclick = () => { this.metric = b.dataset.m; store.set('fMetric', this.metric); this.render(); });
-    const m = this.metric, list = this.ranked();
+    const m = this.metric, list = this.ranked(), solo = list.length < 2;
     const sub = p => p.me ? 'You' : !p.at ? 'Connected · waiting for their first update' : !this.today(p) ? `No numbers today · ${this.ago(p.at)}` : `Updated ${this.ago(p.at)}`;
-    const nm = p => p.me ? 'You' : this.esc(p.name);
-    const top = list.slice(0, 3), order = [top[1], top[0], top[2]], hts = [70, 96, 52], ranks = [2, 1, 3];
-    $('fPod').innerHTML = list.length < 2 ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.avatar(p, i === 1 ? 50 : 40)}<b>${nm(p)}</b><em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em><div class="fstep" style="height:${hts[i]}px"><span>${ranks[i]}</span></div></div>` : '<div></div>').join('');
-    const rest = list.length < 2 ? list : list.slice(3);
-    $('fList').innerHTML = rest.map((p, i) => `<div class="flr${p.me ? ' me' : ''}" data-id="${p.id}"><span class="frk">${list.length < 2 ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.me ? this.esc(a.name) : nm(p)}</b><small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</span></div>`).join('')
-      + (list.length < 2 ? '<div class="fine" style="margin-top:10px">No friends yet. Tap + Add, or share your code below with friends who use Strap HR.</div>' : '');
-    $('fKey').textContent = list.length < 2 ? '' : `Today's ${this.M[m][0].toLowerCase()}, highest first. Tap anyone to compare. Pull down to refresh.`;
+    const nm = p => p.me ? 'You' : this.esc(p.name), mx = Math.max(...list.map(p => this.val(p, m) ?? 0)) || 1;
+    const top = list.slice(0, 3), order = [top[1], top[0], top[2]], hts = [74, 104, 56], ranks = [2, 1, 3], medal = ['#c9d1d9', '#ffd60a', '#d08a4f'];
+    $('fPod').innerHTML = solo ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.ring(p, m, i === 1 ? 72 : 58)}<span class="fmed" style="background:${medal[i]}">${ranks[i]}</span><b>${nm(p)}</b>
+      <em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em><div class="fstep" style="height:${hts[i]}px;--c:${this.COLS.includes(p.col) ? p.col : '#ff9f0a'}"></div></div>` : '<div></div>').join('');
+    const rest = solo ? list : list.slice(3);
+    $('fList').innerHTML = rest.map((p, i) => { const v = this.val(p, m);
+      return `<div class="flr${p.me ? ' me' : ''}" data-id="${p.id}"><span class="frk">${solo ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.me ? this.esc(a.name) : nm(p)}</b>${solo ? '' : `<div class="fbar"><i style="width:${v == null ? 0 : Math.max(3, v / mx * 100)}%;background:${this.vcol(m, v)}"></i></div>`}<small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, v)}">${this.fmt(m, v)}</span></div>`; }).join('')
+      + (solo ? '<div class="fine" style="margin-top:10px">No friends yet. Tap + Add, or share your code below with friends who use Strap HR.</div>' : '');
+    $('fKey').textContent = solo ? '' : `Ring = today's ${this.M[m][0].toLowerCase()}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
     document.querySelectorAll('#fPod .fpc, #fList .flr').forEach(el => el.onclick = () => { const p = list.find(x => x.id === el.dataset.id); if (p && !p.me) this.compare(p); else if (p) this.addPage(); });
   },
   compare(f) {
@@ -4645,7 +4714,7 @@ const Friends = {
 // The account card at the top of More.
 const Account = {
   render() {
-    const a = Friends.acct(), el = $('acctCard'); if (!el) return;
+    const a = Friends.acct(), el = $('acctCard'); if (!el) return; TopBar.render();
     if (!a) { el.innerHTML = `<h2>Your account</h2><small class="sub">Make a profile to compare with friends. It stays on this phone.</small><button id="acctMake" style="margin-top:12px">Create your profile</button>`;
       $('acctMake').onclick = () => Onboard.open(); return; }
     const n = Object.keys(Friends.list()).length;
@@ -5334,6 +5403,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   SwipeBack.init();
   Cycle.init();
   Friends.init();
+  TopBar.init();
   Account.render();
   Onboard.init();
   BodyAge.init();
