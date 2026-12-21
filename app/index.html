@@ -74,12 +74,6 @@
   .big-ring b { font-size: 60px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
   .big-ring span { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-top: 8px; }
 
-  .hr { text-align: center; padding: 14px 0 8px; }
-  .heart { font-size: 30px; color: var(--red); display: inline-block; transition: transform .15s ease-out; }
-  .heart.beat { transform: scale(1.18); }
-  .bpm { font-size: 84px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -2px; }
-  .bpm small { font-size: 15px; color: var(--muted); font-weight: 700; letter-spacing: .12em; margin-left: 6px; }
-  .ago { color: var(--muted); font-size: 13px; min-height: 18px; margin-top: 4px; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 4px; text-align: center; }
   .stat b { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -332,6 +326,27 @@ body.noscroll{overflow:hidden}
   .lrow .lv { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .lrow .lv.ok { color: var(--green); } .lrow .lv.warn { color: #ff8fa3; } .lrow .lv.none { color: var(--muted); }
   .lrow .chev { color: #4a5057; font-size: 20px; margin-left: 2px; }
+  /* Live heart rate card */
+  .livehr .lh { display: flex; justify-content: space-between; align-items: center; }
+  .livehr .livepill { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .livehr .livepill i { width: 7px; height: 7px; border-radius: 50%; background: #3a4046; }
+  .livehr .livepill.on i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .livehr .big { display: flex; align-items: center; gap: 12px; margin: 12px 0 6px; }
+  .livehr .hrt { width: 26px; height: 26px; fill: #3a4046; flex: none; }
+  .livehr .hrt.on { fill: var(--red); filter: drop-shadow(0 0 8px rgba(255,59,92,.6)); animation: hbeat 1s ease-out infinite; }
+  @keyframes hbeat { 0% { transform: scale(1); } 12% { transform: scale(1.2); } 30% { transform: scale(1); } }
+  .livehr .big b { font-size: 54px; font-weight: 300; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .livehr .big small { margin-left: -6px; font-size: 13px; color: var(--muted); letter-spacing: .12em; font-weight: 600; }
+  .livehr .zone { margin-left: auto; text-align: right; font-size: 12px; color: var(--muted); }
+  .livehr .zone b { display: block; font-size: 15px; color: var(--silver); font-weight: 600; }
+  .livehr canvas { height: 72px; margin: 8px 0 6px; }
+  .livehr .axis { display: flex; justify-content: space-between; font-size: 10.5px; color: #5c636a; margin-bottom: 12px; }
+  .livehr .mini { display: flex; border-top: 1px solid #1c2024; padding-top: 12px; }
+  .livehr .mini div { flex: 1; text-align: center; }
+  .livehr .mini div + div { border-left: 1px solid #1c2024; }
+  .livehr .mini span { display: block; font-size: 10px; letter-spacing: .1em; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .livehr .mini b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .livehr .mini b small { font-size: 11px; color: var(--muted); font-weight: 500; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
   #pullRefresh { position: fixed; top: 0; left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
@@ -503,26 +518,15 @@ body.noscroll{overflow:hidden}
 <div id="dash" class="dash"></div>
 
 <div id="live">
-<h3 class="myday">Live</h3>
-<div class="card hr">
-  <div class="heart" id="heart">♥</div>
-  <div class="bpm"><span id="bpm">--</span><small>BPM</small></div>
-  <div class="ago" id="ago"></div>
-  <div class="wear" id="wear"></div>
-</div>
-
-<div class="stats">
-  <div class="stat"><b id="sMin">–</b><span>Min</span></div>
-  <div class="stat"><b id="sAvg">–</b><span>Avg</span></div>
-  <div class="stat"><b id="sMax">–</b><span>Max</span></div>
-  <div class="stat"><b id="sHrv">–</b><span>HRV</span></div>
-</div>
-
-<div class="card">
-  <div class="label">Last 15 minutes</div>
+<div class="card livehr">
+  <div class="lh"><h2>Live heart rate</h2><span class="livepill" id="livePill"><i></i><span id="ago">Not connected</span></span></div>
+  <div class="big"><svg id="heart" class="hrt" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
+    <b id="bpm">--</b><small>BPM</small><div class="zone">Zone<b id="liveZone">–</b></div></div>
   <canvas id="chart"></canvas>
+  <div class="axis"><span>15 min ago</span><span>now</span></div>
+  <div class="mini"><div><span>Min</span><b id="sMin">–</b></div><div><span>Avg</span><b id="sAvg">–</b></div><div><span>Max</span><b id="sMax">–</b></div><div><span>HRV</span><b id="sHrv">–</b></div></div>
+  <div class="wear hidden" id="wear"></div>
 </div>
-
 </div>
 </section>
 
@@ -1805,8 +1809,11 @@ function onSample(s) {
     `bpm ${s.bpm} · beats ${s.rr.length ? s.rr.join(', ') + ' ms' : 'none'} · wear byte ${s.wear}\n` +
     `strap clock ${s.strapTime}\n${s.hex}`;
   const heart = $('heart');
-  heart.classList.add('beat');
-  setTimeout(() => heart.classList.remove('beat'), 150);
+  heart.classList.toggle('on', s.bpm > 0);
+  if (s.bpm > 0) heart.style.animationDuration = (60 / s.bpm).toFixed(2) + 's';
+  const z = s.bpm > 0 ? Whoop.zoneOf(s.bpm, Workout.restHr(), Workout.maxHr()) + 1 : null;
+  $('liveZone').textContent = z == null ? '–' : `${z} · ${['Resting', 'Easy', 'Moderate', 'Hard', 'Very hard', 'Max'][z]}`;
+  $('liveZone').style.color = z ? Workout.ZCOL[z] : '';
   if (s.bpm > 0) {
     S.recent.push({ t: now, bpm: s.bpm });
     S.rr.push(...s.rr);
@@ -1824,7 +1831,7 @@ function onDisconnected() {
   clearTimers();
   if (typeof ImuScan !== 'undefined' && ImuScan.active) ImuScan.abort('the connection dropped');
   if (Sync.active) Sync.stop('the connection dropped. Nothing unsaved was acknowledged; tap the button again to carry on.');
-  $('bpm').textContent = '--';
+  $('bpm').textContent = '--'; $('heart').classList.remove('on'); $('liveZone').textContent = '–'; $('liveZone').style.color = '';
   if (!S.want) { setStatus('idle'); log('Disconnected.'); return; }
   log('Connection lost.');
   scheduleReconnect();
@@ -2452,7 +2459,7 @@ function render() {
     $('sMax').textContent = Math.max(...v);
     $('sAvg').textContent = Math.round(v.reduce((a, b) => a + b, 0) / v.length);
   }
-  $('sHrv').textContent = S.rr.length >= 10 ? Math.round(rmssd(S.rr)) + ' ms' : '–';
+  $('sHrv').innerHTML = S.rr.length >= 10 ? Math.round(rmssd(S.rr)) + '<small> ms</small>' : '–';
   drawChart();
 }
 
@@ -2466,47 +2473,44 @@ function drawChart() {
   const c = $('chart');
   const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
   if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   const pts = S.recent;
-  g.font = '11px -apple-system, system-ui, sans-serif';
   if (pts.length < 2) {
-    g.fillStyle = '#8a99a6';
-    g.textAlign = 'center';
-    g.fillText('Waiting for heart rate…', w / 2, h / 2);
+    g.fillStyle = '#5c636a'; g.textAlign = 'center'; g.font = '12px Manrope, -apple-system, system-ui, sans-serif';
+    g.fillText('Waiting for heart rate…', w / 2, h / 2 + 4);
     return;
   }
   const now = Date.now(), t0 = now - KEEP_MS;
-  let lo = Math.min(...pts.map(p => p.bpm)), hi = Math.max(...pts.map(p => p.bpm));
-  lo = Math.floor((lo - 5) / 10) * 10; hi = Math.ceil((hi + 5) / 10) * 10;
-  const left = 30, top = 6, bottom = h - 18;
-  const x = t => left + (t - t0) / KEEP_MS * (w - left - 4);
-  const y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
-  g.strokeStyle = '#2b353d'; g.fillStyle = '#8a99a6'; g.textAlign = 'right'; g.lineWidth = 1;
-  for (let v = lo; v <= hi; v += (hi - lo > 60 ? 20 : 10)) {
-    g.beginPath(); g.moveTo(left, y(v)); g.lineTo(w, y(v)); g.stroke();
-    g.fillText(v, left - 6, y(v) + 4);
+  const lo = Math.min(...pts.map(p => p.bpm)) - 3, hi = Math.max(...pts.map(p => p.bpm)) + 3;
+  const pad = 8, x = t => pad + (t - t0) / KEEP_MS * (w - 2 * pad), y = v => pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad);
+  // Split into runs where readings were continuous (a gap over 10 s breaks the line).
+  const runs = []; let run = [];
+  // Lightly smoothed (readings within 6 s of each other averaged) so whole-number steps don't look jagged.
+  const sm = pts.map((p, i) => { let s = 0, n = 0; for (let j = i; j >= 0 && p.t - pts[j].t <= 6000; j--) { s += pts[j].bpm; n++; } for (let j = i + 1; j < pts.length && pts[j].t - p.t <= 6000; j++) { s += pts[j].bpm; n++; } return s / n; });
+  pts.forEach((p, i) => { if (i && p.t - pts[i - 1].t > 10000) { runs.push(run); run = []; } run.push([x(p.t), y(i === pts.length - 1 ? p.bpm : sm[i])]); });
+  runs.push(run);
+  const trace = r => { g.moveTo(r[0][0], r[0][1]); for (let i = 1; i < r.length; i++) { const mx = (r[i - 1][0] + r[i][0]) / 2; g.bezierCurveTo(mx, r[i - 1][1], mx, r[i][1], r[i][0], r[i][1]); } };
+  const fill = g.createLinearGradient(0, 0, 0, h);
+  fill.addColorStop(0, 'rgba(255,59,92,.32)'); fill.addColorStop(1, 'rgba(255,59,92,0)');
+  for (const r of runs) {
+    if (r.length < 2) continue;
+    g.beginPath(); trace(r); g.lineTo(r[r.length - 1][0], h); g.lineTo(r[0][0], h); g.closePath(); g.fillStyle = fill; g.fill();
+    g.beginPath(); trace(r); g.strokeStyle = '#ff3b5c'; g.lineWidth = 2; g.lineJoin = g.lineCap = 'round'; g.stroke();
   }
-  g.textAlign = 'center';
-  for (const m of [15, 10, 5, 0]) {
-    g.textAlign = m === 15 ? 'left' : m === 0 ? 'right' : 'center';
-    g.fillText(m ? `-${m}m` : 'now', m === 15 ? left : m === 0 ? w - 4 : x(now - m * 60000), h - 3);
-  }
-  g.strokeStyle = '#ff3b5c'; g.lineWidth = 2; g.lineJoin = 'round';
-  g.beginPath();
-  pts.forEach((p, i) => {
-    const px = x(p.t), py = y(p.bpm);
-    if (i && p.t - pts[i - 1].t > 10000) g.moveTo(px, py); else if (i) g.lineTo(px, py); else g.moveTo(px, py);
-  });
-  g.stroke();
+  const [ex, ey] = run[run.length - 1];
+  g.beginPath(); g.arc(ex, ey, 7, 0, 7); g.fillStyle = 'rgba(255,59,92,.2)'; g.fill();
+  g.beginPath(); g.arc(ex, ey, 4, 0, 7); g.fillStyle = '#ff3b5c'; g.fill();
 }
 
 setInterval(() => {
   if (!S.lastSampleAt) return;
   const s = Math.round((Date.now() - S.lastSampleAt) / 1000);
-  $('ago').textContent = s < 3 ? 'just now' : `${s} s ago`;
+  $('ago').textContent = s < 3 ? 'just now' : s < 120 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+  $('livePill').classList.toggle('on', s < 10);
 }, 1000);
 
 // ---------- export ----------
