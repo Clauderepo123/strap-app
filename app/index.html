@@ -170,8 +170,8 @@
   .myday { font-size: 26px; font-weight: 700; margin: 22px 2px 12px; letter-spacing: -.2px; }
   .myday-row { display: flex; align-items: center; justify-content: space-between; }
   .myday-row .myday { margin-bottom: 12px; }
-  button.plus { width: 48px; height: 48px; margin: 10px 0 0; padding: 0; border-radius: 12px; background: #fff; color: #111;
-    font-size: 30px; font-weight: 400; line-height: 1; letter-spacing: 0; }
+  button.plus { width: 36px; height: 36px; margin: 10px 0 0; padding: 0; border-radius: 50%; background: #111315; color: var(--silver, #d4d8dd);
+    border: 1px solid #343a40; font-size: 22px; font-weight: 400; line-height: 1; letter-spacing: 0; }
   .act .badge.sleep { background: var(--sleep); }
   .act .when.sleep { border-color: var(--sleep); }
   section > h1 { margin-top: 0; }
@@ -348,6 +348,59 @@ body.noscroll{overflow:hidden}
   .livehr .mini span { display: block; font-size: 10px; letter-spacing: .1em; color: var(--muted); font-weight: 600; text-transform: uppercase; }
   .livehr .mini b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .livehr .mini b small { font-size: 11px; color: var(--muted); font-weight: 500; }
+  /* My Day */
+  .myday { font-size: 22px; }
+  .cardh { display: flex; justify-content: space-between; align-items: center; }
+  button.link { width: auto; margin: 0; padding: 4px 0 4px 12px; background: none; border: 0; color: var(--blue); font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+  .acts { gap: 0; margin-top: 4px; grid-template-columns: minmax(0, 1fr); }
+  .act .what small.fine { white-space: normal; }
+  .act { background: none; border-radius: 0; padding: 12px 0; gap: 12px; border-top: 1px solid #1c2024; }
+  .act:first-child { border-top: 0; }
+  .act .aico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: rgba(0,147,231,.16); }
+  .act .aico.sleep { background: rgba(123,161,187,.18); }
+  .act .aico svg { width: 19px; height: 19px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .act .what { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; min-width: 0; }
+  .act .what small { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act .aval { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--blue); white-space: nowrap; }
+  .act .aval.sleep { color: var(--sleep); }
+  .act .chev { color: #4a5057; font-size: 20px; margin-left: 2px; }
+  .syncline { border-top: 1px solid #1c2024; padding-top: 10px; margin-top: 4px; }
+  .tn { display: flex; align-items: center; gap: 14px; margin: 14px 0 12px; }
+  .tn > div > span { display: block; font-size: 10.5px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  .tn b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tn #alarmTime { width: auto; min-width: 0; max-width: 150px; padding: 0; margin: 0; font-size: 22px; font-weight: 600; text-align: left; color: #fff; }
+  .tn-arrow { color: #4a5057; font-size: 18px; }
+  .alrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #1c2024; padding: 12px 0; margin-bottom: 4px; }
+  .alrow b { display: block; font-size: 15px; font-weight: 600; }
+  .alrow em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); }
+  .alrow em.alarm-on { color: var(--green); }
+  .sw { flex: none; display: block; }
+  .sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .sw i { width: 44px; height: 26px; border-radius: 13px; background: #2a2f34; position: relative; display: block; transition: background .2s; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #9aa1a8; transition: left .2s, background .2s; }
+  .sw input:checked + i { background: var(--green); }
+  .sw input:checked + i::after { left: 21px; background: #fff; }
+  .seg { display: flex; background: #0b0c0e; border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+  .seg button { flex: 1; width: auto; margin: 0; padding: 8px 0; background: none; border: 0; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .seg button.on { background: #23272b; color: #fff; }
+  .tonight .fine { margin-top: 10px; }
+  .bats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; text-align: center; }
+  .batt { position: relative; height: 62px; width: 26px; margin: 0 auto; border: 2px solid #3a4046; border-radius: 7px; overflow: hidden; display: flex; align-items: flex-end; }
+  .batt i { display: block; width: 100%; opacity: .85; }
+  .batt b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  .batt.none { border-style: dashed; border-color: #2a3036; }
+  .batt.none b { color: #4a5057; text-shadow: none; }
+  .batcap { width: 6px; height: 4px; background: #3a4046; border-radius: 2px 2px 0 0; margin: 0 auto; }
+  .flame { margin-top: 6px; }
+  .flame svg { width: 28px; height: 28px; }
+  .flame b { display: block; font-size: 11px; color: #9fd3ff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .flame.none b { color: #4a5057; }
+  .bt span { display: block; font-size: 10.5px; color: #6b7279; margin-top: 3px; }
+  .bt.td span { color: #fff; font-weight: 700; }
+  .batkey { display: grid; gap: 6px; margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+  .batkey span { display: flex; align-items: center; gap: 8px; }
+  .batkey .kb { width: 9px; height: 14px; border: 2px solid var(--green); border-radius: 3px; display: inline-block; }
+  .batkey .kf { width: 10px; height: 10px; border-radius: 50% 50% 50% 0; background: var(--blue); transform: rotate(-45deg); display: inline-block; margin: 0 2px; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
   /* A dark strip behind the clock and battery, so the page scrolls under it instead of colliding with them */
@@ -495,30 +548,32 @@ body.noscroll{overflow:hidden}
 
 <div class="myday-row"><h3 class="myday">My Day</h3><button class="plus" id="plusBtn" aria-label="Start activity">+</button></div>
 <div class="card">
-  <h2>Today's activities</h2>
+  <div class="cardh"><h2>Today's activities</h2><button class="link" id="addAct">+ Add</button></div>
   <div class="acts" id="homeActs"></div>
-  <div class="row" style="margin-top:12px">
-    <button class="secondary" id="addAct">Add activity</button>
-    <button class="secondary" id="startAct">Start activity</button>
-  </div>
+  <button class="hidden" id="startAct">Start activity</button>
   <div class="syncline"><span id="syncLine">Not synced yet</span><button id="syncHome">Sync now</button></div>
 </div>
 
 <div class="card tonight">
   <h2>Tonight's sleep</h2>
-  <div class="tn-row">
-    <div><b id="bedtime">--:--</b><span>Recommended bedtime</span></div>
-    <div class="tn-line"></div>
-    <div><b><input id="alarmTime" type="time" value="07:30"></b>
-      <span><label><input type="checkbox" id="alarmOn"> <em id="alarmState">Alarm off</em></label></span></div>
+  <div class="tn">
+    <div><span>Bedtime</span><b id="bedtime">--:--</b></div>
+    <div class="tn-arrow">→</div>
+    <div><span>Wake up</span><b><input id="alarmTime" type="time" value="07:30"></b></div>
   </div>
-  <div class="row" style="margin:8px 0"><select id="sleepGoal" aria-label="Sleep goal">
-    <option value="1">Peak · 100% of need</option><option value="0.85">Perform · 85%</option><option value="0.7">Get by · 70%</option></select></div>
+  <label class="alrow"><span><b>Alarm</b><em id="alarmState">Off</em></span><span class="sw"><input type="checkbox" id="alarmOn"><i></i></span></label>
+  <div class="seg" id="goalSeg"><button data-v="1">Peak</button><button data-v="0.85">Perform</button><button data-v="0.7">Get by</button></div>
+  <select id="sleepGoal" class="hidden" aria-label="Sleep goal">
+    <option value="1">Peak · 100% of need</option><option value="0.85">Perform · 85%</option><option value="0.7">Get by · 70%</option></select>
   <div class="fine" id="tonightNote">The strap buzzes at the alarm time. Keep this page open and connected overnight (phone plugged in).</div>
   <button class="secondary hidden" id="alarmStop">Stop alarm</button>
 </div>
 
-<div class="card"><h2>Strain &amp; Recovery</h2><canvas id="srChart" style="width:100%;height:230px;display:block"></canvas></div>
+<div class="card">
+  <div class="cardh"><h2>Strain &amp; recovery</h2><span class="fine" style="margin:0">Last 7 days</span></div>
+  <div class="bats" id="srChart"></div>
+  <div class="batkey"><span><i class="kb"></i>Battery = recovery: how charged you woke up</span><span><i class="kf"></i>Flame = strain: how much of it you burned</span></div>
+</div>
 <h3 class="sechead">My Dashboard</h3>
 <div id="dash" class="dash"></div>
 
@@ -2604,8 +2659,14 @@ const RingAvg = {
 };
 const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
   return `${h}:${String(m).padStart(2, '0')}<small>:${String(s2).padStart(2, '0')}</small>`; };
-const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ? ` data-act="${key}"` : ''}><div class="badge">${strain.toFixed(1)}</div>
-  <div class="what">${name}<small>${detail}</small></div><div class="when">${from}<br>${to}</div></div>`;
+const ICO_ACT = '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.5 1.5-4.2 2.5-5.8 0 1.7.8 2.6 1.6 2.6 0-2.6-.8-4.3.9-7.3z"/></svg>';
+const ICO_SLEEP = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ? ` data-act="${key}"` : ''}><span class="aico">${ICO_ACT}</span>
+  <div class="what">${name}<small>${from} – ${to} · ${detail}</small></div><span class="aval">${strain.toFixed(1)}</span>${key ? '<span class="chev">›</span>' : ''}</div>`;
+const sleepRow = (h, m, sub, from, to) => `<div class="act"><span class="aico sleep">${ICO_SLEEP}</span>
+  <div class="what">Sleep<small>${[from && to ? `${from} – ${to}` : '', sub].filter(Boolean).join(' · ')}</small></div><span class="aval sleep">${h}:${String(m).padStart(2, '0')}</span></div>`;
+const noSleepRow = (sub, tap) => `<div class="act${tap ? ' nosleep' : ''}"><span class="aico sleep">${ICO_SLEEP}</span>
+  <div class="what">No sleep<small>${sub}</small></div><span class="aval sleep" style="color:var(--muted)">–</span>${tap ? '<span class="chev">›</span>' : ''}</div>`;
 // Name the user picked for an auto-detected activity (there's no motion sensor data to guess the sport), keyed by its start time.
 const autoSportName = start => store.get('autoSport', {})[start] || null;
 
@@ -2656,10 +2717,8 @@ const Home = {
       || (new Date().getHours() < 6 && Date.now() / 1000 - n.main.end < 24 * 3600));
     if (current) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
-      rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
-        <div class="what">Sleep<small>${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of sleep need</small></div>
-        <div class="when sleep">${fmtTime(n.main.start)}<br>${fmtTime(n.main.end)}</div></div>`);
-    } else rows.push(`<div class="act nosleep"><div class="badge sleep">☾</div><div class="what">No sleep<small>${Sleep.lastNightShort()}</small></div><div class="when" style="border:0">›</div></div>`);
+      rows.push(sleepRow(h, m, `${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of need`, fmtTime(n.main.start), fmtTime(n.main.end)));
+    } else rows.push(noSleepRow(Sleep.lastNightShort(), true));
     (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, autoSportName(w.start) || w.guess || 'Activity',
       `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
@@ -2728,10 +2787,8 @@ const View = {
     const rows = [];
     if (n && n.asleep) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
-      rows.push(`<div class="act"><div class="badge sleep">${h}:${String(m).padStart(2, '0')}</div>
-        <div class="what">Sleep<small>${perf != null ? perf + '% of sleep need' : ''}</small></div>
-        <div class="when sleep">${n.onset ? fmtTime(n.onset) : ''}<br>${fmtTime(n.wake || n.end)}</div></div>`);
-    } else rows.push('<div class="act"><div class="badge sleep">☾</div><div class="what">No sleep<small>Nothing saved for this day</small></div></div>');
+      rows.push(sleepRow(h, m, perf != null ? perf + '% of need' : '', n.onset ? fmtTime(n.onset) : '', fmtTime(n.wake || n.end)));
+    } else rows.push(noSleepRow('Nothing saved for this day', false));
     store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === k).forEach(([x, xi]) => {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
@@ -3510,6 +3567,7 @@ const Alarm = {
     $('alarmTime').onchange = save; $('alarmOn').onchange = save;
     $('sleepGoal').value = store.get('sleepGoal', '1');
     $('sleepGoal').onchange = () => { store.set('sleepGoal', $('sleepGoal').value); this.render(); };
+    document.querySelectorAll('#goalSeg button').forEach(b => b.onclick = () => { $('sleepGoal').value = b.dataset.v; $('sleepGoal').onchange(); });
     $('alarmStop').onclick = () => this.stop();
     setInterval(() => this.tick(), 15000);
     this.render();
@@ -3522,15 +3580,16 @@ const Alarm = {
   },
   render() {
     const on = $('alarmOn').checked;
-    $('alarmState').textContent = on ? 'Alarm on' : 'Alarm off';
+    $('alarmState').textContent = on ? 'On · the strap buzzes you awake' : 'Off';
     $('alarmState').className = on ? 'alarm-on' : '';
+    document.querySelectorAll('#goalSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === $('sleepGoal').value));
     const strain = Day.a ? Whoop.strain(Day.a.trimp + Day.live) : 0;
     const nights = Object.values(store.get('nights', {})).sort((a, b) => b.end - a.end);
     const last = nights[0];
     const debt = last && last.need ? 0.61 * (6.5 + 0.447 * Math.max(0, (last.need - last.asleep) / 60)) : 0;
     const fullNeed = 465 + 2.36 * strain + debt, needMin = fullNeed * (+$('sleepGoal').value || 1);
     const bed = new Date(this.next() - needMin / 0.88 * 60000);
-    $('bedtime').textContent = bed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('bedtime').textContent = bed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
     const rec = Sleep.night?.recovery;
     const [lo, hi] = rec == null ? [null, null] : rec >= 67 ? [14, 18] : rec >= 34 ? [10, 14] : [6, 10];
     $('olStrain').textContent = rec == null ? '–' : `${lo}–${hi}`;
@@ -3538,8 +3597,8 @@ const Alarm = {
     $('olDebt').textContent = debt > 5 ? fmtDur(debt * 60) : 'None';
     $('olNote').hidden = rec != null;
     $('olNote').textContent = rec == null ? 'Strain target appears after 4 nights recorded.' : '';
-    $('tonightNote').textContent = `Sleep needed for this goal: ${fmtDur(needMin * 60)}. ` +
-      (on ? 'The strap buzzes at the alarm time. Keep this page open and connected overnight, phone plugged in.' : 'Turn the alarm on to have the strap buzz you awake.');
+    $('tonightNote').textContent = `You need ${fmtDur(needMin * 60)} of sleep tonight for ${{ '1': 'Peak', '0.85': 'Perform', '0.7': 'Get by' }[$('sleepGoal').value] || 'your goal'}.` +
+      (on ? ' For the alarm, keep the app connected overnight with the phone plugged in.' : '');
   },
   tick() {
     if (!$('alarmOn').checked) return;
@@ -4381,26 +4440,21 @@ Object.assign(Stress, {
 });
 
 // Last 7 days: recovery as coloured dots on the right scale, strain as a blue line on the left.
+// Strain & recovery, last 7 days: recovery as a battery (how charged you woke up), strain as a flame
+// (how much of it you burned; brighter on harder days).
 Home.chart = function () {
-  const c = $('srChart'); if (!c || !c.clientWidth) return;
-  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
-  c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
-  const L = 26, R = 40, T = 24, B = 24, days = [], nights = store.get('nights', {}), sd = store.get('strainDays', {});
-  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
-  const X = i => L + (i + 0.5) * (w - L - R) / 7, YS = v => T + (1 - v / 21) * (h - T - B), YR = v => T + (1 - v / 100) * (h - T - B);
-  g.font = '11px sans-serif'; g.strokeStyle = 'rgba(255,255,255,.08)';
-  [[0, 0, '0%', '#ff3b5c'], [7, 33, '33%', '#ff3b5c'], [14, 66, '66%', '#ffd60a'], [21, 100, '100%', '#16ec8c']].forEach(([s, r, lab, col]) => {
-    g.beginPath(); g.moveTo(L, YS(s)); g.lineTo(w - R + 8, YS(s)); g.stroke();
-    g.fillStyle = '#0093e7'; g.textAlign = 'right'; g.fillText(s, L - 6, YS(s) + 4); g.fillStyle = col; g.textAlign = 'left'; g.fillText(lab, w - R + 12, YS(s) + 4);
-  });
-  const rec = days.map(d => { const n = nights[d.toDateString()]; return n ? (n.fromWhoop ? n.whoop : n.rec) : null; }), st = days.map(d => sd[d.toDateString()] ?? null);
-  const line = (vals, Y, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let on = false; vals.forEach((v, i) => { if (v == null) { on = false; return; } on ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); on = true; }); g.stroke(); };
-  line(rec, YR, '#6b7780'); line(st, YS, '#2a6db0');
-  g.textAlign = 'center'; g.font = '600 11px sans-serif';
-  rec.forEach((v, i) => { if (v == null) return; const col = v >= 67 ? '#16ec8c' : v >= 34 ? '#ffd60a' : '#ff3b5c'; g.strokeStyle = col; g.lineWidth = 2.5; g.fillStyle = '#283037'; g.beginPath(); g.arc(X(i), YR(v), 6, 0, 7); g.fill(); g.stroke(); g.fillStyle = col; g.fillText(v + '%', X(i), YR(v) - 11); });
-  st.forEach((v, i) => { if (v == null) return; g.strokeStyle = '#2a8de0'; g.lineWidth = 2.5; g.fillStyle = '#283037'; g.beginPath(); g.arc(X(i), YS(v), 6, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4aa6f0'; g.fillText(v.toFixed(1), X(i), YS(v) + 20); });
-  g.fillStyle = '#8a99a6'; g.font = '11px sans-serif';
-  days.forEach((d, i) => g.fillText(d.toLocaleDateString([], { weekday: 'short' }), X(i), h - 6));
+  const el = $('srChart'); if (!el) return;
+  const nights = store.get('nights', {}), sd = store.get('strainDays', {}), out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const n = nights[d.toDateString()], r = n ? (n.fromWhoop ? n.whoop : n.rec) : null, s = sd[d.toDateString()] ?? null;
+    const col = r == null ? '' : r >= 67 ? 'var(--green)' : r >= 34 ? 'var(--amber)' : 'var(--red)';
+    out.push(`<div class="bt${i ? '' : ' td'}"><div class="batcap"></div>
+      <div class="batt${r == null ? ' none' : ''}">${r == null ? '' : `<i style="height:${r}%;background:${col}"></i>`}<b>${r ?? '–'}</b></div>
+      <div class="flame${s == null ? ' none' : ''}"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="${s == null ? '#2a3036' : '#0093e7'}" opacity="${s == null ? 1 : (.35 + .65 * Math.min(21, s) / 21).toFixed(2)}"/></svg><b>${s == null ? '–' : (+s).toFixed(1)}</b></div>
+      <span>${i ? d.toLocaleDateString([], { weekday: 'short' }) : 'Today'}</span></div>`);
+  }
+  el.innerHTML = out.join('');
 };
 
 // ---- Cycle tracker: period log, predictions, phase, and the cycle against skin temperature and recovery ----
