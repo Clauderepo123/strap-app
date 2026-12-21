@@ -176,7 +176,7 @@
   .act .when.sleep { border-color: var(--sleep); }
   section > h1 { margin-top: 0; }
   .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom));
-    width: min(340px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(3, 1fr);
+    width: min(380px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(4, 1fr);
     background: rgba(37,46,53,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     border: 1px solid var(--line); border-radius: 26px; padding: 8px 6px; z-index: 10; }
   .tabbar button { background: none; border: 0; margin: 0; padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 600;
@@ -564,6 +564,50 @@ body.noscroll{overflow:hidden}
   .hx-rt small { display: block; font-size: 10.5px; color: #5c636a; }
   .hx-rt svg { width: 100%; height: 26px; display: block; margin-top: 4px; overflow: visible; }
   #detailBody #cycleCard, #detailBody #jPage { margin-top: 0; }
+  /* Friends */
+  .fh { position: relative; }
+  .fadd { position: absolute; right: 0; top: -9px; width: auto; margin: 0; padding: 6px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 999px; background: #1a1d20; color: var(--text); border: 1px solid var(--line); }
+  .flabel { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
+  .flabel input { display: block; width: 100%; margin-top: 6px; }
+  .fchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; }
+  .fchips::-webkit-scrollbar { display: none; }
+  .fchips button { flex: none; width: auto; margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 999px; background: none; border: 1px solid var(--line); color: var(--muted); }
+  .fchips button.on { background: #fff; color: #000; border-color: #fff; }
+  .fav { display: grid; place-items: center; border-radius: 50%; border: 1.5px solid; font-weight: 800; flex: none; }
+  .fpod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; margin: 18px 0 6px; text-align: center; }
+  .fpc { display: flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 0; }
+  .fpc b { font-size: 13px; margin-top: 4px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fpc em { font-style: normal; font-weight: 800; font-size: 15px; }
+  .fstep { width: 100%; margin-top: 6px; background: linear-gradient(180deg, #23272b, #14171a); border-radius: 10px 10px 0 0; display: grid; place-items: start center; padding-top: 6px; }
+  .fstep span { font-weight: 800; color: #5c636a; }
+  .flr { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid #1c2024; cursor: pointer; }
+  .flr.me { background: #ffffff0a; border-radius: 12px; border-top-color: transparent; }
+  .flr:active, .fpc:active { opacity: .7; }
+  .frk { width: 16px; font-size: 13px; font-weight: 800; color: #5c636a; text-align: center; flex: none; }
+  .fln { flex: 1; min-width: 0; }
+  .fln b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fln small { display: block; font-size: 11.5px; color: var(--muted); }
+  .flv { font-size: 17px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fcode { display: flex; justify-content: space-between; align-items: center; background: #0b0d0f; border: 1px dashed #2c3237; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; cursor: pointer; }
+  .fcode small { display: block; font-size: 10px; letter-spacing: .14em; color: #5c636a; font-weight: 700; }
+  .fcode b { display: block; font-size: 18px; letter-spacing: .12em; }
+  .fcode em { font-style: normal; color: var(--blue); font-size: 13px; font-weight: 600; }
+  .fvs { display: flex; justify-content: space-around; align-items: center; margin: 4px 0; }
+  .fvsc { display: flex; align-items: center; gap: 12px; }
+  .fvsc b { font-size: 38px; font-weight: 800; }
+  .fvsc b.lo { color: #5c636a; }
+  .fvsc em { font-style: normal; color: #3a4047; font-size: 24px; }
+  .fvsn { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .12em; color: #6b7279; font-weight: 700; text-transform: uppercase; margin: 4px 6px 8px; }
+  .fvsn span { max-width: 33%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .k-tug2 { width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #16ec8c 0 45%, #3a4047 45% 55%, #ff9f0a 55%); }
+  .fwk { width: 100%; display: block; margin-top: 12px; overflow: visible; }
+  .fwkl { display: flex; justify-content: space-between; font-size: 10px; color: #5c636a; margin-top: 4px; }
+  .fbig { text-align: center; }
+  .fbig .cap { font-size: 10px; letter-spacing: .16em; color: #6b7279; font-weight: 700; }
+  .fbig .code { font-size: 32px; font-weight: 800; letter-spacing: .12em; margin: 6px 0 12px; }
+  .finp { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .finp input { flex: 1; min-width: 0; margin: 0; text-transform: uppercase; letter-spacing: .12em; }
+  .finp button { width: auto; margin: 0; padding: 10px 18px; }
 </style>
 </head>
 <body>
@@ -835,6 +879,27 @@ body.noscroll{overflow:hidden}
 </div>
 </section>
 
+<section data-page="friends" class="hidden">
+<div class="fh"><h1 class="hpage">Friends</h1><button class="fadd hidden" id="fAddBtn" aria-label="Add friends">+ Add</button></div>
+<div class="card hidden" id="fOff"><h2>Friends</h2>
+  <p class="fine">Friends needs its small online database set up first. Once it is, you and friends who use Strap HR can add each other by code and compare your day.</p></div>
+<div class="card hidden" id="fStart"><h2>Compare with friends</h2>
+  <small class="sub">Add friends who use Strap HR and see who's most recovered, slept longest or pushed hardest today.</small>
+  <p class="fine">Only daily summary numbers are shared, and only with friends you add: recovery, strain, sleep, HRV and resting HR, and steps. You can switch any of these off later. Never your raw heart rate, location or journal.</p>
+  <label class="flabel">Your name, as friends see it<input id="fNameIn" maxlength="24" autocomplete="given-name" placeholder="First name"></label>
+  <button id="fStartBtn">Start</button><div class="fine" id="fStartMsg"></div></div>
+<div class="hidden" id="fMain">
+  <div class="card">
+    <div class="fchips" id="fChips"></div>
+    <div class="fpod" id="fPod"></div>
+    <div id="fList"></div>
+    <div class="hx-key"><span id="fKey"></span></div>
+  </div>
+  <div class="fcode" id="fCodeCard" role="button"><span><small>YOUR FRIEND CODE</small><b id="fCode">–</b></span><em>Share ›</em></div>
+  <div class="fine" id="fMsg"></div>
+</div>
+</section>
+
 <section data-page="more" class="hidden">
 <h1 id="title">Strap HR</h1>
 <div class="fine" style="margin:-6px 0 12px">Version __BUILD__</div>
@@ -912,7 +977,7 @@ body.noscroll{overflow:hidden}
 
 </section>
 
-<nav class="tabbar"><button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button><button data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Health</span></button><button data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
+<nav class="tabbar"><button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button><button data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Health</span></button><button data-tab="friends"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2.1.7 3.5 2.7 3.5 5.6"/></svg><span>Friends</span></button><button data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
 
 <script>
 // BEGIN PROTOCOL
@@ -2968,6 +3033,7 @@ const PullRefresh = {
     const safety = setTimeout(() => { log('Pull-to-refresh: taking too long, giving up on it.'); this.finish(); }, 8000);
     Update.check('pull');
     AutoSync.maybe('pull');
+    Friends.tick(true);
     // While downloading, reading stored data makes each batch wait to be saved (2-4 s stalls); the
     // download refreshes everything itself when it finishes.
     if (Sync.active) { log('Pull-to-refresh: a download is running; the screens update when it finishes.'); clearTimeout(safety); this.finish(); return; }
@@ -3714,6 +3780,7 @@ function showTab(name) {
   if (page === 'sleep' && Sleep.night) requestAnimationFrame(() => Sleep.draw());
   if (page === 'home') requestAnimationFrame(() => render());
   if (page === 'health') Health.render();
+  if (page === 'friends') Friends.show();
   if (page === 'home') Home.chart();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { SwipeBack.from = null; showTab(b.dataset.tab); });
@@ -4268,6 +4335,214 @@ const Week = {
     $('weekScore').innerHTML = `<div class="hx-score"><div><small>LAST WEEK</small><b class="${wonLast < wonThis ? 'lo' : ''}">${wonLast}</b></div><em>–</em><div><small>THIS WEEK</small><b class="${wonThis < wonLast ? 'lo' : ''}">${wonThis}</b></div></div>`
       + `<p class="hx-scoreline">${!any ? 'Needs two weeks of nights to compare.' : (wonThis > wonLast ? 'This week is ahead.' : wonThis < wonLast ? 'Last week is ahead.' : 'Level so far.') + (top ? ` Biggest change: ${top.txt}.` : '')}</p>`;
     $('weekGrid').innerHTML = html;
+  },
+};
+
+// Friends: compare today's summary numbers with friends who also use Strap HR. Each phone signs in
+// anonymously to a small Supabase database (set up with supabase/friends.sql) and keeps one row:
+// its name, a friend code and today's numbers. The database only lets friends read each other's
+// row. Nothing is sent until you press Start, and the switches on the Add page choose what's shared.
+const FRIENDS_CFG = { url: '', key: '' };
+const Friends = {
+  cfg() { const o = store.get('friendsCfg', null); return o?.url && o?.key ? o : FRIENDS_CFG; },
+  ready() { const c = this.cfg(); return !!(c.url && c.key); },
+  me() { return store.get('fMe', null); },          // { id, code, name } once started
+  metric: store.get('fMetric', 'rec'),
+  people: store.get('fPeople', []),
+  M: { rec: ['Recovery', 1], strain: ['Strain', 1], sleep: ['Sleep', 1], hrv: ['HRV', 1], steps: ['Steps', 1] },
+  // ---- network ----
+  async call(path, { method = 'GET', body, auth = true, prefer } = {}) {
+    const c = this.cfg(), h = { apikey: c.key, 'Content-Type': 'application/json' };
+    if (auth) h.Authorization = 'Bearer ' + await this.token();
+    if (prefer) h.Prefer = prefer;
+    const r = await fetch(c.url.replace(/\/$/, '') + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+    if (!r.ok) { const e = new Error(j?.message || j?.msg || j?.error_description || `Error ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  },
+  saveAuth(r) { const a = { access: r.access_token, refresh: r.refresh_token, exp: Date.now() / 1000 + (r.expires_in || 3600), uid: r.user?.id }; store.set('fAuth', a); return a; },
+  token() {
+    // one sign-in or refresh at a time, so two calls never spend the same refresh token
+    return this.tokenP ||= (async () => {
+      try {
+        const a = store.get('fAuth', null);
+        if (a && a.exp > Date.now() / 1000 + 60) return a.access;
+        if (a?.refresh) return this.saveAuth(await this.call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: a.refresh }, auth: false })).access;
+        return this.saveAuth(await this.call('/auth/v1/signup', { method: 'POST', body: { data: {} }, auth: false })).access;
+      } finally { this.tokenP = null; }
+    })();
+  },
+  // ---- what gets shared ----
+  privacy() { return { rec: true, strain: true, sleep: true, hrv: true, steps: true, ...store.get('fPrivacy', {}) }; },
+  ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+  stats() {
+    const p = this.privacy(), nights = store.get('nights', {}), sd = store.get('strainDays', {}), st = store.get('stepDays', {});
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+    const k = days.map(d => d.toDateString()), n = nights[k[6]];
+    const rec = v => v ? (v.rec ?? v.whoop ?? null) : null, hrs = v => v?.asleep ? +(v.asleep / 3600).toFixed(2) : null;
+    const out = { day: this.ymd(days[6]) };
+    if (p.rec) { out.rec = rec(n); out.recWeek = k.map(x => rec(nights[x])); }
+    const r1 = v => v == null ? null : +(+v).toFixed(1);
+    if (p.strain) { out.strain = r1(sd[k[6]]); out.strainWeek = k.map(x => r1(sd[x])); }
+    if (p.sleep) { out.sleep = hrs(n); out.sleepWeek = k.map(x => hrs(nights[x])); }
+    if (p.hrv) { out.hrv = n?.hrv ?? null; out.rhr = n?.rhr ?? null; }
+    if (p.steps) out.steps = st[k[6]]?.n ?? null;
+    return out;
+  },
+  // ---- actions ----
+  async start(name) {
+    name = name.trim().slice(0, 24);
+    if (!name) throw new Error('Type the name friends will see.');
+    await this.token();
+    const uid = store.get('fAuth').uid;
+    let row = (await this.call(`/rest/v1/profiles?id=eq.${uid}&select=id,code,name`))?.[0];
+    if (!row) row = (await this.call('/rest/v1/profiles', { method: 'POST', body: { id: uid, name, stats: this.stats() }, prefer: 'return=representation' }))[0];
+    else await this.call(`/rest/v1/profiles?id=eq.${uid}`, { method: 'PATCH', body: { name } });
+    store.set('fMe', { id: row.id, code: row.code, name });
+    await this.push(true); await this.pull();
+  },
+  async push(force = false) {
+    const me = this.me(); if (!me || !this.ready()) return;
+    const s = this.stats(), sig = JSON.stringify([me.name, s]), last = store.get('fPushed', {});
+    if (!force && last.sig === sig && Date.now() - last.at < 30 * 60e3) return;
+    await this.call(`/rest/v1/profiles?id=eq.${me.id}`, { method: 'PATCH', body: { name: me.name, stats: s } });
+    store.set('fPushed', { sig, at: Date.now() });
+  },
+  async pull() {
+    if (!this.me() || !this.ready()) return;
+    const rows = await this.call('/rest/v1/profiles?select=id,name,stats,updated_at');
+    this.people = rows || []; store.set('fPeople', this.people);
+  },
+  async add(code) {
+    const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== 8) throw new Error('Friend codes are 8 letters and numbers.');
+    await this.call('/rest/v1/rpc/add_friend', { method: 'POST', body: { friend_code: c } });
+    await this.pull();
+  },
+  async remove(id) { await this.call('/rest/v1/rpc/remove_friend', { method: 'POST', body: { friend: id } }); await this.pull(); },
+  async leave() {
+    const me = this.me(); if (!me) return;
+    await this.call(`/rest/v1/profiles?id=eq.${me.id}`, { method: 'DELETE' });
+    for (const k of ['fMe', 'fPeople', 'fPushed', 'fAuth']) localStorage.removeItem(k);
+    this.people = [];
+  },
+  // Push today's numbers and fetch friends', quietly; shown on the page if it's open.
+  async tick(force = false) {
+    if (!this.me() || !this.ready()) return;
+    if (!force && this.tickAt && Date.now() - this.tickAt < 60e3) return;
+    this.tickAt = Date.now();
+    try { await this.push(force); await this.pull(); $('fMsg').textContent = ''; }
+    catch (e) { log('Friends: ' + e.message); $('fMsg').textContent = navigator.onLine === false ? 'Offline. Showing the last numbers you got.' : 'Couldn\'t update friends: ' + e.message; }
+    if (!document.querySelector('section[data-page="friends"]').classList.contains('hidden')) this.render();
+  },
+  init() {
+    $('fStartBtn').onclick = async () => {
+      $('fStartBtn').disabled = true; $('fStartMsg').textContent = 'Setting up…';
+      try { await this.start($('fNameIn').value); $('fStartMsg').textContent = ''; this.render(); }
+      catch (e) { $('fStartMsg').textContent = /anonymous/i.test(e.message) ? 'The database needs anonymous sign-ins switched on.' : e.message; }
+      finally { $('fStartBtn').disabled = false; }
+    };
+    $('fAddBtn').onclick = () => this.addPage();
+    $('fCodeCard').onclick = () => this.share();
+    setInterval(() => this.tick(), 5 * 60e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(); });
+    setTimeout(() => this.tick(), 4000);
+    this.render();
+  },
+  show() { this.render(); this.tick(); },
+  // ---- page ----
+  esc(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
+  colour(id) { const me = this.me(); if (me && id === me.id) return '#ffffff'; const P = ['#ff9f0a', '#9b8cff', '#2ee6c8', '#ff7eb6', '#ffd60a', '#6e8fff', '#ff6b4a', '#7ee07a'];
+    let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return P[h % P.length]; },
+  avatar(p, size = 36) { const me = this.me(), c = this.colour(p.id), t = me && p.id === me.id ? 'ME' : this.esc((p.name || '?').trim()[0]?.toUpperCase() || '?');
+    return `<span class="fav" style="width:${size}px;height:${size}px;background:${c}22;color:${c};border-color:${c}66;font-size:${Math.round(size * .38)}px">${t}</span>`; },
+  ago(ts) { const m = Math.round((Date.now() - Date.parse(ts)) / 60e3); return m < 2 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; },
+  today(p) { return p.stats?.day === this.ymd(new Date()); },
+  val(p, m) { return this.today(p) ? p.stats?.[m] ?? null : null; },
+  fmt(m, v) { if (v == null) return '–';
+    return m === 'rec' ? `${Math.round(v)}%` : m === 'strain' ? (+v).toFixed(1) : m === 'sleep' ? `${Math.floor(v)}h ${String(Math.round(v % 1 * 60)).padStart(2, '0')}m`
+      : m === 'hrv' ? `${Math.round(v)} ms` : m === 'rhr' ? `${Math.round(v)}` : Math.round(v).toLocaleString(); },
+  vcol(m, v) { return v == null ? 'var(--muted)' : m === 'rec' ? (v >= 67 ? 'var(--green)' : v >= 34 ? 'var(--amber)' : 'var(--red)')
+    : { strain: '#2aa6ff', sleep: '#7ba1ff', hrv: '#2ee6c5', steps: '#ffd166' }[m]; },
+  ranked() {
+    const m = this.metric, me = this.me();
+    const list = this.people.length ? [...this.people] : me ? [{ id: me.id, name: me.name, stats: this.stats(), updated_at: new Date().toISOString() }] : [];
+    // your own row shows this phone's numbers right away, without waiting for a round trip
+    const mine = list.find(p => me && p.id === me.id); if (mine) { mine.stats = this.stats(); mine.name = me.name; mine.updated_at = new Date().toISOString(); }
+    return list.sort((a, b) => { const x = this.val(a, m), y = this.val(b, m); return (y ?? -1e9) - (x ?? -1e9); });
+  },
+  render() {
+    const on = this.ready(), me = this.me();
+    $('fOff').classList.toggle('hidden', on); $('fStart').classList.toggle('hidden', !on || !!me);
+    $('fMain').classList.toggle('hidden', !on || !me); $('fAddBtn').classList.toggle('hidden', !on || !me);
+    if (!on || !me) return;
+    $('fCode').textContent = me.code.slice(0, 4) + '-' + me.code.slice(4);
+    $('fChips').innerHTML = Object.entries(this.M).map(([k, [l]]) => `<button data-m="${k}" class="${k === this.metric ? 'on' : ''}">${l}</button>`).join('');
+    $('fChips').querySelectorAll('button').forEach(b => b.onclick = () => { this.metric = b.dataset.m; store.set('fMetric', this.metric); this.render(); });
+    const m = this.metric, list = this.ranked();
+    const sub = p => p.id === me.id ? 'You' : !this.today(p) ? `No numbers today · ${this.ago(p.updated_at)}` : `Updated ${this.ago(p.updated_at)}`;
+    const top = list.slice(0, 3), order = [top[1], top[0], top[2]], hts = [70, 96, 52], ranks = [2, 1, 3];
+    $('fPod').innerHTML = list.length < 2 ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.avatar(p, i === 1 ? 50 : 40)}<b>${p.id === me.id ? 'You' : this.esc(p.name)}</b><em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em><div class="fstep" style="height:${hts[i]}px"><span>${ranks[i]}</span></div></div>` : '<div></div>').join('');
+    const rest = list.length < 2 ? list : list.slice(3);
+    $('fList').innerHTML = rest.map((p, i) => `<div class="flr${p.id === me.id ? ' me' : ''}" data-id="${p.id}"><span class="frk">${list.length < 2 ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.id === me.id ? this.esc(me.name) : this.esc(p.name)}</b><small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</span></div>`).join('')
+      + (list.length < 2 ? '<div class="fine" style="margin-top:10px">No friends yet. Tap + Add, or share your code below with friends who use Strap HR.</div>' : '');
+    $('fKey').textContent = list.length < 2 ? '' : `Today's ${this.M[m][0].toLowerCase()}, highest first. Tap anyone to compare. Pull down to refresh.`;
+    document.querySelectorAll('#fPod .fpc, #fList .flr').forEach(el => el.onclick = () => { const p = list.find(x => x.id === el.dataset.id); if (p && p.id !== me.id) this.compare(p); else if (p) this.addPage(); });
+  },
+  compare(f) {
+    const me = this.me(), mine = { id: me.id, name: me.name, stats: this.stats() }, F = this.esc(f.name);
+    // label, key, which way is good (0 = neither)
+    const rows = [['Recovery', 'rec', 1], ['Strain', 'strain', 0], ['Sleep', 'sleep', 1], ['HRV', 'hrv', 1], ['Resting HR', 'rhr', -1], ['Steps', 'steps', 1]];
+    let wy = 0, wf = 0;
+    const html = rows.map(([l, k, good]) => {
+      const a = this.val(mine, k), b = this.val(f, k), has = a != null && b != null, d = has ? a - b : 0;
+      const pct = has && b ? Math.abs(d) / Math.abs(b) * 100 : 0, tie = !has || pct < 1;
+      const youB = tie || good === 0 ? null : (d > 0) === (good > 0); if (youB === true) wy++; if (youB === false) wf++;
+      const w = Math.min(46, 8 + pct * 1.2), left = d > 0;
+      const bg = youB === null ? '#5c636a' : youB ? 'linear-gradient(270deg,#16ec8c33,#16ec8c)' : 'linear-gradient(90deg,#ff9f0a33,#ff9f0a)';
+      return `<div class="hx-hrow"><b class="${youB === false ? 'lose' : ''}">${this.fmt(k, a)}</b><div class="hx-hm"><span>${l}</span><div class="hx-tug">${tie ? '' : `<i style="${left ? 'right' : 'left'}:50%;width:${w}%;background:${bg}"></i>`}</div></div><b class="${youB === true ? 'lose' : ''}">${this.fmt(k, b)}</b></div>`;
+    }).join('');
+    const both = [...(mine.stats.recWeek || []), ...(f.stats?.recWeek || [])].filter(v => v != null);
+    const lo = Math.max(0, Math.min(...both, 100) - 10), hi = Math.min(100, Math.max(...both, 0) + 10), span = Math.max(10, hi - lo);
+    const line = (vals, col) => { const pts = (vals || []).map((v, i) => v == null ? null : [i / 6 * 300, 66 - (v - lo) / span * 60]);
+      let d = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } d += `${pen ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)} `; pen = true; });
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` + pts.map(p => p ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${col}"/>` : '').join(''); };
+    const fc = this.colour(f.id), days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return i === 6 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' }); });
+    const week = f.stats?.recWeek && mine.stats.recWeek ? `<div class="card"><h2>Recovery, last 7 days</h2><svg viewBox="0 0 300 70" class="fwk">${line(mine.stats.recWeek, '#fff')}${line(f.stats.recWeek, fc)}</svg>
+      <div class="fwkl">${days.map(d => `<span>${d}</span>`).join('')}</div><div class="hx-key"><span><i class="k-ndl"></i>You</span><span><i class="k-ndl" style="background:${fc}"></i>${F}</span></div></div>` : '';
+    Detail.open(`You vs ${f.name}`, `<div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
+      <div class="fvsn"><span>You</span><span>${this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
+      <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
+      ${week}<button class="danger" id="fRemove">Remove ${F} as a friend</button>`, () => {
+      $('fRemove').onclick = async () => { if (!confirm(`Remove ${f.name}? You'll both stop seeing each other's numbers.`)) return;
+        try { await this.remove(f.id); Detail.close(); this.render(); } catch (e) { alert('Couldn\'t remove: ' + e.message); } };
+    });
+  },
+  share() {
+    const me = this.me(), code = me.code.slice(0, 4) + '-' + me.code.slice(4);
+    const text = `Add me on Strap HR: open the Friends tab, tap + Add and type ${code}`;
+    if (navigator.share) navigator.share({ text }).catch(() => {});
+    else navigator.clipboard?.writeText(text).then(() => alert('Copied: ' + text), () => alert(text));
+  },
+  addPage() {
+    const me = this.me(), p = this.privacy(), code = me.code.slice(0, 4) + '-' + me.code.slice(4);
+    const sw = (k, l) => `<label class="alrow"><span><b>${l}</b></span><span class="sw"><input type="checkbox" data-k="${k}"${p[k] ? ' checked' : ''}><i></i></span></label>`;
+    Detail.open('Add friends', `<div class="card fbig"><div class="cap">YOUR FRIEND CODE</div><div class="code">${code}</div><button id="fShare">Share my code</button>
+      <div class="fine">Friends with Strap HR type it into their Add page, and you're connected both ways.</div></div>
+      <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="9" autocapitalize="characters" autocomplete="off" placeholder="ABCD-2345"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div></div>
+      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep.</div>
+      ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}
+      <label class="flabel">Your name<input id="fNameEdit" maxlength="24" value="${this.esc(me.name)}"></label></div>
+      <button class="danger" id="fLeave">Stop sharing and delete my friend profile</button>`, () => {
+      $('fShare').onclick = () => this.share();
+      $('fAddGo').onclick = async () => { $('fAddMsg').textContent = 'Adding…';
+        try { await this.add($('fCodeIn').value); $('fAddMsg').textContent = 'Added. They\'re on your Friends page now.'; $('fCodeIn').value = ''; this.render(); }
+        catch (e) { $('fAddMsg').textContent = e.message; } };
+      $('detailBody').querySelectorAll('.sw input').forEach(i => i.onchange = () => { const q = this.privacy(); q[i.dataset.k] = i.checked; store.set('fPrivacy', q); this.push(true).catch(e => log('Friends: ' + e.message)); });
+      $('fNameEdit').onchange = () => { const n = $('fNameEdit').value.trim().slice(0, 24); if (!n) return; store.set('fMe', { ...this.me(), name: n }); this.push(true).catch(e => log('Friends: ' + e.message)); this.render(); };
+      $('fLeave').onclick = async () => { if (!confirm('Delete your friend profile? Friends stop seeing your numbers, and you lose your friends list.')) return;
+        try { await this.leave(); Detail.close(); this.render(); } catch (e) { alert('Couldn\'t delete: ' + e.message); } };
+    });
   },
 };
 
@@ -4887,6 +5162,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Detail.init();
   SwipeBack.init();
   Cycle.init();
+  Friends.init();
   BodyAge.init();
   Steps.init();
   AutoSync.init();
