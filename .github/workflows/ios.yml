@@ -32,6 +32,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string Connects to your heart-rate strap" $PL
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PL
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PL
+          # The app is dark, so run it in dark mode: the clock and battery at the top show in white
+          # instead of black on black, and system pop-ups (pickers, alerts) match.
+          /usr/libexec/PlistBuddy -c "Set :UIUserInterfaceStyle Dark" $PL 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :UIUserInterfaceStyle string Dark" $PL
       - name: Sync
         run: npx cap sync ios
       - name: Build (unsigned)
