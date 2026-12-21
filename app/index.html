@@ -4027,6 +4027,43 @@ const Week = {
   },
 };
 
+// Swipe right on a full-screen page to slide it away, like the back button.
+const SwipeBack = {
+  init() {
+    const d = $('detail');
+    let x0 = 0, y0 = 0, dx = 0, lx = 0, lt = 0, v = 0, mode = 'v';   // mode: null = not decided yet, 'h' = sliding, 'v' = scrolling
+    d.addEventListener('touchstart', e => {
+      mode = e.touches.length === 1 && !e.target.closest('input, select, textarea') ? null : 'v';
+      if (mode === 'v') return;
+      const t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lt = e.timeStamp; dx = v = 0;
+    }, { passive: true });
+    d.addEventListener('touchmove', e => {
+      if (mode === 'v') return;
+      const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (mode === null) {
+        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+        mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3 ? 'h' : 'v';
+        if (mode === 'v') return;
+        d.style.transition = 'none'; d.style.overflowY = 'hidden'; d.style.boxShadow = '-14px 0 32px rgba(0,0,0,.55)';
+      }
+      e.preventDefault();
+      if (e.timeStamp > lt) v = (t.clientX - lx) / (e.timeStamp - lt);
+      lx = t.clientX; lt = e.timeStamp;
+      dx = Math.max(0, mx); d.style.transform = `translateX(${dx}px)`;
+    }, { passive: false });
+    const end = e => {
+      if (mode !== 'h') { mode = 'v'; return; }
+      mode = 'v'; d.style.overflowY = '';
+      if (e.timeStamp - lt > 120) v = 0;   // finger stopped before lifting: not a flick
+      const go = dx > innerWidth * 0.33 || (v > 0.3 && dx > 40);
+      d.style.transition = 'transform .22s ease-out';
+      d.style.transform = go ? `translateX(${innerWidth}px)` : '';
+      setTimeout(() => { d.style.transition = d.style.boxShadow = ''; if (go) { Detail.close(); d.style.transform = ''; } }, 230);
+    };
+    d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
+  },
+};
+
 // ---- Full-screen detail pages, the weekly strain bars, the 7-day chart and the dashboard list ----
 const fmtHM = s => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const fmtHMS = s => { s = Math.round(s); return `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}<small>:${String(s % 60).padStart(2, '0')}</small>`; };
@@ -4579,6 +4616,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Workout.init();
   Alarm.init();
   Detail.init();
+  SwipeBack.init();
   Cycle.init();
   BodyAge.init();
   Steps.init();
