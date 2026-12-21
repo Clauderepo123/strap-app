@@ -3036,7 +3036,7 @@ const TopBar = {
   render() {
     const now = new Date(), h = now.getHours(), a = Friends.acct();
     $('tbDate').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
-    $('tbHello').textContent = (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (a ? `, ${a.name}` : '');
+    $('tbHello').textContent = (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (a?.name?.trim() ? `, ${a.name.trim().split(/\s+/)[0]}` : '');
     $('tbMe').innerHTML = a ? Friends.avatar({ ...a, me: false }, 32)
       : '<span class="fav" style="width:32px;height:32px;border-color:#ffffff30;background:#ffffff10;color:#c9d1d9"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg></span>';
     this.week();
