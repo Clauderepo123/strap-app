@@ -230,6 +230,7 @@
 .sbar em{font-size:11px;font-style:normal;color:#7fa4c0}
 .sbar span{font-size:11px;color:var(--muted)}
 body.noscroll{overflow:hidden}
+.detail,section[data-page]{touch-action:pan-y}
 .detail{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 8px) 16px 60px}
 .dhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-bottom:10px}
 .dhead b{font-size:15px;letter-spacing:.12em;text-transform:uppercase}
@@ -2657,7 +2658,7 @@ const Home = {
       rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
     }
     $('homeActs').innerHTML = rows.join('');
-    $('homeActs').querySelector('.nosleep')?.addEventListener('click', () => showTab('sleep'));
+    $('homeActs').querySelector('.nosleep')?.addEventListener('click', () => { SwipeBack.from = 'home'; showTab('sleep'); });
     Sync.line();
   },
 };
@@ -3082,7 +3083,7 @@ const Steps = {
     };
     $('stepWalkSave').onclick = save;
     $('stepWalkN').onkeydown = e => { if (e.key === 'Enter') save(); };
-    $('homeSteps').onclick = () => { showTab('more'); $('stepCard').scrollIntoView({ behavior: 'smooth' }); };
+    $('homeSteps').onclick = () => { SwipeBack.from = 'home'; showTab('more'); $('stepCard').scrollIntoView({ behavior: 'smooth' }); };
     this.render();
   },
 };
@@ -3560,8 +3561,8 @@ function showTab(name) {
   if (page === 'health') Health.render();
   if (page === 'home') Home.chart();
 }
-document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => showTab(b.dataset.go));
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { SwipeBack.from = null; showTab(b.dataset.tab); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { SwipeBack.from = 'home'; showTab(b.dataset.go); });
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -3888,7 +3889,7 @@ $('exportHistory').onclick = exportHistory;
 $('startAct').onclick = () => {
   if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
   if (!Workout.w) Workout.start();
-  showTab('strain');
+  SwipeBack.from = 'home'; showTab('strain');
 };
 $('plusBtn').onclick = () => $('startAct').click();
 $('syncHome').onclick = () => Sync.start();
@@ -4027,40 +4028,57 @@ const Week = {
   },
 };
 
-// Swipe right on a full-screen page to slide it away, like the back button.
+// Swipe right to go back: on a full-screen page it slides away like the back button, and on a page
+// opened from Home (Sleep, Strain, or Steps and Cycle) it goes back to Home.
 const SwipeBack = {
-  init() {
+  from: null,   // the tab a page was opened from, so a swipe can go back to it
+  target() {
     const d = $('detail');
-    let x0 = 0, y0 = 0, dx = 0, lx = 0, lt = 0, v = 0, mode = 'v';   // mode: null = not decided yet, 'h' = sliding, 'v' = scrolling
-    d.addEventListener('touchstart', e => {
-      mode = e.touches.length === 1 && !e.target.closest('input, select, textarea') ? null : 'v';
-      if (mode === 'v') return;
-      const t = e.touches[0]; x0 = lx = t.clientX; y0 = t.clientY; lt = e.timeStamp; dx = v = 0;
+    if (!d.classList.contains('hidden')) return { el: d, back: () => Detail.close(), scroller: d };
+    const page = document.querySelector('section[data-page]:not(.hidden)');
+    if (page && this.from && page.dataset.page !== this.from) return { el: page, back: () => { const to = this.from; this.from = null; showTab(to); } };
+    return null;
+  },
+  init() {
+    let x0 = 0, y0 = 0, dx = 0, lx = 0, lt = 0, v = 0, mode = 'v', t = null;   // mode: null = not decided yet, 'h' = sliding, 'v' = leave it alone
+    document.addEventListener('touchstart', e => {
+      mode = 'v'; t = null;
+      if (e.touches.length !== 1 || e.target.closest('input, select, textarea, .tabbar, .log')) return;
+      t = this.target(); if (!t || !t.el.contains(e.target)) return;
+      mode = null;
+      const p = e.touches[0]; x0 = lx = p.clientX; y0 = p.clientY; lt = e.timeStamp; dx = v = 0;
     }, { passive: true });
-    d.addEventListener('touchmove', e => {
+    document.addEventListener('touchmove', e => {
       if (mode === 'v') return;
-      const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      const p = e.touches[0], mx = p.clientX - x0, my = p.clientY - y0;
       if (mode === null) {
-        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-        mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3 ? 'h' : 'v';
+        if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
+        mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.2 ? 'h' : 'v';
         if (mode === 'v') return;
-        d.style.transition = 'none'; d.style.overflowY = 'hidden'; d.style.boxShadow = '-14px 0 32px rgba(0,0,0,.55)';
+        t.el.style.transition = 'none'; t.el.style.willChange = 'transform';
+        if (t.scroller) t.scroller.style.overflowY = 'hidden';
+        t.el.style.boxShadow = '-14px 0 32px rgba(0,0,0,.55)';
       }
-      e.preventDefault();
-      if (e.timeStamp > lt) v = (t.clientX - lx) / (e.timeStamp - lt);
-      lx = t.clientX; lt = e.timeStamp;
-      dx = Math.max(0, mx); d.style.transform = `translateX(${dx}px)`;
+      if (e.cancelable) e.preventDefault();
+      if (e.timeStamp > lt) v = (p.clientX - lx) / (e.timeStamp - lt);
+      lx = p.clientX; lt = e.timeStamp;
+      dx = Math.max(0, mx); t.el.style.transform = `translateX(${dx}px)`;
     }, { passive: false });
     const end = e => {
       if (mode !== 'h') { mode = 'v'; return; }
-      mode = 'v'; d.style.overflowY = '';
+      mode = 'v';
+      const el = t.el, back = t.back;
+      if (t.scroller) t.scroller.style.overflowY = '';
       if (e.timeStamp - lt > 120) v = 0;   // finger stopped before lifting: not a flick
-      const go = dx > innerWidth * 0.33 || (v > 0.3 && dx > 40);
-      d.style.transition = 'transform .22s ease-out';
-      d.style.transform = go ? `translateX(${innerWidth}px)` : '';
-      setTimeout(() => { d.style.transition = d.style.boxShadow = ''; if (go) { Detail.close(); d.style.transform = ''; } }, 230);
+      const go = dx > innerWidth * 0.3 || (v > 0.3 && dx > 40);
+      el.style.transition = 'transform .22s ease-out';
+      el.style.transform = go ? `translateX(${innerWidth}px)` : '';
+      setTimeout(() => {
+        el.style.transition = el.style.boxShadow = el.style.willChange = '';
+        if (go) { back(); el.style.transform = ''; }
+      }, 230);
     };
-    d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
+    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
   },
 };
 
@@ -4419,7 +4437,7 @@ const Cycle = {
       const c = this.data(); if (!c.periods.some(p => p.start === s)) c.periods.push({ start: s, end: e });
       store.set('cycle', c); $('cyPS').value = ''; $('cyPE').value = ''; this.render();
     };
-    $('homeCycle').onclick = () => { showTab('health'); $('cycleCard').scrollIntoView(); };
+    $('homeCycle').onclick = () => { SwipeBack.from = 'home'; showTab('health'); $('cycleCard').scrollIntoView(); };
     this.render();
   },
   render() {
