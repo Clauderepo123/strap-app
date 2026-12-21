@@ -350,7 +350,9 @@ body.noscroll{overflow:hidden}
   .livehr .mini b small { font-size: 11px; color: var(--muted); font-weight: 500; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
-  #pullRefresh { position: fixed; top: 0; left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
+  /* A dark strip behind the clock and battery, so the page scrolls under it instead of colliding with them */
+  #sbShade { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: rgba(7,8,9,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 55; pointer-events: none; }
+  #pullRefresh { position: fixed; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
     display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card);
     border: 1px solid var(--line, #23272b); box-shadow: 0 2px 10px rgba(0,0,0,.35); z-index: 70; opacity: 0; pointer-events: none; }
   #pullRefresh svg { width: 20px; height: 20px; fill: none; stroke: var(--blue); stroke-width: 1.4; transition: transform .15s ease; }
@@ -428,6 +430,7 @@ body.noscroll{overflow:hidden}
 </style>
 </head>
 <body>
+<div id="sbShade"></div>
 <div id="pullRefresh"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><circle cx="18.5" cy="4.5" r="2.6" fill="var(--blue)" stroke="none"/></svg></div>
 <header class="topbar">
   <div class="tb-left"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>

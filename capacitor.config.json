@@ -2,6 +2,11 @@
   "appId": "com.personal.straphr",
   "appName": "Strap HR",
   "webDir": "www",
-  "server": { "url": "https://clauderepo123.github.io/strap-app/", "cleartext": false },
-  "ios": { "contentInset": "always" }
+  "server": {
+    "url": "https://clauderepo123.github.io/strap-app/",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
 }
