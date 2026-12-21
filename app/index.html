@@ -481,6 +481,89 @@ body.noscroll{overflow:hidden}
   .sgin span { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   section[data-page="health"] .zlab3 { width: 260px; margin: 8px auto 0; }
   .bage { animation: bageIn .7s cubic-bezier(.2,.8,.2,1) both; }
+  /* Health tab: dials, stress + cycle pair, week scoreboard, journal bars, records */
+  button.hx-pill { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 10px; background: none; border: 1.5px solid currentColor; color: var(--muted); white-space: nowrap; }
+  .hx-dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .hx-dial { background: #0b0d0f; border: 1px solid #1a1e22; border-radius: 14px; padding: 8px 6px 10px; text-align: center; }
+  .hx-dial svg { width: 100%; display: block; }
+  .hx-dial b { display: block; font-size: 16px; font-weight: 700; margin-top: -2px; font-variant-numeric: tabular-nums; }
+  .hx-dial b.w { color: var(--amber); } .hx-dial b small { font-size: 10px; color: var(--muted); font-weight: 500; }
+  .hx-dial span { display: block; font-size: 11px; color: var(--muted); }
+  .hx-dial.sum { display: flex; flex-direction: column; justify-content: center; }
+  .hx-dial.sum b { font-size: 24px; color: var(--green); } .hx-dial.sum b.w { color: var(--amber); }
+  .hx-dial.sum em { font-style: normal; font-size: 10.5px; color: var(--muted); margin-top: 4px; line-height: 1.25; }
+  .hx-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: #6b7279; margin-top: 12px; }
+  .hx-key span { display: flex; align-items: center; gap: 6px; }
+  .hx-key i { flex: none; }
+  .k-arc { width: 14px; height: 6px; border-radius: 3px; background: #16ec8c73; }
+  .k-ndl { width: 14px; height: 2px; border-radius: 1px; background: #fff; }
+  .k-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .k-ring { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #fff; }
+  .k-tug { width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ff6b84 0 45%, #3a4047 45% 55%, #16ec8c 55%); }
+  .hx-duo { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+  .hx-mini { padding: 16px; text-align: center; cursor: pointer; min-width: 0; }
+  .hx-mini + .hx-mini { border-left: 1px solid #1c2024; }
+  .hx-mini:active { opacity: .7; }
+  .hx-mh { display: flex; justify-content: space-between; align-items: center; }
+  .hx-mh .chev { color: #4a5057; font-size: 18px; }
+  .hx-mini .sgauge { width: 128px; margin: 12px auto 0; }
+  .hx-mini .sgtrack, .hx-mini .sgarc { stroke-width: 10; }
+  .hx-mini .sgin { position: static; margin-top: 4px; }
+  .hx-mini .sgin b { font-size: 24px; }
+  .hx-mini .sgin span { font-size: 10px; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+  .hx-cyring { position: relative; width: 64px; margin: 12px auto 4px; }
+  .hx-cyring svg { width: 100%; display: block; }
+  .hx-cyring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; font-weight: 800; }
+  .hx-mv { display: block; font-size: 15px; font-weight: 700; }
+  .hx-ms { display: block; font-size: 12px; color: var(--muted); }
+  .hx-score { display: flex; justify-content: center; align-items: center; gap: 22px; margin: 10px 0 2px; }
+  .hx-score div { text-align: center; }
+  .hx-score small { display: block; font-size: 10px; letter-spacing: .16em; color: #6b7279; font-weight: 700; }
+  .hx-score b { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .hx-score b.lo { color: #5c636a; }
+  .hx-score em { font-style: normal; color: #3a4047; font-size: 24px; }
+  .hx-scoreline { text-align: center; font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
+  .hx-hrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #1c2024; }
+  .hx-hrow > b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hx-hrow > b:last-child { text-align: right; }
+  .hx-hrow > b.lose { color: #5c636a; font-weight: 600; }
+  .hx-hm { text-align: center; }
+  .hx-hm span { font-size: 12px; color: #cfd3d7; }
+  .hx-tug { position: relative; height: 6px; margin-top: 5px; background: #16191c; border-radius: 3px; }
+  .hx-tug::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 12px; background: #3a4047; transform: translateX(-1px); }
+  .hx-tug i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+  .hx-jdots { display: flex; align-items: center; gap: 5px; margin: 12px 0 4px; }
+  .hx-jdots i { width: 18px; height: 6px; border-radius: 3px; background: #1d2124; }
+  .hx-jdots i.on { background: var(--blue); }
+  .hx-jdots span { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .hx-iaxis { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #5c636a; font-weight: 700; margin: 12px 46px 2px 118px; }
+  .hx-irow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 38px; gap: 8px; align-items: center; padding: 7px 0; }
+  .hx-irow > span { font-size: 13px; color: #e6e8ea; line-height: 1.15; }
+  .hx-irow small { display: block; font-size: 10.5px; color: #5c636a; }
+  .hx-ibar { position: relative; height: 14px; }
+  .hx-ibar::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: #2c3237; }
+  .hx-ibar i { position: absolute; top: 0; bottom: 0; }
+  .hx-ibar i.p { background: linear-gradient(90deg, #16ec8c44, #16ec8c); border-radius: 0 5px 5px 0; }
+  .hx-ibar i.n { background: linear-gradient(270deg, #ff3b5c44, #ff6b84); border-radius: 5px 0 0 5px; }
+  .hx-irow > b { font-size: 13px; font-weight: 700; text-align: right; }
+  .hx-seg { margin-top: 0; }
+  .hx-seg button { padding: 4px 10px; text-transform: none; letter-spacing: 0; }
+  h2.hx-t { font-size: 12px; letter-spacing: .1em; }
+  .hx-nw { white-space: nowrap; flex: none; }
+  .hx-streak { display: flex; gap: 12px; align-items: center; background: linear-gradient(90deg, #16ec8c1f, transparent); border: 1px solid #16ec8c33; border-radius: 14px; padding: 10px 12px; margin-top: 14px; }
+  .hx-streak svg { width: 22px; height: 22px; flex: none; stroke: var(--green); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hx-streak b { display: block; font-size: 14.5px; }
+  .hx-streak small { display: block; font-size: 11.5px; color: var(--muted); }
+  .hx-rtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .hx-rt { background: #0b0d0f; border: 1px solid #1a1e22; border-radius: 14px; padding: 10px 10px 6px; cursor: pointer; min-width: 0; }
+  .hx-rt:active { opacity: .7; }
+  .hx-rth { display: flex; align-items: center; gap: 6px; }
+  .hx-ric { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; flex: none; }
+  .hx-rlab { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hx-rt b { display: block; font-size: 19px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .hx-rt small { display: block; font-size: 10.5px; color: #5c636a; }
+  .hx-rt svg { width: 100%; height: 26px; display: block; margin-top: 4px; overflow: visible; }
+  #detailBody #cycleCard, #detailBody #jPage { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -687,32 +770,57 @@ body.noscroll{overflow:hidden}
   </div>
 </div>
 
-<div class="card">
-  <h2>Recovery</h2><small class="sub" id="recSub">Needs 4 nights measured by this page</small>
-  <div class="big-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/>
-    <circle class="arc" id="recArc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--green)"/></svg>
-    <div class="inner"><b id="recVal">--</b><span>Recovery</span></div></div>
-  <div class="sleep-grid" id="recGrid"></div>
-  <div class="fine">Recovery compares last night's HRV with your 30-night average and adds sleep performance,
-    fitted to your own WHOOP history. Green 67–100, yellow 34–66, red 0–33.</div>
+<div class="card" id="vitalsCard">
+  <div class="cardh"><h2 class="hx-t">Last night vs normal</h2><button class="hx-pill" id="recPill">Recovery –</button></div>
+  <small class="sub" id="recSub">Needs 4 nights measured by this page</small>
+  <div class="hx-dials" id="hmList"></div>
+  <div class="hx-key"><span><i class="k-arc"></i>Green arc = your usual range</span><span><i class="k-ndl"></i>Needle = last night</span><span><i class="k-dot" style="background:var(--amber)"></i>Outside usual</span></div>
+  <div class="fine" id="hmSub"></div>
 </div>
 
-<div class="card">
-  <h2>Health monitor</h2><small class="sub" id="hmSub">Last night against your own usual range</small>
-  <div id="hmList"></div>
-</div>
-
-<div class="card">
-  <h2>Stress monitor</h2><small class="sub">Live, from heart rate and HRV against your resting levels</small>
-  <div class="sgauge"><svg viewBox="0 0 120 68"><defs><linearGradient id="sgGrad"><stop offset="0" stop-color="#16ec8c"/><stop offset=".5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs>
+<div class="card hx-duo">
+  <div class="hx-mini" id="stressMini" role="button"><div class="hx-mh"><h2>Stress</h2><span class="chev">›</span></div>
+    <div class="sgauge"><svg viewBox="0 0 120 68"><defs><linearGradient id="sgGrad"><stop offset="0" stop-color="#16ec8c"/><stop offset=".5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs>
     <path d="M10 62 A50 50 0 0 1 110 62" class="sgtrack"/><path d="M10 62 A50 50 0 0 1 110 62" class="sgarc"/>
     <circle id="stressFill" cx="10" cy="62" r="5.5" class="sgknob"/></svg>
     <div class="sgin"><b id="stressVal">–</b><span id="stressLbl">connect to see it</span></div></div>
-  <div class="zlab3"><span>0 · low</span><span>1.5 · medium</span><span>3 · high</span></div>
+  </div>
+  <div class="hx-mini" id="cycleMini" role="button"><div class="hx-mh"><h2>Cycle</h2><span class="chev">›</span></div>
+    <div class="hx-cyring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#1d2124" stroke-width="6"/><circle id="cyArc" cx="32" cy="32" r="26" fill="none" stroke="#ff7eb6" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 32 32)"/></svg><b id="cyMiniDay">–</b></div>
+    <b class="hx-mv" id="cyMiniPhase">Not set up</b><span class="hx-ms" id="cyMiniNext">Tap to add a period</span>
+  </div>
 </div>
 
-<div class="card" id="cycleCard">
-  <h2>Cycle</h2><small class="sub">Stored only on this phone</small>
+<div class="card" id="weekCard">
+  <h2>This week vs last</h2>
+  <div id="weekScore"></div>
+  <div id="weekGrid"></div>
+  <div class="hx-key"><span><i class="k-tug"></i>Bar points at the better week. Longer = bigger change. Grey = neither is better.</span></div>
+</div>
+
+<div class="card" id="jCard">
+  <div class="cardh"><h2 class="hx-t">What moves your recovery</h2><button class="link hx-nw" id="jOpen">Answer today ›</button></div>
+  <div class="hx-jdots" id="jDots"></div>
+  <div id="jInsights"></div>
+  <div class="hx-key"><span>Next-morning recovery on days you said yes vs days you said no.</span></div>
+</div>
+
+<div class="card" id="recordsCard">
+  <div class="cardh"><h2>Trends</h2><div class="tseg hx-seg" data-trendseg><button data-n="7">7d</button><button data-n="30">30d</button><button data-n="90">90d</button></div></div>
+  <div id="streak"></div>
+  <div class="hx-rtiles" id="records"></div>
+  <div class="hx-key"><span><i class="k-ring"></i>Circle = the record day</span><span>Tap a tile for its full chart</span></div>
+  <button class="secondary" id="allTrends" style="margin-top:12px">All charts</button>
+</div>
+
+<div class="hidden" id="healthHold">
+  <div id="trendPage"><small class="sub" id="trendSub">WHOOP export + this page</small>
+    <div class="tseg" data-trendseg><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="90">90 days</button></div>
+    <div id="trends"></div></div>
+  <div id="jPage" class="card"><small class="sub" id="jSub">What did you do today? It is matched to tonight's sleep and tomorrow's recovery.</small>
+    <div id="journal" class="journal"></div></div>
+  <div class="card" id="cycleCard">
+  <small class="sub">Stored only on this phone</small>
   <div class="cyhead"><b id="cyDay">–</b><span id="cyPhase">Add your last period to begin</span></div>
   <div class="fine" id="cyNext"></div>
   <button id="cyToggle">Period started today</button>
@@ -724,23 +832,6 @@ body.noscroll{overflow:hidden}
   <canvas id="cyChart" class="dchart hidden"></canvas>
   <div class="fine">Predictions are estimates from your logged periods. This is not medical advice and should not be used for birth control.</div>
 </div>
-
-<div class="card">
-  <h2>Weekly report</h2><small class="sub">Last 7 days against the 7 before</small>
-  <div class="sleep-grid" id="weekGrid"></div>
-</div>
-
-<div class="card">
-  <h2>Journal</h2><small class="sub" id="jSub">What did you do today? It is matched to tonight's sleep and tomorrow's recovery.</small>
-  <div id="journal" class="journal"></div>
-  <h2 style="margin-top:14px">Insights</h2>
-  <div id="jInsights" class="fine"></div>
-</div>
-
-<div class="card">
-  <h2>Trends</h2><small class="sub" id="trendSub">WHOOP export + this page</small>
-  <div class="tseg" id="trendSeg"><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="90">90 days</button></div>
-  <div id="trends"></div>
 </div>
 </section>
 
@@ -3426,25 +3517,17 @@ const Health = {
     const lastW = [...nights].reverse().find(v => v.whoop != null);
     const rec = n?.recovery ?? null;
     const col = v => v >= 67 ? 'var(--green)' : v >= 34 ? 'var(--amber)' : 'var(--red)';
-    $('recVal').textContent = rec ?? '--';
-    $('recArc').style.stroke = rec != null ? col(rec) : 'var(--green)';
-    setArc('recArc', (rec ?? 0) / 100);
+    const pill = $('recPill');
+    pill.textContent = rec != null ? `Recovery ${rec}%` : 'Recovery –';
+    pill.style.color = rec != null ? col(rec) : '';
+    pill.onclick = () => Detail.recovery();
     $('recSub').textContent = rec != null ? `From your ${n.main ? fmtDateTime(n.main.end) : ''} wake-up`
       : upto && !n ? `No night saved for ${View.label().toLowerCase() === 'yesterday' ? 'yesterday' : View.label()}.`
       : lastW ? `This page needs 4 nights of its own. Your last WHOOP recovery was ${lastW.whoop}%.` : 'Needs 4 nights measured by this page';
-    const base = k => { const a = nights.slice(-31, -1).map(v => v[k]).filter(x => x != null && !isNaN(x)); return a.length >= 5 ? a.reduce((x, y) => x + +y, 0) / a.length : null; };
-    // delta against your 30-night average; better: higher HRV, lower resting HR. Resp and temp are neutral.
-    const dl = (v, k, better, dec = 0) => { const b = base(k); if (v == null || b == null) return '';
-      const d = +v - b; if (Math.abs(d) < (dec ? 0.1 : 1)) return '<small class="rdelta" style="color:var(--muted)">● usual</small>';
-      const c = better === 0 ? 'var(--muted)' : (d > 0) === (better > 0) ? 'var(--green)' : 'var(--amber)';
-      return `<small class="rdelta" style="color:${c}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(dec)} vs avg</small>`; };
-    const cell = (v, l, extra = '') => `<div><b>${v ?? '–'}</b>${extra}<span>${l}</span></div>`;
-    $('recGrid').innerHTML = n ? cell((n.recHrv || n.hrv) && `${n.recHrv || n.hrv} ms`, 'HRV', dl(n.recHrv || n.hrv, 'hrv', 1)) + cell(n.resting && `${n.resting} bpm`, 'Resting HR', dl(n.resting, 'rhr', -1))
-      + cell(n.resp && `${n.resp}`, 'Resp. rate', dl(n.resp, 'resp', 0, 1)) + cell(n.perf != null ? `${n.perf}%` : null, 'Sleep perf.', dl(n.perf, 'perf', 1)) + cell(n.temp && `${n.temp}°`, 'Skin temp', dl(n.temp, 'temp', 0, 1))
-      + cell(lastW?.spo2 != null ? `${lastW.spo2.toFixed(1)}%` : null, 'SpO2 (WHOOP)') : '';
+    const spo2 = n && lastW?.spo2 != null ? `Blood oxygen ${lastW.spo2.toFixed(1)}% (from WHOOP).` : '';
     // trends
     const N = store.get('trendDays', 30);
-    document.querySelectorAll('#trendSeg button').forEach(b => { b.classList.toggle('on', +b.dataset.n === N);
+    document.querySelectorAll('[data-trendseg] button').forEach(b => { b.classList.toggle('on', +b.dataset.n === N);
       b.onclick = () => { store.set('trendDays', +b.dataset.n); this.render(); }; });
     const last = nights.slice(-N);
     const days = store.get('strainDays', {});
@@ -3467,8 +3550,10 @@ const Health = {
       return `<div class="trend"><div class="th"><b><i style="background:${colour};color:${colour}"></i>${name}</b><span>${latest ?? '–'}${unit && latest != null ? `<small> ${unit}</small>` : ''}
         <small> · avg ${avg == null ? '–' : (+avg.toFixed(1))}</small></span></div><canvas id="tr${i}"></canvas></div>`;
     }).join('');
-    requestAnimationFrame(() => series.forEach(([name, pts, , kind, colour], i) => this.chart($('tr' + i), pts.filter(p => p.v != null), kind, name === 'Recovery' ? col : null, colour)));
-    Journal.render(); Week.render(upto); HealthMon.render(n); Cycle.render();
+    this.drawTrends = () => series.forEach(([name, pts, , kind, colour], i) => this.chart($('tr' + i), pts.filter(p => p.v != null), kind, name === 'Recovery' ? col : null, colour));
+    requestAnimationFrame(this.drawTrends);
+    Records.render(series, N, nights);
+    Journal.render(); Week.render(upto); HealthMon.render(n, spo2); Cycle.render();
     // Stress is live only.
     if (upto) { $('stressVal').textContent = '–'; $('stressLbl').textContent = 'live only · go to Today'; $('stressLbl').style.color = ''; }
     else if (!Stress.at) $('stressLbl').textContent = 'connect to see it';
@@ -4019,8 +4104,15 @@ const Journal = {
       if (d[q] === v) delete d[q]; else d[q] = v;
       store.set('journal', Object.fromEntries(Object.entries(all).slice(-180))); this.render();
     });
+    const done = this.Q.filter(q => q in today).length;
+    $('jDots').innerHTML = this.Q.map(q => `<i class="${q in today ? 'on' : ''}"></i>`).join('')
+      + `<span>${done === this.Q.length ? 'All answered today ✓' : `${done} of ${this.Q.length} answered today`}</span>`;
+    $('jOpen').textContent = done === this.Q.length ? 'Edit today ›' : 'Answer today ›';
+    $('jOpen').onclick = () => Detail.openNode('Journal', $('jPage'));
     $('jInsights').innerHTML = this.insights();
   },
+  short: { 'Have any alcoholic drinks?': 'Alcohol', 'Consumed caffeine?': 'Caffeine', 'Ate food close to bedtime?': 'Late meal',
+    'Read (non-screened device) while in bed?': 'Reading in bed', 'Consumed protein?': 'Protein', 'Used a screen in bed?': 'Screen in bed' },
   // Recovery from the wake-up the morning after a journal day.
   recAfter(dayStr) {
     const t = Date.parse(dayStr) / 1000 + 86400;
@@ -4033,42 +4125,111 @@ const Journal = {
     for (const q of this.Q) {
       const yes = [], no = [];
       for (const [d, a] of Object.entries(all)) if (q in a) { const r = this.recAfter(d); if (r != null) (a[q] ? yes : no).push(r); }
-      if (yes.length >= 2 && no.length >= 2) {
-        const diff = Math.round(avg(yes) - avg(no));
-        out.push(`<div class="ins"><b style="color:${diff >= 0 ? 'var(--green)' : 'var(--red)'}">${diff >= 0 ? '+' : ''}${diff}%</b> recovery after “${q.replace('?', '')}” (${yes.length} yes / ${no.length} no days)</div>`);
-      }
+      if (yes.length >= 2 && no.length >= 2) out.push({ q, diff: Math.round(avg(yes) - avg(no)), yes: yes.length, no: no.length });
     }
-    return out.join('') || 'Answer the journal for a while (at least 2 yes and 2 no days per question) and the effect on your recovery shows here.';
+    if (!out.length) return '<div class="fine">Answer the journal for a while (at least 2 yes and 2 no days per question) and what helps or hurts your recovery shows here.</div>';
+    const max = Math.max(5, ...out.map(o => Math.abs(o.diff)));
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return '<div class="hx-iaxis"><span>Worse</span><span>Better</span></div>' + out.sort((a, b) => b.diff - a.diff).map(o => {
+      const w = Math.abs(o.diff) / max * 50, pos = o.diff >= 0;
+      return `<div class="hx-irow"><span>${esc(this.short[o.q] || o.q.replace('?', ''))}<small>${o.yes} yes · ${o.no} no days</small></span>`
+        + `<div class="hx-ibar">${o.diff ? `<i class="${pos ? 'p' : 'n'}" style="${pos ? 'left' : 'right'}:50%;width:${w}%"></i>` : ''}</div>`
+        + `<b style="color:${o.diff > 0 ? 'var(--green)' : o.diff < 0 ? '#ff6b84' : 'var(--muted)'}">${pos ? '+' : ''}${o.diff}%</b></div>`;
+    }).join('');
+  },
+};
+
+// Trends as records and streaks: the best (or lowest, for resting heart rate) day of each metric in the
+// chosen window, with a small line marking where it happened. A tile opens the full charts.
+const Records = {
+  render(series, N, nights) {
+    const by = name => series.find(s => s[0] === name)?.[1].filter(p => p.v != null) || [];
+    const fmtSleep = h => `${Math.floor(h)}h ${String(Math.round(h % 1 * 60)).padStart(2, '0')}m`;
+    const defs = [
+      ['Recovery', 'Best recovery', '★', '#16ec8c', 1, v => `${Math.round(v)}%`],
+      ['HRV', 'Highest HRV', '♥', '#2ee6c5', 1, v => `${Math.round(v)} ms`],
+      ['Resting HR', 'Lowest resting HR', '↓', '#ff5a74', -1, v => `${Math.round(v)} bpm`],
+      ['Hours of sleep', 'Longest sleep', '☾', '#7ba1ff', 1, fmtSleep],
+      ['Day strain', 'Hardest day', 'ϟ', '#2aa6ff', 1, v => (+v).toFixed(1)],
+      ['Steps', 'Most steps', '↗', '#ffd166', 1, v => Math.round(v).toLocaleString()],
+    ];
+    $('records').innerHTML = defs.map(([name, label, ic, col, dir, f]) => {
+      const pts = by(name), idx = series.findIndex(s => s[0] === name);
+      const head = `<div class="hx-rth"><span class="hx-ric" style="background:${col}22;color:${col}">${ic}</span><span class="hx-rlab">${label}</span></div>`;
+      if (!pts.length) return `<div class="hx-rt" data-tr="${idx}">${head}<b>–</b><small>No data yet</small></div>`;
+      let k = 0; pts.forEach((p, i) => { if (dir > 0 ? p.v >= pts[k].v : p.v <= pts[k].v) k = i; });
+      const when = new Date(pts[k].t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      return `<div class="hx-rt" data-tr="${idx}">${head}<b>${f(pts[k].v)}</b><small>${when}</small>${this.spark(pts.map(p => p.v), k, col)}</div>`;
+    }).join('');
+    $('records').querySelectorAll('.hx-rt').forEach(t => t.onclick = () => this.open(+t.dataset.tr));
+    $('allTrends').onclick = () => this.open(-1);
+    // green streak: nights in a row with recovery 67% or more
+    const recs = nights.map(v => v.rec ?? v.whoop).filter(v => v != null);
+    let cur = 0; for (let i = recs.length - 1; i >= 0 && recs[i] >= 67; i--) cur++;
+    let best = 0, run = 0; recs.slice(-N).forEach(v => { run = v >= 67 ? run + 1 : 0; best = Math.max(best, run); });
+    const fl = '<svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 2.5 2.5 2.5 4C13 8 12 6 12 3z"/></svg>';
+    $('streak').innerHTML = !recs.length ? '' : cur >= 2
+      ? `<div class="hx-streak">${fl}<div><b>${cur} green days in a row</b><small>Best in the last ${N} days: ${best} · green = recovery 67%+</small></div></div>`
+      : best >= 2 ? `<div class="hx-streak">${fl}<div><b>Best green streak: ${best} days</b><small>In the last ${N} days · green = recovery 67%+</small></div></div>` : '';
+  },
+  spark(vals, k, col) {
+    const w = 140, h = 26, lo = Math.min(...vals), hi = Math.max(...vals), n = vals.length;
+    const pt = (v, i) => [n > 1 ? i / (n - 1) * w : w / 2, h - 3 - (v - lo) / (hi - lo || 1) * (h - 6)];
+    const pts = vals.map(pt); let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < n; i++) { const mx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1); d += ` C${mx},${pts[i - 1][1].toFixed(1)} ${mx},${pts[i][1].toFixed(1)} ${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`; }
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`
+      + `<circle cx="${pts[k][0].toFixed(1)}" cy="${pts[k][1].toFixed(1)}" r="4" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  },
+  // Full charts page, scrolled to one chart (or the top for -1).
+  open(i) {
+    Detail.openNode('Trends', $('trendPage'), () => requestAnimationFrame(() => {
+      Health.drawTrends?.();
+      const el = i >= 0 && $('tr' + i); if (el) el.closest('.trend').scrollIntoView({ block: 'center' });
+    }));
   },
 };
 
 // Health monitor: each vital from last night against the mean and spread of your previous nights.
 const HealthMon = {
-  render(night = Sleep.night) {
+  // A dial: grey track, green arc for your usual range (mean ± 1 SD of the last 30 nights, the middle
+  // third of the dial), and a needle for last night.
+  dial(name, v, unit, dec, st) {
+    const P = (t, r) => [50 + r * Math.cos(Math.PI * (1 - t)), 50 - r * Math.sin(Math.PI * (1 - t))].map(x => x.toFixed(1));
+    let g = '<path d="M12 50 A38 38 0 0 1 88 50" fill="none" stroke="#1d2124" stroke-width="8" stroke-linecap="round"/>';
+    if (st) {
+      const [x1, y1] = P(1 / 3, 38), [x2, y2] = P(2 / 3, 38), [nx, ny] = P(st.pos, 30), c = st.ok ? '#fff' : 'var(--amber)';
+      g += `<path d="M${x1} ${y1} A38 38 0 0 1 ${x2} ${y2}" fill="none" stroke="#16ec8c" stroke-opacity=".45" stroke-width="8"/>`
+        + `<line x1="50" y1="50" x2="${nx}" y2="${ny}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="${c}"/>`;
+    }
+    return `<div class="hx-dial"><svg viewBox="0 0 100 58">${g}</svg><b class="${st && !st.ok ? 'w' : ''}">${v == null ? '–' : (+v).toFixed(dec)}${v == null ? '' : `<small> ${unit}</small>`}</b><span>${name}</span></div>`;
+  },
+  render(night = Sleep.night, spo2 = '') {
     const n = night, el = $('hmList');
-    if (!n) { el.innerHTML = `<div class="fine">${night === null && View.off ? 'No night saved for this day.' : 'Sync last night to see this.'}</div>`; $('hmSub').textContent = 'Last night against your own usual range'; return; }
+    $('hmSub').textContent = spo2;
+    if (!n) { el.innerHTML = `<div class="fine" style="grid-column:1/-1">${night === null && View.off ? 'No night saved for this day.' : 'Sync last night to see this.'}</div>`; return; }
     const all = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end).sort((a, b) => b.end - a.end).slice(0, 30);
     const own = all.filter(v => !v.fromWhoop);
+    // name, value, history, unit, decimals, which way is good (1 higher, -1 lower, 0 neither)
     const defs = [
-      ['HRV', n.recHrv || n.hrv, own.map(v => v.hrv), 'ms', 0],
-      ['Resting heart rate', n.resting, own.map(v => v.rhr), 'bpm', 0],
-      ['Respiratory rate', n.resp && +n.resp, all.map(v => v.resp), 'rpm', 1],
-      ['Skin temperature', n.temp && +n.temp, all.map(v => v.temp), '°C', 1],
+      ['HRV', n.recHrv || n.hrv, own.map(v => v.hrv), 'ms', 0, 1],
+      ['Resting HR', n.resting, own.map(v => v.rhr), 'bpm', 0, -1],
+      ['Breathing', n.resp && +n.resp, all.map(v => v.resp), 'rpm', 1, 0],
+      ['Skin temp', n.temp && +n.temp, all.map(v => v.temp), '°C', 1, 0],
+      ['Sleep', n.perf, all.map(v => v.perf), '%', 0, 1],
     ];
-    let inRange = 0, judged = 0;
-    el.innerHTML = defs.map(([name, v, hist, unit, dec]) => {
+    let inRange = 0, judged = 0; const notes = [];
+    const tiles = defs.map(([name, v, hist, unit, dec, good]) => {
       const h = hist.filter(x => x != null && !isNaN(x));
-      if (v == null || h.length < 5) return `<div class="hm"><div class="hmt"><b>${name}</b><span>${v == null ? '–' : (+v).toFixed(dec) + ' ' + unit}</span></div><div class="fine">Needs 5 earlier nights to show a range.</div></div>`;
-      const mean = h.reduce((a, b) => a + b, 0) / h.length, sd = Math.sqrt(h.reduce((a, b) => a + (b - mean) ** 2, 0) / h.length) || 0.1;
-      const lo = mean - sd, hi = mean + sd, min = mean - 3 * sd, span = 6 * sd;
-      const pos = Math.max(0, Math.min(100, (v - min) / span * 100)), ok = v >= lo && v <= hi;
+      if (v == null || h.length < 5) return this.dial(name, v, unit, dec, null);
+      const mean = h.reduce((a, b) => a + +b, 0) / h.length, sd = Math.sqrt(h.reduce((a, b) => a + (b - mean) ** 2, 0) / h.length) || 0.1;
+      const ok = v >= mean - sd && v <= mean + sd, pos = Math.max(0, Math.min(1, (v - (mean - 3 * sd)) / (6 * sd)));
       judged++; if (ok) inRange++;
-      return `<div class="hm"><div class="hmt"><b>${name}</b><span style="color:${ok ? 'var(--green)' : 'var(--amber)'}">${(+v).toFixed(dec)} ${unit}</span></div>
-        <div class="hmbar"><i class="hmrange" style="left:33.3%;width:33.4%"></i><i class="hmdot" style="left:${pos}%;background:${ok ? 'var(--green)' : 'var(--amber)'};color:${ok ? 'var(--green)' : 'var(--amber)'}"></i></div>
-        <div class="hmlab"><span>${lo.toFixed(dec)}</span><span>usual range</span><span>${hi.toFixed(dec)}</span></div></div>`;
-    }).join('');
-    $('hmSub').innerHTML = 'Last night against your own usual range' + (!judged ? ''
-      : `<br><span class="hmpill ${inRange === judged ? 'ok' : 'warn'}">${inRange === judged ? `✓ All ${judged} metrics in range` : `! ${judged - inRange} of ${judged} outside your range`}</span>`);
+      else { const hi = v > mean; notes.push(`${name} ${hi ? 'high' : 'low'}${good === 0 ? '' : (hi === (good > 0)) ? ', a good sign' : ', take it easy'}`); }
+      return this.dial(name, v, unit, dec, { ok, pos });
+    });
+    const sum = !judged ? '<b class="w">–</b><span>normal</span><em>Needs 5 earlier nights</em>'
+      : `<b class="${inRange === judged ? '' : 'w'}">${inRange}/${judged}</b><span>normal</span><em>${notes.length ? notes.join('. ') : 'All in your usual range'}</em>`;
+    el.innerHTML = tiles.join('') + `<div class="hx-dial sum">${sum}</div>`;
   },
 };
 
@@ -4085,16 +4246,28 @@ const Week = {
         rec: avg(ns.map(v => v.fromWhoop ? v.whoop : v.rec).filter(v => v != null)), hrv: avg(ns.filter(v => !v.fromWhoop).map(v => v.hrv)), strain: avg(ds) };
     };
     const a = span(7, 0), b = span(14, 7);
-    const cell = (v, prev, l, f, unit = '', better = 1) => {
-      const d = v != null && prev != null ? v - prev : null;
-      const c = better === 0 ? 'var(--muted)' : d > 0 ? 'var(--green)' : 'var(--amber)';
-      const arrow = d == null || Math.abs(d) < 0.05 ? '' : `<small style="color:${c}"> ${d > 0 ? '▲' : '▼'}${f(Math.abs(d))}</small>`;
-      return `<div><b>${v == null ? '–' : f(v) + unit}${arrow}</b><span>${l}</span></div>`;
-    };
-    const hm = v => { const m = Math.round(v * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-    const r0 = v => Math.round(v), r1 = v => v.toFixed(1);
-    $('weekGrid').innerHTML = cell(a.sleep, b.sleep, 'Avg sleep', hm) + cell(a.perf, b.perf, 'Sleep perf.', r0, '%')
-      + cell(a.rec, b.rec, 'Avg recovery', r0, '%') + cell(a.strain, b.strain, 'Avg strain', r1, '', 0) + cell(a.hrv, b.hrv, 'HRV (this page)', r0);
+    const hm = v => { const m = Math.round(v * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
+    const dm = v => { const m = Math.round(v * 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+    const r0 = v => `${Math.round(v)}`, r1 = v => v.toFixed(1);
+    // label, this week, last week, format, change format, unit, which way is good (0 = neither)
+    const rows = [['Sleep', a.sleep, b.sleep, hm, dm, '', 1], ['Sleep perf.', a.perf, b.perf, r0, r0, '%', 1], ['Recovery', a.rec, b.rec, r0, r0, '%', 1],
+      ['Strain', a.strain, b.strain, r1, r1, '', 0], ['HRV', a.hrv, b.hrv, r0, r0, ' ms', 1]];
+    let wonThis = 0, wonLast = 0, top = null;
+    const html = rows.map(([l, now, prev, f, fd, u, good]) => {
+      const has = now != null && prev != null, d = has ? now - prev : 0, pct = has && prev ? Math.abs(d) / Math.abs(prev) * 100 : 0;
+      const tie = !has || pct < 1, thisBetter = !tie && good !== 0 && (d > 0) === (good > 0), lastBetter = !tie && good !== 0 && !thisBetter;
+      if (thisBetter) wonThis++; if (lastBetter) wonLast++;
+      if (!tie && good !== 0 && (!top || pct > top.pct)) top = { pct, txt: `${l} ${fd(Math.abs(d))}${u.trim()} ${d > 0 ? 'higher' : 'lower'} this week` };
+      const w = Math.min(48, 6 + pct * 2), right = d > 0;
+      const bar = tie ? '' : `<i style="${right ? 'left' : 'right'}:50%;width:${w}%;background:${good === 0 ? '#5c636a' : thisBetter ? 'linear-gradient(90deg,#16ec8c33,#16ec8c)' : 'linear-gradient(270deg,#ff3b5c33,#ff6b84)'}"></i>`;
+      // with neither better, the bar points at the higher week
+      const barN = tie || good !== 0 ? bar : `<i style="${right ? 'left' : 'right'}:50%;width:${w}%;background:#5c636a"></i>`;
+      return `<div class="hx-hrow"><b class="${thisBetter ? 'lose' : ''}">${prev == null ? '–' : f(prev) + u}</b><div class="hx-hm"><span>${l}</span><div class="hx-tug">${barN}</div></div><b class="${lastBetter ? 'lose' : ''}">${now == null ? '–' : f(now) + u}</b></div>`;
+    }).join('');
+    const any = rows.some(r => r[1] != null && r[2] != null);
+    $('weekScore').innerHTML = `<div class="hx-score"><div><small>LAST WEEK</small><b class="${wonLast < wonThis ? 'lo' : ''}">${wonLast}</b></div><em>–</em><div><small>THIS WEEK</small><b class="${wonThis < wonLast ? 'lo' : ''}">${wonThis}</b></div></div>`
+      + `<p class="hx-scoreline">${!any ? 'Needs two weeks of nights to compare.' : (wonThis > wonLast ? 'This week is ahead.' : wonThis < wonLast ? 'Last week is ahead.' : 'Level so far.') + (top ? ` Biggest change: ${top.txt}.` : '')}</p>`;
+    $('weekGrid').innerHTML = html;
   },
 };
 
@@ -4175,11 +4348,17 @@ const Detail = {
     $('dash').querySelectorAll('button').forEach(b => b.onclick = () => this.trend(b.dataset.k));
   },
   open(title, html, after) {
+    this.restore();
     $('detailTitle').textContent = title; $('detailBody').innerHTML = html;
     $('detail').classList.remove('hidden'); $('detail').scrollTop = 0; document.body.classList.add('noscroll');
     if (after) after();
   },
-  close() { $('detail').classList.add('hidden'); document.body.classList.remove('noscroll'); },
+  close() { this.restore(); $('detail').classList.add('hidden'); document.body.classList.remove('noscroll'); },
+  // Show a part of the page (the journal questions, cycle form, full trend charts) as this page,
+  // keeping its elements and handlers; it goes back to its hidden holder when the page closes.
+  moved: null,
+  openNode(title, node, after) { this.open(title, ''); this.moved = node; $('detailBody').appendChild(node); if (after) after(); },
+  restore() { if (this.moved) { $('healthHold').appendChild(this.moved); this.moved = null; } },
 
   // ---- Strain tab: zone rows under the ring, and the weekly bars ----
   zoneRows() {
@@ -4502,7 +4681,9 @@ const Cycle = {
       const c = this.data(); if (!c.periods.some(p => p.start === s)) c.periods.push({ start: s, end: e });
       store.set('cycle', c); $('cyPS').value = ''; $('cyPE').value = ''; this.render();
     };
-    $('homeCycle').onclick = () => { SwipeBack.from = 'home'; showTab('health'); $('cycleCard').scrollIntoView(); };
+    const openCycle = () => Detail.openNode('Cycle', $('cycleCard'), () => requestAnimationFrame(() => this.render()));
+    $('homeCycle').onclick = openCycle; $('cycleMini').onclick = openCycle;
+    $('stressMini').onclick = () => Detail.stress();
     this.render();
   },
   render() {
@@ -4510,10 +4691,15 @@ const Cycle = {
     if (!i) {
       $('homeCycleV').textContent = '–'; $('homeCycleSub').textContent = 'Add your last period';
       $('cyDay').textContent = '–'; $('cyPhase').textContent = 'Add your last period to begin'; $('cyNext').textContent = '';
+      $('cyMiniDay').textContent = '–'; $('cyMiniPhase').textContent = 'Not set up'; $('cyMiniNext').textContent = 'Tap to add a period';
+      $('cyArc').setAttribute('stroke-dasharray', '0 100');
     } else {
       const late = i.toNext < 0, nxt = late ? `Period expected ${-i.toNext} day${i.toNext === -1 ? '' : 's'} ago` : i.toNext === 0 ? 'Period expected today' : `Next period in ${i.toNext} day${i.toNext === 1 ? '' : 's'} (${fm(i.next)})`;
       $('homeCycleV').textContent = `Day ${i.day}`; $('homeCycleSub').textContent = `${i.phase} · ${nxt}`;
       $('cyDay').textContent = `Day ${i.day}`; $('cyPhase').textContent = i.phase;
+      $('cyMiniDay').textContent = i.day; $('cyMiniPhase').textContent = i.phase.replace(' window', '');
+      $('cyMiniNext').textContent = late ? `Period ${-i.toNext}d late` : i.toNext === 0 ? 'Period due today' : `Period in ${i.toNext} day${i.toNext === 1 ? '' : 's'}`;
+      $('cyArc').setAttribute('stroke-dasharray', `${Math.min(100, i.day / i.len * 100).toFixed(1)} 100`);
       $('cyNext').textContent = `${nxt}. Average cycle ${i.len} days, period ${i.plen} days${i.cycles ? '' : ' (default until you log two periods)'}.`
         + (i.phase === 'Luteal' || i.phase === 'Follicular' ? ` Ovulation is expected around day ${i.ov}.` : '');
     }
