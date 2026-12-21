@@ -351,7 +351,8 @@ body.noscroll{overflow:hidden}
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
   /* A dark strip behind the clock and battery, so the page scrolls under it instead of colliding with them */
-  #sbShade { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: rgba(7,8,9,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 55; pointer-events: none; }
+  #sbShade { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: rgba(7,8,9,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 55; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  body.scrolled #sbShade { opacity: 1; }
   #pullRefresh { position: fixed; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
     display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card);
     border: 1px solid var(--line, #23272b); box-shadow: 0 2px 10px rgba(0,0,0,.35); z-index: 70; opacity: 0; pointer-events: none; }
@@ -2833,6 +2834,8 @@ const PullRefresh = {
     this.reset();
   },
 };
+// The strip behind the clock only shows once the page has scrolled, so at the top nothing covers the page.
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 4), { passive: true });
 document.addEventListener('touchstart', e => PullRefresh.onStart(e), { passive: true });
 document.addEventListener('touchmove', e => PullRefresh.onMove(e), { passive: false });
 document.addEventListener('touchend', () => PullRefresh.onEnd());
