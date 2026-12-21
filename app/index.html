@@ -35,7 +35,7 @@
     margin: 0 auto; max-width: 560px; color: var(--text);
     background: linear-gradient(180deg, #2c353d 0, #1d252b 420px, var(--bg) 900px) no-repeat, var(--bg);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    padding: max(6px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    padding: max(6px, calc(env(safe-area-inset-top) - 10px)) 16px max(24px, env(safe-area-inset-bottom));
     -webkit-tap-highlight-color: transparent;
   }
   .caps, h1, h2, .label, .stat span, .sleep-grid span, .ring-label, button, .zrow .zname, .sub-caps {
