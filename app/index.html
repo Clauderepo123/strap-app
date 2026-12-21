@@ -667,7 +667,6 @@ body.noscroll{overflow:hidden}
   .mstrap .mt b { font-size: 18px; }
   .mstat { --sc: var(--muted); display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: color-mix(in srgb, var(--sc) 30%, #fff); margin-top: 2px; }
   .mstat i { width: 6px; height: 6px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 8px var(--sc); flex: none; }
-  .mstat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
   .mbtns button { margin: 0; padding: 10px 0; border-radius: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; background: #ffffff10; color: #fff; border: 0;
     display: flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -964,7 +963,7 @@ body.noscroll{overflow:hidden}
 <div class="fh"><h1 class="fttl">Friends</h1><button class="fadd hidden" id="fAddBtn" aria-label="Add friends">+ Add</button></div>
 <div class="card hidden" id="fStart"><h2>Compare with friends</h2>
   <small class="sub">Add friends who use Strap HR and see who's most recovered, slept longest or pushed hardest today.</small>
-  <p class="fine">Make a profile first. It stays on this phone, and only daily summary numbers are shared, only with friends you add. Never your raw heart rate, location or journal.</p>
+  <p class="fine">Make a profile first. It stays on this phone, and only daily summary numbers are shared, only with people who have your friend code. Never your raw heart rate, location or journal.</p>
   <button id="fMake">Create your profile</button></div>
 <div class="hidden" id="fMain">
   <div class="fseg" id="fChips"></div>
@@ -1035,18 +1034,18 @@ body.noscroll{overflow:hidden}
     The app then knows exactly which part of the strap's data is the step count.</div>
 </div>
 <div class="card" id="backupPage"><h2>Back up and restore</h2>
-  <small class="sub">Saves your settings, nights, journal, friends and account to a file you can keep (for example in Files or iCloud Drive), and loads it back on this or another phone.</small>
+  <small class="sub">Copies your settings, nights, journal, friends and account as text you can save in Notes or send to yourself, and loads it back on this or another phone. It includes your recovery code, so keep it private.</small>
   <div class="row" style="margin-top:12px">
-    <button class="secondary" id="backupBtn">Back up settings</button>
+    <button class="secondary" id="backupBtn">Back up</button>
     <button class="secondary" id="restoreBtn">Restore backup</button>
   </div>
   <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
 </div>
 <div class="card" id="dbgPage">
-    <div class="switch" style="margin-top:10px">
+    <label class="switch">
       <div>Capture raw packets<small>For decoding sleep, temperature and SpO2 later</small></div>
-      <input type="checkbox" id="rawToggle">
-    </div>
+      <span class="sw"><input type="checkbox" id="rawToggle"><i></i></span>
+    </label>
     <div class="packet" id="packet">No heart rate message yet.</div>
     <div class="row" style="margin-top:10px">
       <button class="secondary" id="exportRaw">Export raw</button>
@@ -1731,10 +1730,10 @@ const STATUS = {
   choosing: ['Choose your strap in the list…', 'var(--amber)'],
   connecting: ['Connecting…', 'var(--amber)'],
   setup: ['Setting up…', 'var(--amber)'],
-  pairing: ['Pairing mode needed: see More > log', 'var(--amber)'],
+  pairing: ['Pairing mode needed. The steps are in the log under Debug and strap tools', 'var(--amber)'],
   live: ['Live', 'var(--green)'],
   nodata: ['Connected, but the strap sends no heart rate', 'var(--orange)'],
-  needswhoop: ['Strap needs one WHOOP app session — see below', 'var(--orange)'],
+  needswhoop: ['Strap needs one WHOOP app session. See the card on Home', 'var(--orange)'],
   lost: ['Connection lost — reconnecting…', 'var(--orange)'],
 };
 // Short words for the status chip in the top bar.
@@ -3079,16 +3078,22 @@ const TopBar = {
   render() {
     const now = new Date(), h = now.getHours(), a = Friends.acct();
     $('tbDate').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
-    $('tbHello').textContent = (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (a?.name?.trim() ? `, ${a.name.trim().split(/\s+/)[0]}` : '');
+    const first = a?.name?.trim().split(/\s+/)[0];
+    this.hello = [h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', first]; this.fit();
     $('tbMe').innerHTML = a ? Friends.avatar({ ...a, me: false }, 32)
       : '<span class="fav" style="width:32px;height:32px;border-color:#ffffff30;background:#ffffff10;color:#c9d1d9"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg></span>';
     this.week();
+  },
+  // Keep the name readable next to a wide status chip: smaller type first, then a shorter greeting.
+  fit() {
+    const el = $('tbHello'), [g, n] = this.hello || ['Hello', ''], over = () => el.scrollWidth > el.clientWidth;
+    for (const t of n ? [`${g}, ${n}`, `Hi, ${n}`, n] : [g]) for (const px of [22, 20, 18]) { el.textContent = t; el.style.fontSize = px + 'px'; if (!over()) return; }
   },
   // The 7 days around the day on screen; each dot is that night's recovery colour.
   week() {
     const el = $('tbWeek'), show = this.page === 'home' || this.page === 'health';
     el.classList.toggle('hidden', !show); if (!show) return;
-    const end = Math.floor(View.off / 7) * 7, nights = store.get('nights', {}), oldest = View.oldest() - 86400000;
+    const end = Math.floor(View.off / 7) * 7, nights = store.get('nights', {}), oldest = View.oldest();
     const days = [...Array(7)].map((_, i) => { const o = end + 6 - i, d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - o); return { o, d }; });
     const col = d => { const n = nights[d.toDateString()], r = n ? (n.rec ?? n.whoop ?? null) : null;
       return r == null ? 'transparent' : r >= 67 ? 'var(--green)' : r >= 34 ? 'var(--amber)' : 'var(--red)'; };
@@ -3099,8 +3104,10 @@ const TopBar = {
     el.querySelectorAll('button').forEach(b => b.onclick = () => { const o = +b.dataset.o; if (o !== View.off) { View.off = o; View.go(0); } });
   },
   init() {
-    $('tbChip').onclick = () => { showTab('more'); $('strapCard').scrollIntoView({ behavior: 'smooth' }); };
-    $('tbMe').onclick = () => { if (!Friends.acct()) { Onboard.open(); return; } showTab('more'); $('acctCard').scrollIntoView({ behavior: 'smooth' }); };
+    // Both cards sit at the top of More; scrolling to them would slide them under the phone's status bar.
+    $('tbChip').onclick = () => { SwipeBack.from = null; showTab('more'); };
+    $('tbMe').onclick = () => { if (!Friends.acct()) { Onboard.open(); return; } SwipeBack.from = null; showTab('more'); };
+    if (window.ResizeObserver) new ResizeObserver(() => this.fit()).observe($('tbChip'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.render(); });
     setInterval(() => this.render(), 10 * 60e3);
     this.render();
@@ -4472,6 +4479,7 @@ const Relay = {
   base: 'https://ntfy.sh',
   ABC: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   rand(n) { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => this.ABC[x & 31]).join(''); },
+  isCode(c) { return typeof c === 'string' && /^[A-HJ-NP-Z2-9]{10}$/.test(c); },
   clean(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
   async sha(t) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))); },
   hex(b) { return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -4549,14 +4557,14 @@ const Friends = {
     let prof = null;
     try { for (const m of await Relay.poll([me.out], 'all')) { const o = await Relay.open(c, m.message); if (o?.t === 'stats') prof = o; } } catch {}
     store.set('fAcct', { s, c, name: prof?.n || name || 'Me', col: prof?.c || '#ffffff', photo: null });
-    for (const k of ['fPoll', 'fPushed', 'fPhotoAt', 'fHello']) localStorage.removeItem(k);
+    for (const k of ['fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone']) localStorage.removeItem(k);
     this.render(); Account.render(); this.tick(true);
     return !!prof;
   },
   async deleteAccount() {
     const a = this.acct(); if (!a) return;
     for (const f of Object.values(this.list())) try { await this.send(f.code, { t: 'bye', code: a.c }); } catch {}
-    for (const k of ['fAcct', 'fFriends', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello']) localStorage.removeItem(k);
+    for (const k of ['fAcct', 'fFriends', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone']) localStorage.removeItem(k);
     this.render(); Account.render();
   },
   // ---- sending ----
@@ -4570,59 +4578,80 @@ const Friends = {
       await Relay.post(me.out, await Relay.seal(a.c, { t: 'stats', n: a.name, c: a.col, s, at: Date.now() }));
       store.set('fPushed', { sig, at: Date.now() });
     }
+    // The relay forgets after about 12 hours, so the photo is sent again before that; removing it is sent too.
     const ph = store.get('fPhotoAt', {}), psig = a.photo ? a.photo.length + ':' + a.photo.slice(-24) : 'none';
-    if (a.photo && (ph.sig !== psig || Date.now() - (ph.at || 0) > 24 * 3600e3)) {
-      const small = await this.shrink(a.photo, 44);
+    if (a.photo ? ph.sig !== psig || Date.now() - (ph.at || 0) > 10 * 3600e3 : ph.sig && ph.sig !== 'none') {
+      const small = a.photo ? await this.shrink(a.photo, 72, 2600) : null;
       await Relay.post(me.out, await Relay.seal(a.c, { t: 'photo', p: small, at: Date.now() }));
       store.set('fPhotoAt', { sig: psig, at: Date.now() });
     }
     // once a day, tell every friend we're still here (rebuilds their list if they restored their account)
     if (Date.now() - store.get('fHello', 0) > 20 * 3600e3) {
-      for (const f of Object.values(this.list())) await this.send(f.code, this.hello());
-      store.set('fHello', Date.now());
+      let failed = 0;
+      for (const f of Object.values(this.list())) try { await this.send(f.code, this.hello()); } catch { failed++; }
+      store.set('fHello', Date.now() - (failed ? 19 * 3600e3 : 0));   // some didn't go out: try again in an hour
     }
   },
   // ---- receiving ----
+  // What arrives was written by someone else's phone, so only the shapes we expect are kept.
+  cleanStats(s) {
+    const num = v => typeof v === 'number' && isFinite(v) ? v : null, out = { day: /^\d{4}-\d\d-\d\d$/.test(s?.day) ? s.day : null };
+    for (const k of ['rec', 'strain', 'sleep', 'hrv', 'rhr', 'steps']) if (s && k in s) out[k] = num(s[k]);
+    for (const k of ['recWeek', 'strainWeek', 'sleepWeek']) if (Array.isArray(s?.[k])) out[k] = [...Array(7)].map((_, i) => num(s[k][i]));
+    return out;
+  },
   async receive() {
     const a = this.acct(); if (!a) return;
-    const list = this.list(), me = await Relay.keys(a.c), polled = store.get('fPoll', {});
-    const topics = [me.inbox], owner = { [me.inbox]: null };
-    for (const f of Object.values(list)) { const k = await Relay.keys(f.code); topics.push(k.out); owner[k.out] = f.code; }
-    const fresh = topics.filter(t => !polled[t]), old = topics.filter(t => polled[t]);
-    const since = old.length ? Math.min(...old.map(t => polled[t])) - 120 : 0;
+    const me = await Relay.keys(a.c), owner = { [me.inbox]: a.c }, outOf = {}, before = store.get('fPoll', {});
+    for (const c of Object.keys(this.list())) { const k = await Relay.keys(c); owner[k.out] = c; outOf[c] = k.out; }
+    const topics = Object.keys(owner), fresh = topics.filter(t => !before[t]), old = topics.filter(t => before[t]);
+    const since = old.length ? Math.min(...old.map(t => before[t])) - 120 : 0;
     const msgs = [...(fresh.length ? await Relay.poll(fresh, 'all') : []), ...(old.length ? await Relay.poll(old, since) : [])].sort((x, y) => x.time - y.time);
-    for (const m of msgs) {
+    const got = []; for (const m of msgs) if (owner[m.topic]) got.push([m, await Relay.open(owner[m.topic], m.message)]);
+    if (this.acct()?.c !== a.c) return;
+    // Nothing below waits until the list is saved, so adding or removing someone meanwhile isn't undone.
+    const list = this.list(), polled = store.get('fPoll', {}), gone = store.get('fGone', {}), seen = new Set(store.get('fSeen', [])), hi = new Set(), bye = new Set();
+    for (const [m, o] of got) {
       polled[m.topic] = Math.max(polled[m.topic] || 0, m.time);
       if (m.topic === me.inbox) {
-        const o = await Relay.open(a.c, m.message); if (!o || !o.code || o.code === a.c) continue;
+        if (m.id) { if (seen.has(m.id)) continue; seen.add(m.id); }
+        if (!o || !Relay.isCode(o.code) || o.code === a.c) continue;
         if (o.t === 'hello') {
-          const was = list[o.code];
+          if (gone[o.code]) { bye.add(o.code); continue; }   // you removed them and their app missed it: tell it again
+          const was = list[o.code]; if (!was && Object.keys(list).length >= 100) continue;
           list[o.code] = { ...(was || { added: Date.now() }), code: o.code, name: String(o.n || 'Friend').slice(0, 24), col: this.COLS.includes(o.c) ? o.c : '#ff9f0a' };
-          if (!was) { this.saveList(list); try { await this.send(o.code, this.hello()); } catch {} }   // their numbers are fetched next time, from everything the relay holds
-        } else if (o.t === 'bye' && list[o.code] && (list[o.code].added || 0) < m.time * 1000) delete list[o.code];
+          if (!was) hi.add(o.code);   // their numbers are fetched next time, from everything the relay holds
+        } else if (o.t === 'bye' && list[o.code] && (list[o.code].added || 0) < m.time * 1000 + 1000) { delete list[o.code]; delete polled[outOf[o.code]]; hi.delete(o.code); }
         continue;
       }
-      const code = owner[m.topic], f = code && list[code]; if (!f) continue;
-      const o = await Relay.open(code, m.message); if (!o) continue;
-      if (o.t === 'stats' && (o.at || 0) >= (f.at || 0) && o.at <= Date.now() + 3600e3) Object.assign(f, { stats: o.s || {}, at: o.at, name: String(o.n || f.name).slice(0, 24), col: this.COLS.includes(o.c) ? o.c : f.col });
-      if (o.t === 'photo' && typeof o.p === 'string' && o.p.startsWith('data:image/jpeg;base64,') && o.p.length < 4000) f.photo = o.p;
+      const f = list[owner[m.topic]]; if (!f || !o) continue;
+      if (o.t === 'stats' && typeof o.at === 'number' && o.at >= (f.at || 0) && o.at <= Date.now() + 3600e3) Object.assign(f, { stats: this.cleanStats(o.s), at: o.at, name: String(o.n || f.name).slice(0, 24), col: this.COLS.includes(o.c) ? o.c : f.col });
+      if (o.t === 'photo') { if (o.p === null) f.photo = null; else if (typeof o.p === 'string' && o.p.startsWith('data:image/jpeg;base64,') && o.p.length < 4000) f.photo = o.p; }
     }
-    for (const t of topics) polled[t] ||= Math.floor(Date.now() / 1000) - 60;
-    store.set('fPoll', polled); this.saveList(list);
+    for (const t of topics) if (t === me.inbox || list[owner[t]]) polled[t] ||= Math.floor(Date.now() / 1000) - 60; else delete polled[t];
+    store.set('fPoll', polled); store.set('fSeen', [...seen].slice(-300)); this.saveList(list);
+    if (hi.size) localStorage.removeItem('fPhotoAt');   // a new friend needs the photo too
+    for (const c of hi) try { await this.send(c, this.hello()); } catch {}
+    for (const c of bye) try { await this.send(c, { t: 'bye', code: a.c }); } catch {}
   },
+  // Forget where we'd read up to on someone's topic, so adding them again fetches everything there.
+  async forgetPoll(code) { const k = await Relay.keys(code), p = store.get('fPoll', {}); delete p[k.out]; store.set('fPoll', p); },
   async add(code) {
     const a = this.acct(), c = Relay.clean(code);
     if (c.length !== 10) throw new Error('Friend codes are 10 letters and numbers.');
+    if (!Relay.isCode(c)) throw new Error('Check the code: they never use I, O, 0 or 1.');
     if (c === a.c) throw new Error('That\'s your own code.');
-    const list = this.list();
-    if (list[c]) throw new Error('You\'re already friends.');
-    await this.send(c, this.hello());
-    list[c] = { code: c, name: 'New friend', col: '#ff9f0a', added: Date.now() }; this.saveList(list);
+    if (this.list()[c]) throw new Error('You\'re already friends.');
+    await this.send(c, this.hello()); await this.forgetPoll(c);
+    const list = this.list(), gone = store.get('fGone', {}); delete gone[c]; store.set('fGone', gone);
+    list[c] ||= { code: c, name: 'New friend', col: '#ff9f0a', added: Date.now() }; this.saveList(list);
+    localStorage.removeItem('fPhotoAt');
     try { await this.publish(true); await this.receive(); } catch {}
   },
+  // Removed friends are remembered, so their app announcing itself later doesn't bring them back.
   async remove(code) {
-    const list = this.list(); delete list[code]; this.saveList(list);
-    try { await this.send(code, { t: 'bye', code: this.acct().c }); } catch (e) { log('Friends: ' + e.message); }
+    const list = this.list(), gone = store.get('fGone', {}); delete list[code]; this.saveList(list); gone[code] = Date.now(); store.set('fGone', gone);
+    try { await this.forgetPoll(code); await this.send(code, { t: 'bye', code: this.acct().c }); } catch (e) { log('Friends: ' + e.message); }
   },
   // Push our numbers and fetch friends', quietly; shown on the page if it's open.
   async tick(force = false) {
@@ -4680,16 +4709,16 @@ const Friends = {
     $('fChips').innerHTML = Object.entries(this.M).map(([k, [l]]) => `<button data-m="${k}" class="${k === this.metric ? 'on' : ''}">${l}</button>`).join('');
     $('fChips').querySelectorAll('button').forEach(b => b.onclick = () => { this.metric = b.dataset.m; store.set('fMetric', this.metric); this.render(); });
     const m = this.metric, list = this.ranked(), solo = list.length < 2;
-    const sub = p => p.me ? 'You' : !p.at ? 'Connected · waiting for their first update' : !this.today(p) ? `No numbers today · ${this.ago(p.at)}` : `Updated ${this.ago(p.at)}`;
+    const sub = p => p.me ? (!solo && this.val(p, m) == null ? 'You · nothing yet today' : 'You') : !p.at ? 'Connected · waiting for their first update' : !this.today(p) ? `No numbers today · ${this.ago(p.at)}` : this.val(p, m) == null ? `No ${this.M[m][0] === 'HRV' ? 'HRV' : this.M[m][0].toLowerCase()} shared yet today` : `Updated ${this.ago(p.at)}`;
     const nm = p => p.me ? 'You' : this.esc(p.name), mx = Math.max(...list.map(p => this.val(p, m) ?? 0)) || 1;
-    const top = list.slice(0, 3), order = [top[1], top[0], top[2]], hts = [74, 104, 56], ranks = [2, 1, 3], medal = ['#c9d1d9', '#ffd60a', '#d08a4f'];
-    $('fPod').innerHTML = solo ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.ring(p, m, i === 1 ? 72 : 58)}<span class="fmed" style="background:${medal[i]}">${ranks[i]}</span><b>${nm(p)}</b>
+    const have = list.filter(p => this.val(p, m) != null), top = have.slice(0, 3), order = [top[1], top[0], top[2]], hts = [74, 104, 56], ranks = [2, 1, 3], medal = ['#c9d1d9', '#ffd60a', '#d08a4f'];
+    $('fPod').innerHTML = solo || !have.length ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.ring(p, m, i === 1 ? 72 : 58)}<span class="fmed" style="background:${medal[i]}">${ranks[i]}</span><b>${nm(p)}</b>
       <em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em><div class="fstep" style="height:${hts[i]}px;--c:${this.COLS.includes(p.col) ? p.col : '#ff9f0a'}"></div></div>` : '<div></div>').join('');
-    const rest = solo ? list : list.slice(3);
+    const rest = solo ? list : list.filter(p => !top.includes(p));
     $('fList').innerHTML = rest.map((p, i) => { const v = this.val(p, m);
-      return `<div class="flr${p.me ? ' me' : ''}" data-id="${p.id}"><span class="frk">${solo ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.me ? this.esc(a.name) : nm(p)}</b>${solo ? '' : `<div class="fbar"><i style="width:${v == null ? 0 : Math.max(3, v / mx * 100)}%;background:${this.vcol(m, v)}"></i></div>`}<small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, v)}">${this.fmt(m, v)}</span></div>`; }).join('')
+      return `<div class="flr${p.me ? ' me' : ''}" data-id="${p.id}"><span class="frk">${solo || v == null ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.me ? this.esc(a.name) : nm(p)}</b>${solo ? '' : `<div class="fbar"><i style="width:${v == null ? 0 : Math.max(3, v / mx * 100)}%;background:${this.vcol(m, v)}"></i></div>`}<small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, v)}">${this.fmt(m, v)}</span></div>`; }).join('')
       + (solo ? '<div class="fine" style="margin-top:10px">No friends yet. Tap + Add, or share your code below with friends who use Strap HR.</div>' : '');
-    $('fKey').textContent = solo ? '' : `Ring = today's ${this.M[m][0].toLowerCase()}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
+    $('fKey').textContent = solo ? '' : !have.length ? 'Nobody has a number for this yet today. It fills in after a sync.' : `Ring = today's ${m === 'hrv' ? 'HRV' : this.M[m][0].toLowerCase()}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
     document.querySelectorAll('#fPod .fpc, #fList .flr').forEach(el => el.onclick = () => { const p = list.find(x => x.id === el.dataset.id); if (p && !p.me) this.compare(p); else if (p) this.addPage(); });
   },
   compare(f) {
@@ -4716,7 +4745,7 @@ const Friends = {
       <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
       <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
       ${week}<button class="danger" id="fRemove">Remove ${F} as a friend</button>`, () => {
-      $('fRemove').onclick = async () => { if (!confirm(`Remove ${f.name}? You'll both stop seeing each other's numbers.`)) return;
+      $('fRemove').onclick = async () => { if (!confirm(`Remove ${f.name}? You'll both stop seeing each other's numbers. To reconnect later, add their code again.`)) return;
         await this.remove(f.code); Detail.close(); this.render(); Account.render(); };
     });
   },
@@ -4735,7 +4764,7 @@ const Friends = {
       <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XX"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div>
       ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${this.esc(f.name)}</b><small>Connected · waiting for their first update</small></div><span class="fdot"></span></div>`).join('')}</div>
       <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone and posts them to a free public relay (ntfy.sh). Friends' apps pick them up and unscramble them with your code. The relay can't read them, and there's no server of ours to keep running.</div></div>
-      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep.</div>
+      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep. Anyone with your code can connect and see these, so only give it to people you trust.</div>
       ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}</div>`, () => {
       $('fShare').onclick = () => this.share();
       $('fAddGo').onclick = async () => { $('fAddMsg').textContent = 'Adding…'; $('fAddGo').disabled = true;
@@ -4745,12 +4774,14 @@ const Friends = {
       $('detailBody').querySelectorAll('.sw input').forEach(i => i.onchange = () => { const q = this.privacy(); q[i.dataset.k] = i.checked; store.set('fPrivacy', q); this.publish(true).catch(e => log('Friends: ' + e.message)); });
     });
   },
-  // A photo as a small square JPEG data URL.
-  shrink(src, size) {
+  // A photo as a square JPEG data URL of at most `max` characters: lower quality first, then smaller.
+  shrink(src, size, max = 16000) {
     return new Promise((res, rej) => { const im = new Image(); im.onload = () => {
-      const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), s = Math.min(im.width, im.height);
-      g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, size, size);
-      let q = .8, out = c.toDataURL('image/jpeg', q); while (out.length > 2600 && q > .3) out = c.toDataURL('image/jpeg', q -= .15); res(out);
+      const s = Math.min(im.width, im.height), c = document.createElement('canvas');
+      const draw = z => { c.width = c.height = z; c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, z, z); };
+      let z = Math.min(size, Math.max(32, s)), q = .85, out; draw(z); out = c.toDataURL('image/jpeg', q);
+      while (out.length > max && z > 24) { if (q > .45) q -= .1; else { z = Math.round(z * .85); q = .75; draw(z); } out = c.toDataURL('image/jpeg', q); }
+      res(out);
     }; im.onerror = () => rej(new Error('Couldn\'t read that photo')); im.src = src; });
   },
 };
@@ -4766,11 +4797,11 @@ var More = {   // var, so early calls during start-up can test for it
     el.setAttribute('stroke-dasharray', `${on && b != null ? b : 0} 100`); el.setAttribute('stroke', on ? col : '#6b7279');
     const ok = store.get('lastSyncOk', 0), ago = ok ? Math.round((Date.now() - ok) / 60000) : null;
     const when = ago == null ? 'not synced yet' : ago < 1 ? 'synced just now' : ago < 60 ? `synced ${ago} min ago` : ago < 1440 ? `synced ${Math.round(ago / 60)} h ago` : `synced ${Math.round(ago / 1440)} d ago`;
-    const word = st === 'live' ? 'Connected' : (STATUS_SHORT[st] || STATUS[st]?.[0] || 'Offline');
-    $('mStatT').textContent = Sync.active ? 'Syncing…' : !sv.id ? 'Connect on Home to get started' : [word, on && b != null ? `${b}%` : null, when].filter(Boolean).join(' · ');
+    const word = st === 'live' ? 'Connected' : STATUS[st]?.[0] || 'Not connected', busy = !on && ['connecting', 'setup', 'pairing'].includes(st);
+    $('mStatT').textContent = Sync.active ? 'Syncing…' : !sv.id ? 'Connect on Home to get started' : ['pairing', 'needswhoop', 'nodata'].includes(st) ? word : [word, on && b != null ? `${b}%` : null, when].filter(Boolean).join(' · ');
     $('mStat').style.setProperty('--sc', on ? col : 'var(--muted)');
-    $('mSyncT').textContent = on ? 'Sync now' : 'Connect';
-    $('mSync').disabled = !!Sync.active; $('mBuzz').disabled = !on;
+    $('mSyncT').textContent = on ? 'Sync now' : busy ? 'Connecting…' : 'Connect';
+    $('mSync').disabled = !!Sync.active || busy; $('mBuzz').disabled = !on;
   },
   init() {
     $('mSync').onclick = () => { if (S.device?.gatt?.connected) Sync.start(); else if (savedStrap().id) connectSaved(); else choose(); };
@@ -4841,7 +4872,7 @@ const Onboard = {
     $('obPhotoBtn').onclick = $('obPhotoBtn2').onclick = () => $('obPhoto').click();
     $('obPhotoRm').onclick = () => { this.photo = null; this.draw(); };
     $('obPhoto').onchange = () => { const f = $('obPhoto').files[0]; if (!f) return; const r = new FileReader();
-      r.onload = async () => { try { this.photo = await Friends.shrink(r.result, 96); this.draw(); } catch (e) { $('obMsg').textContent = e.message; } }; r.readAsDataURL(f); $('obPhoto').value = ''; };
+      r.onload = async () => { try { this.photo = await Friends.shrink(r.result, 192); this.draw(); } catch (e) { $('obMsg').textContent = e.message; } }; r.readAsDataURL(f); $('obPhoto').value = ''; };
     $('obSkip').onclick = () => this.close();
     $('obUseCode').onclick = () => { $('obForm').classList.add('hidden'); $('obAlt').classList.add('hidden'); $('obRestore').classList.remove('hidden'); $('obTitle').textContent = 'Use a recovery code'; $('obSub').textContent = 'Brings your name, colour and friend code over from your old phone.'; };
     $('obBack').onclick = () => this.open();
@@ -4852,7 +4883,7 @@ const Onboard = {
       this.close(); Friends.render(); Account.render();
     };
     $('obRestoreGo').onclick = async () => { $('obRMsg').textContent = 'Checking…';
-      try { const found = await Friends.restore($('obCode').value); this.close(); if (!found) alert('Account restored. Your friends reconnect within a day. Tap Edit in More to set your name.'); }
+      try { const found = await Friends.restore($('obCode').value); this.close(); if (!found) alert('Account restored. Your friends reconnect within a day. Tap your name in More to change it.'); }
       catch (e) { $('obRMsg').textContent = e.message; } };
     if (!Friends.acct() && !store.get('obSeen', 0)) setTimeout(() => this.open(), 800);
   },
@@ -5369,9 +5400,10 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
+const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy', 'fGone'];
 $('backupBtn').onclick = async () => {
   const out = {};
-  for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy']) { const v = store.get(k, null); if (v !== null) out[k] = v; }
+  for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
   const text = JSON.stringify(out);
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); alert('Backup copied. Paste it into Notes or a message to yourself.'); return; } catch (e) {}
@@ -5385,7 +5417,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy']) if (k in d) store.set(k, d[k]);
+    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -5393,7 +5425,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy']) if (k in d) store.set(k, d[k]);
+    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
@@ -5449,7 +5481,7 @@ const Update = {
   },
 };
 
-// Anything that goes wrong without being caught still ends up in the log (More > Debug > Copy log).
+// Anything that goes wrong without being caught still ends up in the log (More > Debug and strap tools > Copy log).
 window.addEventListener('error', e => log(`Error: ${e.message}${e.lineno ? ` (line ${e.lineno})` : ''}`));
 window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.message || e.reason}`));
 
