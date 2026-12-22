@@ -6,10 +6,11 @@
     "prep": "node scripts/prep.js"
   },
   "dependencies": {
-    "@capacitor/core": "^7.0.0",
-    "@capacitor/cli": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
     "@capacitor-community/bluetooth-le": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@noble/curves": "^1.9.7",
     "strap-night-sync": "file:plugins/night-sync"
   },
   "devDependencies": {

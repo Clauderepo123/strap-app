@@ -597,7 +597,8 @@ body.noscroll{overflow:hidden}
   .finv b { display: block; font-size: 19px; font-weight: 800; letter-spacing: .1em; }
   .finv button { width: auto; margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 13px; letter-spacing: 0; text-transform: none; }
   .flabel { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
-  .flabel input { display: block; width: 100%; margin-top: 6px; }
+  .flabel input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid #ffffff1f; background: #ffffff0d; color: #fff; font-size: 16px; }
+  .flabel input::placeholder { color: #ffffff40; }
   .fav { display: grid; place-items: center; border-radius: 50%; border: 1.5px solid; font-weight: 800; flex: none; }
   .fpod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin: 4px 0 8px; text-align: center; }
   .fpc { display: flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 0; }
@@ -632,10 +633,18 @@ body.noscroll{overflow:hidden}
   .fbig .cap { font-size: 10px; letter-spacing: .16em; color: #6b7279; font-weight: 700; }
   .fbig .code { font-size: 32px; font-weight: 800; letter-spacing: .12em; margin: 6px 0 12px; }
   .finp { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-  .finp input { flex: 1; min-width: 0; margin: 0; text-transform: uppercase; letter-spacing: .12em; }
+  .finp input { flex: 1; min-width: 0; margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid #ffffff1f; background: #ffffff0d; color: #fff; font-size: 16px; text-transform: uppercase; letter-spacing: .12em; }
+  .finp input::placeholder { color: #ffffff40; }
   .finp button { width: auto; margin: 0; padding: 10px 18px; }
   .fav { overflow: hidden; }
   .fav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fask { padding: 14px; border-radius: 20px; margin-bottom: 12px; background: radial-gradient(120% 140% at 0 0, #2ee6c82a, transparent 60%), linear-gradient(180deg, #15191c, #0f1113); border: 1px solid #2ee6c833; }
+  .faskt { display: flex; align-items: center; gap: 12px; }
+  .fask .fln small { white-space: normal; }
+  .faskb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .faskb button { margin: 0; padding: 10px 0; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border: 0; background: #ffffff14; color: #fff; }
+  .faskb button[data-yes] { background: #fff; color: #000; }
+  .tabbar button.ask svg { filter: drop-shadow(0 0 6px #2ee6c8); color: #2ee6c8; }
   .fpend { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #1c2024; }
   .fdot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); flex: none; }
   .frc { font-family: ui-monospace, Menlo, monospace; font-size: 20px; letter-spacing: .06em; background: #0b0d0f; border: 1px dashed #2c3237; border-radius: 14px; padding: 14px; line-height: 1.6; font-weight: 700; user-select: all; -webkit-user-select: all; }
@@ -963,9 +972,10 @@ body.noscroll{overflow:hidden}
 <div class="fh"><h1 class="fttl">Friends</h1><button class="fadd hidden" id="fAddBtn" aria-label="Add friends">+ Add</button></div>
 <div class="card hidden" id="fStart"><h2>Compare with friends</h2>
   <small class="sub">Add friends who use Strap HR and see who's most recovered, slept longest or pushed hardest today.</small>
-  <p class="fine">Make a profile first. It stays on this phone, and only daily summary numbers are shared, only with people who have your friend code. Never your raw heart rate, location or journal.</p>
+  <p class="fine">Make a profile first. It stays on this phone, and only daily summary numbers are shared, only with friends you accept. Never your raw heart rate, location or journal.</p>
   <button id="fMake">Create your profile</button></div>
 <div class="hidden" id="fMain">
+  <div id="fAsks"></div>
   <div class="fseg" id="fChips"></div>
   <div class="card fcard">
     <div class="fpod" id="fPod"></div>
@@ -4469,59 +4479,120 @@ const Week = {
 };
 
 // Account and Friends, with no server of our own. Your account lives on this phone: a recovery code
-// (30 random characters) from which a shorter friend code is derived. Friends' apps swap numbers
-// through ntfy.sh, a free public message relay that needs no sign-up: everything is encrypted on
-// the phone (AES-GCM) with a key derived from the sender's friend code, and posted to topic names
-// that are hashes of it, so the relay only ever sees scrambled text. The relay keeps messages for
-// about 12 hours, so each update carries your full latest numbers, and friends re-announce
-// themselves daily so an account restored from its recovery code finds its friends again.
+// (30 random characters) that a private key is made from. Your friend code is a fingerprint of the
+// matching public key, so nobody can answer in your name. Messages travel through several free public
+// Nostr relays at once, so one of them going away doesn't matter. Three kinds of message:
+//  - link:  "I want to connect" / "I'm out", scrambled with a key made from the receiver's friend code
+//  - stats and photo: one copy per friend, scrambled with a key only the two of you can work out, so
+//    they need both sides' yes, and stop for good when you remove someone
+//  - your own profile and friend list, scrambled with your recovery code, to bring back on a new phone
+// The relays keep only the newest message of each kind (Nostr "addressable" events, kind 30078).
 const Relay = {
-  base: 'https://ntfy.sh',
+  URLS: ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://offchain.pub'],
+  KIND: 30078, FAIL: 'Couldn\'t reach the relays. Check your internet and try again.',
   ABC: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   rand(n) { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => this.ABC[x & 31]).join(''); },
   isCode(c) { return typeof c === 'string' && /^[A-HJ-NP-Z2-9]{10}$/.test(c); },
   clean(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
+  // ---- keys ----
   async sha(t) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))); },
   hex(b) { return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); },
-  async codeOf(recovery) { const h = await this.sha('strap-hr friend code|' + recovery); return [...h.slice(0, 10)].map(x => this.ABC[x & 31]).join(''); },
-  cache: {},
-  async keys(code) {
-    if (this.cache[code]) return this.cache[code];
-    const [o, i, k] = await Promise.all(['out|', 'in|', 'key|'].map(p => this.sha('strap-hr ' + p + code)));
-    const key = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    return this.cache[code] = { out: 'shr-' + this.hex(o).slice(0, 28), inbox: 'shr-' + this.hex(i).slice(0, 28), key };
-  },
+  async tag(t) { return this.hex(await this.sha('strap-hr ' + t)).slice(0, 32); },
+  async aes(t) { return crypto.subtle.importKey('raw', await this.sha('strap-hr ' + t), 'AES-GCM', false, ['encrypt', 'decrypt']); },
+  memo: new Map(),
+  once(k, f) { if (!this.memo.has(k)) this.memo.set(k, f()); return this.memo.get(k); },
+  codeOf(pk) { return this.once('c' + pk, async () => [...(await this.sha('strap-hr friend code|' + pk)).slice(0, 10)].map(x => this.ABC[x & 31]).join('')); },
+  id(s) { return this.once('i' + s, async () => { const sk = await this.sha('strap-hr nostr key|' + s), pk = this.hex(RelayCrypto.schnorr.getPublicKey(sk));
+    return { sk, pk, code: await this.codeOf(pk), key: await this.aes('own key|' + s), d: await this.tag('own|' + s) }; }); },
+  inbox(code) { return this.once('b' + code, async () => ({ t: await this.tag('in|' + code), key: await this.aes('in key|' + code) })); },
+  linkTag(from, code) { return this.tag(`link|${from}|${code}`); },
+  pair(id, pk) { return this.once('p' + id.pk + pk, async () => { const x = this.hex(RelayCrypto.secp256k1.getSharedSecret(id.sk, '02' + pk).slice(1, 33));
+    return { key: await this.aes('pair key|' + x), stats: from => this.tag(`stats|${x}|${from}`), photo: from => this.tag(`photo|${x}|${from}`) }; }); },
   b64(u) { let s = ''; u.forEach(x => s += String.fromCharCode(x)); return btoa(s); },
   unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); },
-  async seal(code, obj) {
-    const { key } = await this.keys(code), iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
-    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return 'S1.' + this.b64(all);
+  async seal(key, obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return this.b64(all);
   },
-  async open(code, text) {
-    if (typeof text !== 'string' || !text.startsWith('S1.')) return null;
-    try { const all = this.unb64(text.slice(3)), { key } = await this.keys(code);
-      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, key, all.slice(12)))); }
+  async open(key, text) {
+    try { const all = this.unb64(text); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, key, all.slice(12)))); }
     catch { return null; }
   },
-  async req(url, opts = {}) {
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
-    try { const r = await fetch(url, { ...opts, signal: ac.signal }); if (!r.ok) throw new Error(`relay error ${r.status}`); return await r.text(); }
-    finally { clearTimeout(t); }
+  // ---- signed messages ----
+  hashOf(e) { return this.sha(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content])); },
+  clock: {},   // each new version of a message needs a later second than the one it replaces
+  async event(id, d, content, { t, days } = {}) {
+    const now = Math.floor(Date.now() / 1000), at = this.clock[d] = Math.max(now, (this.clock[d] || 0) + 1);
+    const e = { pubkey: id.pk, created_at: at, kind: this.KIND, tags: [['d', d], ...(t ? [['t', t]] : []), ...(days ? [['expiration', String(now + days * 86400)]] : [])], content };
+    const h = await this.hashOf(e); return { id: this.hex(h), ...e, sig: this.hex(RelayCrypto.schnorr.sign(h, id.sk)) };
   },
-  async post(topic, text) { if (text.length > 3900) throw new Error('message too big'); await this.req(`${this.base}/${topic}`, { method: 'POST', body: text }); },
-  // Messages on these topics since a unix time ('all' = everything the relay still holds).
-  async poll(topics, since) {
-    if (!topics.length) return [];
-    const txt = await this.req(`${this.base}/${topics.join(',')}/json?poll=1&since=${since}`);
-    return txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(m => m && m.event === 'message');
+  good: new Set(),
+  async check(e) {
+    try {
+      if (e.kind !== this.KIND || typeof e.content !== 'string' || e.content.length > 60000 || !Array.isArray(e.tags) || e.created_at > Date.now() / 1000 + 3600) return false;
+      const h = await this.hashOf(e); if (this.hex(h) !== e.id) return false;
+      const k = e.id + e.sig; if (this.good.has(k)) return true;
+      if (!RelayCrypto.schnorr.verify(e.sig, h, e.pubkey)) return false;
+      this.good.add(k); return true;
+    } catch { return false; }
+  },
+  dOf(e) { return e.tags.find(t => t[0] === 'd')?.[1]; },
+  // ---- connections ----
+  socks: {}, subN: 0,
+  sock(url) {
+    const old = this.socks[url]; if (old && old.ws.readyState < 2) return old.ready;
+    const s = this.socks[url] = { subs: new Map(), oks: new Map(), ws: new WebSocket(url) };
+    s.close = () => { try { s.ws.close(); } catch {} s.end(); };
+    s.end = () => { if (this.socks[url] === s) delete this.socks[url]; for (const f of [...s.subs.values()]) f(null); for (const f of [...s.oks.values()]) f(false); s.subs.clear(); s.oks.clear(); };
+    s.touch = () => { clearTimeout(s.idle); s.idle = setTimeout(s.close, 25000); };
+    s.ready = new Promise((res, rej) => { const t = setTimeout(() => { rej(new Error('slow')); s.close(); }, 6000);
+      s.ws.onopen = () => { clearTimeout(t); s.touch(); res(s); };
+      s.ws.onclose = s.ws.onerror = () => { clearTimeout(t); rej(new Error('closed')); s.end(); }; });
+    s.ready.catch(() => {});
+    s.ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch { return; }
+      if (d[0] === 'EVENT') s.subs.get(d[1])?.(d[2]); else if (d[0] === 'EOSE') s.subs.get(d[1])?.(true); else if (d[0] === 'CLOSED') s.subs.get(d[1])?.(null);
+      else if (d[0] === 'OK') s.oks.get(d[1])?.(d[2] === true || /^(duplicate|replaced)/.test(d[3] || '')); };
+    return s.ready;
+  },
+  // Resolves true once this relay has sent everything it has.
+  async ask(url, filters, into) {
+    const s = await this.sock(url), sub = 's' + ++this.subN; s.touch();
+    const ok = await new Promise(res => { const t = setTimeout(() => { res(false); s.close(); }, 7000);   // iOS can leave a dead connection looking open
+      s.subs.set(sub, x => { if (x === true || x === null) { clearTimeout(t); res(!!x); } else if (x && typeof x.id === 'string' && into.size < 2000) into.set(x.id + x.sig, x); });
+      s.ws.send(JSON.stringify(['REQ', sub, ...filters])); });
+    s.subs.delete(sub); try { s.ws.send(JSON.stringify(['CLOSE', sub])); } catch {}
+    return ok;
+  },
+  async put(url, evs, yes) {
+    const s = await this.sock(url); s.touch();
+    await Promise.all(evs.map(e => new Promise(res => { const t = setTimeout(() => { s.oks.delete(e.id); res(); }, 7000);
+      s.oks.set(e.id, ok => { clearTimeout(t); s.oks.delete(e.id); if (ok) yes(e.id); res(); }); s.ws.send(JSON.stringify(['EVENT', e])); })));
+  },
+  // Ask every relay; done shortly after two have answered. The newest valid version of each message wins.
+  async query(filters) {
+    const into = new Map(); let n = 0;
+    await new Promise(res => { let done = 0; setTimeout(res, 9000);
+      this.URLS.forEach(async u => { try { if (await this.ask(u, filters, into) && ++n === 2) setTimeout(res, 1000); } catch {} if (++done === this.URLS.length) res(); }); });
+    if (!n) throw new Error(this.FAIL);
+    const best = new Map();
+    for (const e of [...into.values()]) { if (!await this.check(e)) continue;
+      const k = e.pubkey + '|' + this.dOf(e), b = best.get(k); if (!b || e.created_at > b.created_at || (e.created_at === b.created_at && e.id < b.id)) best.set(k, e); }
+    return [...best.values()];
+  },
+  // Post to every relay; done when two have taken everything (one is enough if the rest are down).
+  async publish(evs) {
+    if (!evs.length) return;
+    const n = new Map(evs.map(e => [e.id, 0])), min = () => Math.min(...n.values());
+    await new Promise(res => { let done = 0; setTimeout(res, 9000);
+      this.URLS.forEach(async u => { try { await this.put(u, evs, id => { n.set(id, n.get(id) + 1); if (min() >= 2) res(); }); } catch {} if (++done === this.URLS.length) res(); }); });
+    if (!min()) throw new Error(this.FAIL);
   },
 };
 
 const Friends = {
   COLS: ['#ffffff', '#ff9f0a', '#9b8cff', '#2ee6c8', '#ff7eb6', '#ffd60a', '#6e8fff', '#16ec8c'],
-  acct() { return store.get('fAcct', null); },          // { s: recovery code, c: friend code, name, col, photo }
-  list() { return store.get('fFriends', {}); },          // by friend code: { code, name, col, photo, stats, at, added }
+  acct() { return store.get('fAcct', null); },          // { v, s: recovery code, c: friend code, name, col, photo }
+  list() { return store.get('fFriends', {}); },          // by friend code: { code, pk once they've accepted, name, col, photo, stats, at, added }
   saveList(l) { store.set('fFriends', l); },
   metric: store.get('fMetric', 'rec'),
   M: { rec: ['Recovery', 1], strain: ['Strain', 1], sleep: ['Sleep', 1], hrv: ['HRV', 1], steps: ['Steps', 1] },
@@ -4545,52 +4616,96 @@ const Friends = {
     return out;
   },
   // ---- account ----
-  async create(name, col, photo) {
-    const s = Relay.rand(30), c = await Relay.codeOf(s);
-    store.set('fAcct', { s, c, name, col, photo: photo || null });
-    this.render(); Account.render();
+  KEYS: ['fFriends', 'fLinks', 'fAsks', 'fNo', 'fSent', 'fOwn', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone'],
+  // Accounts made before the move to Nostr relays get their new friend code (friends could never connect before it).
+  async migrate() {
+    const a = this.acct(); if (!a || a.v === 2) return;
+    const id = await Relay.id(a.s); this.KEYS.forEach(k => localStorage.removeItem(k));
+    store.set('fAcct', { ...a, v: 2, c: id.code }); this.render(); Account.render();
   },
-  async restore(code, name) {
+  async create(name, col, photo) {
+    const s = Relay.rand(30), id = await Relay.id(s); this.KEYS.forEach(k => localStorage.removeItem(k));
+    store.set('fAcct', { v: 2, s, c: id.code, name, col, photo: photo || null });
+    this.render(); Account.render(); this.tick(true);
+  },
+  async restore(code) {
     const s = Relay.clean(code);
     if (s.length !== 30) throw new Error('A recovery code is 30 letters and numbers.');
-    const c = await Relay.codeOf(s), me = await Relay.keys(c);
-    let prof = null;
-    try { for (const m of await Relay.poll([me.out], 'all')) { const o = await Relay.open(c, m.message); if (o?.t === 'stats') prof = o; } } catch {}
-    store.set('fAcct', { s, c, name: prof?.n || name || 'Me', col: prof?.c || '#ffffff', photo: null });
-    for (const k of ['fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone']) localStorage.removeItem(k);
+    const id = await Relay.id(s), e = (await Relay.query([{ kinds: [Relay.KIND], authors: [id.pk], '#d': [id.d] }])).find(e => e.pubkey === id.pk && Relay.dOf(e) === id.d);
+    const o = e && await Relay.open(id.key, e.content);
+    if (!o) throw new Error('No account found for that code. Check it for typos.');
+    Relay.clock[id.d] = e.created_at; this.KEYS.forEach(k => localStorage.removeItem(k));
+    const list = {}, links = {};
+    for (const f of o.f || []) { list[f.code] = { ...f }; links[f.code] = { on: true, at: f.added, pk: f.pk, sent: 0 }; }
+    store.set('fFriends', list); store.set('fLinks', links); store.set('fNo', o.no || {});
+    store.set('fAcct', { v: 2, s, c: id.code, name: o.n || 'Me', col: this.COLS.includes(o.c) ? o.c : '#ffffff', photo: o.p || null });
     this.render(); Account.render(); this.tick(true);
-    return !!prof;
   },
   async deleteAccount() {
-    const a = this.acct(); if (!a) return;
-    for (const f of Object.values(this.list())) try { await this.send(f.code, { t: 'bye', code: a.c }); } catch {}
-    for (const k of ['fAcct', 'fFriends', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone']) localStorage.removeItem(k);
+    if (!this.acct()) return;
+    for (const c of Object.keys(this.list())) this.drop(c);
+    await this.tick(true);
+    ['fAcct', ...this.KEYS].forEach(k => localStorage.removeItem(k));
     this.render(); Account.render();
   },
+  // ---- changes, saved at once and sent with the next tick ----
+  links() { return store.get('fLinks', {}); },
+  put(key, code, v) { const o = store.get(key, {}); if (v === undefined) delete o[code]; else o[code] = v; store.set(key, o); },
+  asks() { return Object.values(store.get('fAsks', {})); },
+  drop(code) {
+    const f = this.list()[code], now = Date.now();
+    this.put('fFriends', code); this.put('fSent', code); this.put('fAsks', code);
+    this.put('fNo', code, now); this.put('fLinks', code, { on: false, at: now, pk: f?.pk, sent: 0 });
+  },
+  async add(code) {
+    await this.migrate();
+    const a = this.acct(), c = Relay.clean(code);
+    if (c.length !== 10) throw new Error('Friend codes are 10 letters and numbers.');
+    if (!Relay.isCode(c)) throw new Error('Check the code: they never use I, O, 0 or 1.');
+    if (c === a.c) throw new Error('That\'s your own code.');
+    if (this.list()[c]) throw new Error(this.list()[c].pk ? 'You\'re already friends.' : 'You\'ve already asked them. They need to accept.');
+    if (store.get('fAsks', {})[c]) { await this.accept(c); return true; }
+    const link = { on: true, at: Date.now(), sent: Date.now() };
+    await Relay.publish([await this.linkEvent(await Relay.id(a.s), c, link)]);
+    this.put('fNo', c); this.put('fLinks', c, link); this.put('fFriends', c, { code: c, name: 'New friend', col: '#ff9f0a', added: link.at });
+    await this.tick(true); return !!this.list()[c]?.pk;
+  },
+  async accept(code) {
+    const q = store.get('fAsks', {})[code], now = Date.now(); if (!q) return;
+    this.put('fAsks', code); this.put('fNo', code); this.put('fLinks', code, { on: true, at: now, pk: q.pk, sent: 0 });
+    this.put('fFriends', code, { code, pk: q.pk, name: q.name, col: q.col, added: now }); this.render();
+    await this.tick(true);
+  },
+  decline(code) { const q = store.get('fAsks', {})[code]; this.put('fNo', code, Math.max(Date.now(), q?.at || 0)); this.put('fAsks', code); this.render(); },
+  async remove(code) { this.drop(code); await this.tick(true); },
   // ---- sending ----
-  async send(friendCode, obj) { await Relay.post((await Relay.keys(friendCode)).inbox, await Relay.seal(friendCode, obj)); },
-  hello() { const a = this.acct(); return { t: 'hello', code: a.c, n: a.name, c: a.col }; },
-  async publish(force = false) {
-    const a = this.acct(); if (!a || !Object.keys(this.list()).length) return;
-    const me = await Relay.keys(a.c), s = this.stats(), sig = JSON.stringify([a.name, a.col, s]), last = store.get('fPushed', {});
-    const age = Date.now() - (last.at || 0);
-    if (force || (last.sig !== sig && age > 10 * 60e3) || age > 3 * 3600e3) {
-      await Relay.post(me.out, await Relay.seal(a.c, { t: 'stats', n: a.name, c: a.col, s, at: Date.now() }));
-      store.set('fPushed', { sig, at: Date.now() });
+  async linkEvent(id, code, l) {
+    const a = this.acct(), box = await Relay.inbox(code);
+    return Relay.event(id, await Relay.linkTag(id.pk, code), await Relay.seal(box.key, { on: l.on, at: l.at, n: a.name, c: a.col }), { t: box.t });
+  },
+  async push(force) {
+    const a = this.acct(); if (!a) return;
+    const id = await Relay.id(a.s), now = Date.now(), day = 86400e3, evs = [], after = [], sent = store.get('fSent', {}), s = this.stats(), sig = JSON.stringify([a.name, a.col, s]);
+    const psig = a.photo ? a.photo.length + ':' + a.photo.slice(-24) : 'none', small = a.photo ? await this.shrink(a.photo, 128, 6000) : null;
+    for (const [c, l] of Object.entries(this.links())) {
+      if (l.sent && !(l.on && now - l.sent > 7 * day)) continue;
+      evs.push(await this.linkEvent(id, c, l));
+      if (!l.on && l.pk) { const k = await Relay.pair(id, l.pk); evs.push(await Relay.event(id, await k.stats(id.pk), '', { days: 30 }), await Relay.event(id, await k.photo(id.pk), '', { days: 30 })); }   // nothing of yours stays behind
+      after.push(() => { const n = this.links()[c]; if (n && n.at === l.at) this.put('fLinks', c, { ...n, sent: now }); });
     }
-    // The relay forgets after about 12 hours, so the photo is sent again before that; removing it is sent too.
-    const ph = store.get('fPhotoAt', {}), psig = a.photo ? a.photo.length + ':' + a.photo.slice(-24) : 'none';
-    if (a.photo ? ph.sig !== psig || Date.now() - (ph.at || 0) > 10 * 3600e3 : ph.sig && ph.sig !== 'none') {
-      const small = a.photo ? await this.shrink(a.photo, 72, 2600) : null;
-      await Relay.post(me.out, await Relay.seal(a.c, { t: 'photo', p: small, at: Date.now() }));
-      store.set('fPhotoAt', { sig: psig, at: Date.now() });
+    for (const f of Object.values(this.list())) {
+      if (!f.pk) continue;
+      const x = { ...sent[f.code] }, k = await Relay.pair(id, f.pk), age = now - (x.at || 0);
+      const st = x.sig !== sig ? force || age > 10 * 60e3 : age > 3 * day, ph = a.photo ? x.psig !== psig || now - (x.pat || 0) > 7 * day : x.psig && x.psig !== 'none';
+      if (st) { evs.push(await Relay.event(id, await k.stats(id.pk), await Relay.seal(k.key, { n: a.name, c: a.col, s, at: now }), { days: 30 })); x.sig = sig; x.at = now; }
+      if (ph) { evs.push(await Relay.event(id, await k.photo(id.pk), await Relay.seal(k.key, { p: small }), { days: 30 })); x.psig = psig; x.pat = now; }
+      if (st || ph) after.push(() => { if (this.list()[f.code]) this.put('fSent', f.code, x); });
     }
-    // once a day, tell every friend we're still here (rebuilds their list if they restored their account)
-    if (Date.now() - store.get('fHello', 0) > 20 * 3600e3) {
-      let failed = 0;
-      for (const f of Object.values(this.list())) try { await this.send(f.code, this.hello()); } catch { failed++; }
-      store.set('fHello', Date.now() - (failed ? 19 * 3600e3 : 0));   // some didn't go out: try again in an hour
-    }
+    const own = { n: a.name, c: a.col, p: small, f: Object.values(this.list()).map(({ code, pk, name, col, added }) => ({ code, pk, name, col, added })), no: store.get('fNo', {}) };
+    const osig = JSON.stringify(own), was = store.get('fOwn', {});
+    if (was.sig !== osig || now - was.at > 7 * day) { evs.push(await Relay.event(id, id.d, await Relay.seal(id.key, own))); after.push(() => store.set('fOwn', { sig: osig, at: now })); }
+    await Relay.publish(evs);
+    if (this.acct()?.c === a.c) after.forEach(f => f());
   },
   // ---- receiving ----
   // What arrives was written by someone else's phone, so only the shapes we expect are kept.
@@ -4600,70 +4715,57 @@ const Friends = {
     for (const k of ['recWeek', 'strainWeek', 'sleepWeek']) if (Array.isArray(s?.[k])) out[k] = [...Array(7)].map((_, i) => num(s[k][i]));
     return out;
   },
-  async receive() {
-    const a = this.acct(); if (!a) return;
-    const me = await Relay.keys(a.c), owner = { [me.inbox]: a.c }, outOf = {}, before = store.get('fPoll', {});
-    for (const c of Object.keys(this.list())) { const k = await Relay.keys(c); owner[k.out] = c; outOf[c] = k.out; }
-    const topics = Object.keys(owner), fresh = topics.filter(t => !before[t]), old = topics.filter(t => before[t]);
-    const since = old.length ? Math.min(...old.map(t => before[t])) - 120 : 0;
-    const msgs = [...(fresh.length ? await Relay.poll(fresh, 'all') : []), ...(old.length ? await Relay.poll(old, since) : [])].sort((x, y) => x.time - y.time);
-    const got = []; for (const m of msgs) if (owner[m.topic]) got.push([m, await Relay.open(owner[m.topic], m.message)]);
-    if (this.acct()?.c !== a.c) return;
-    // Nothing below waits until the list is saved, so adding or removing someone meanwhile isn't undone.
-    const list = this.list(), polled = store.get('fPoll', {}), gone = store.get('fGone', {}), seen = new Set(store.get('fSeen', [])), hi = new Set(), bye = new Set();
-    for (const [m, o] of got) {
-      polled[m.topic] = Math.max(polled[m.topic] || 0, m.time);
-      if (m.topic === me.inbox) {
-        if (m.id) { if (seen.has(m.id)) continue; seen.add(m.id); }
-        if (!o || !Relay.isCode(o.code) || o.code === a.c) continue;
-        if (o.t === 'hello') {
-          if (gone[o.code]) { bye.add(o.code); continue; }   // you removed them and their app missed it: tell it again
-          const was = list[o.code]; if (!was && Object.keys(list).length >= 100) continue;
-          list[o.code] = { ...(was || { added: Date.now() }), code: o.code, name: String(o.n || 'Friend').slice(0, 24), col: this.COLS.includes(o.c) ? o.c : '#ff9f0a' };
-          if (!was) hi.add(o.code);   // their numbers are fetched next time, from everything the relay holds
-        } else if (o.t === 'bye' && list[o.code] && (list[o.code].added || 0) < m.time * 1000 + 1000) { delete list[o.code]; delete polled[outOf[o.code]]; hi.delete(o.code); }
-        continue;
-      }
-      const f = list[owner[m.topic]]; if (!f || !o) continue;
-      if (o.t === 'stats' && typeof o.at === 'number' && o.at >= (f.at || 0) && o.at <= Date.now() + 3600e3) Object.assign(f, { stats: this.cleanStats(o.s), at: o.at, name: String(o.n || f.name).slice(0, 24), col: this.COLS.includes(o.c) ? o.c : f.col });
-      if (o.t === 'photo') { if (o.p === null) f.photo = null; else if (typeof o.p === 'string' && o.p.startsWith('data:image/jpeg;base64,') && o.p.length < 4000) f.photo = o.p; }
+  // Returns true when someone new got connected, so their numbers can be fetched right away.
+  async pull() {
+    const a = this.acct(); if (!a) return false;
+    const id = await Relay.id(a.s), box = await Relay.inbox(a.c), want = new Map(), got = [];
+    for (const f of Object.values(this.list())) if (f.pk) { const k = await Relay.pair(id, f.pk); for (const t of ['stats', 'photo']) want.set(f.pk + '|' + await k[t](f.pk), { t, key: k.key, code: f.code }); }
+    const pks = [...new Set([...want.keys()].map(k => k.split('|')[0]))], ds = [...want.keys()].map(k => k.split('|')[1]);
+    const evs = await Relay.query([{ kinds: [Relay.KIND], '#t': [box.t], limit: 300 }, ...(ds.length ? [{ kinds: [Relay.KIND], authors: pks, '#d': ds }] : [])]);
+    for (const e of evs) {
+      if (e.pubkey === id.pk) continue;
+      const d = Relay.dOf(e), w = want.get(e.pubkey + '|' + d);
+      if (w) { const o = await Relay.open(w.key, e.content); if (o) got.push([w.t, w.code, e.pubkey, o]); }
+      else if (d === await Relay.linkTag(e.pubkey, a.c)) { const o = await Relay.open(box.key, e.content); if (o) got.push(['link', await Relay.codeOf(e.pubkey), e.pubkey, o]); }
     }
-    for (const t of topics) if (t === me.inbox || list[owner[t]]) polled[t] ||= Math.floor(Date.now() / 1000) - 60; else delete polled[t];
-    store.set('fPoll', polled); store.set('fSeen', [...seen].slice(-300)); this.saveList(list);
-    if (hi.size) localStorage.removeItem('fPhotoAt');   // a new friend needs the photo too
-    for (const c of hi) try { await this.send(c, this.hello()); } catch {}
-    for (const c of bye) try { await this.send(c, { t: 'bye', code: a.c }); } catch {}
+    if (this.acct()?.c !== a.c) return false;
+    // Nothing below waits, so adding or removing someone meanwhile isn't undone.
+    const list = this.list(), asks = store.get('fAsks', {}), no = store.get('fNo', {}), links = this.links(), sent = store.get('fSent', {}), now = Date.now(); let fresh = false;
+    const name = (n, or) => typeof n === 'string' && n.trim() ? n.trim().slice(0, 24) : or, col = c => this.COLS.includes(c) ? c : '#ff9f0a';
+    for (const [t, code, pk, o] of got) {
+      const f = list[code];
+      if (t === 'link') {
+        const at = typeof o.at === 'number' && o.at < now + 3600e3 ? o.at : 0; if (!at) continue;
+        if (o.on === true) {
+          if (f) { if (!f.pk) { f.pk = pk; fresh = true; } if (!f.at) { f.name = name(o.n, f.name); f.col = col(o.c); } }
+          else if (at > (no[code] || 0) && (asks[code] || Object.keys(asks).length < 20)) asks[code] = { code, pk, name: name(o.n, 'Someone'), col: col(o.c), at };
+        } else {
+          delete asks[code];
+          if (f && at > f.added) { delete list[code]; delete sent[code]; links[code] = { on: false, at: now, pk, sent: 0 }; }
+          if (!list[code]) no[code] = Math.max(no[code] || 0, at);
+        }
+      } else if (!f || f.pk !== pk) continue;
+      else if (t === 'stats') { if (typeof o.at === 'number' && o.at >= (f.at || 0) && o.at < now + 3600e3) Object.assign(f, { stats: this.cleanStats(o.s), at: o.at, name: name(o.n, f.name), col: col(o.c) }); }
+      else if (o.p === null) f.photo = null;
+      else if (typeof o.p === 'string' && o.p.startsWith('data:image/jpeg;base64,') && o.p.length < 8000) f.photo = o.p;
+    }
+    this.saveList(list); store.set('fAsks', asks); store.set('fNo', no); store.set('fLinks', links); store.set('fSent', sent);
+    return fresh;
   },
-  // Forget where we'd read up to on someone's topic, so adding them again fetches everything there.
-  async forgetPoll(code) { const k = await Relay.keys(code), p = store.get('fPoll', {}); delete p[k.out]; store.set('fPoll', p); },
-  async add(code) {
-    const a = this.acct(), c = Relay.clean(code);
-    if (c.length !== 10) throw new Error('Friend codes are 10 letters and numbers.');
-    if (!Relay.isCode(c)) throw new Error('Check the code: they never use I, O, 0 or 1.');
-    if (c === a.c) throw new Error('That\'s your own code.');
-    if (this.list()[c]) throw new Error('You\'re already friends.');
-    await this.send(c, this.hello()); await this.forgetPoll(c);
-    const list = this.list(), gone = store.get('fGone', {}); delete gone[c]; store.set('fGone', gone);
-    list[c] ||= { code: c, name: 'New friend', col: '#ff9f0a', added: Date.now() }; this.saveList(list);
-    localStorage.removeItem('fPhotoAt');
-    try { await this.publish(true); await this.receive(); } catch {}
+  // Fetch friends' numbers and send ours, one run at a time; shown on the page if it's open.
+  q: Promise.resolve(),
+  tick(force = false) {
+    if (!this.acct() || (!force && this.tickAt && Date.now() - this.tickAt < 60e3)) return this.q;
+    this.tickAt = Date.now(); return this.q = this.q.then(() => this.run(force));
   },
-  // Removed friends are remembered, so their app announcing itself later doesn't bring them back.
-  async remove(code) {
-    const list = this.list(), gone = store.get('fGone', {}); delete list[code]; this.saveList(list); gone[code] = Date.now(); store.set('fGone', gone);
-    try { await this.forgetPoll(code); await this.send(code, { t: 'bye', code: this.acct().c }); } catch (e) { log('Friends: ' + e.message); }
-  },
-  // Push our numbers and fetch friends', quietly; shown on the page if it's open.
-  async tick(force = false) {
+  async run(force) {
     if (!this.acct()) return;
-    if (!force && this.tickAt && Date.now() - this.tickAt < 60e3) return;
-    if (this.busy) return; this.busy = true; this.tickAt = Date.now();
-    try { await this.receive(); await this.publish(); $('fMsg').textContent = ''; }
+    try { await this.migrate(); if (await this.pull()) await this.pull(); await this.push(force); $('fMsg').textContent = ''; }
     catch (e) { log('Friends: ' + e.message); $('fMsg').textContent = navigator.onLine === false ? 'Offline. Showing the last numbers you got.' : 'Couldn\'t reach friends just now. It tries again by itself.'; }
-    finally { this.busy = false; }
     if (!document.querySelector('section[data-page="friends"]').classList.contains('hidden')) this.render();
-    Account.render();
+    this.badge(); Account.render();
   },
+  badge() { document.querySelector('.tabbar [data-tab="friends"]').classList.toggle('ask', !!this.acct() && this.asks().length > 0); },
   init() {
     $('fAddBtn').onclick = () => this.addPage();
     $('fCodeCard').onclick = () => this.share();
@@ -4671,7 +4773,7 @@ const Friends = {
     setInterval(() => this.tick(), 5 * 60e3);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(); });
     setTimeout(() => this.tick(), 4000);
-    this.render();
+    this.migrate(); this.render(); this.badge();
   },
   show() { this.render(); this.tick(); },
   // ---- page ----
@@ -4705,11 +4807,13 @@ const Friends = {
     const a = this.acct();
     $('fStart').classList.toggle('hidden', !!a); $('fMain').classList.toggle('hidden', !a); $('fAddBtn').classList.toggle('hidden', !a);
     if (!a) return;
-    $('fCode').textContent = this.fmtCode(a.c);
+    $('fCode').textContent = this.fmtCode(a.c); this.badge();
+    $('fAsks').innerHTML = this.asks().map(q => `<div class="fask" data-c="${q.code}"><div class="faskt">${this.avatar(q, 40)}<div class="fln"><b>${this.esc(q.name)} wants to connect</b><small>Code ${this.fmtCode(q.code)}. You'd see each other's numbers.</small></div></div><div class="faskb"><button data-no>Decline</button><button data-yes>Accept</button></div></div>`).join('');
+    $('fAsks').querySelectorAll('.fask').forEach(el => { el.querySelector('[data-yes]').onclick = () => this.accept(el.dataset.c); el.querySelector('[data-no]').onclick = () => this.decline(el.dataset.c); });
     $('fChips').innerHTML = Object.entries(this.M).map(([k, [l]]) => `<button data-m="${k}" class="${k === this.metric ? 'on' : ''}">${l}</button>`).join('');
     $('fChips').querySelectorAll('button').forEach(b => b.onclick = () => { this.metric = b.dataset.m; store.set('fMetric', this.metric); this.render(); });
     const m = this.metric, list = this.ranked(), solo = list.length < 2;
-    const sub = p => p.me ? (!solo && this.val(p, m) == null ? 'You · nothing yet today' : 'You') : !p.at ? 'Connected · waiting for their first update' : !this.today(p) ? `No numbers today · ${this.ago(p.at)}` : this.val(p, m) == null ? `No ${this.M[m][0] === 'HRV' ? 'HRV' : this.M[m][0].toLowerCase()} shared yet today` : `Updated ${this.ago(p.at)}`;
+    const sub = p => p.me ? (!solo && this.val(p, m) == null ? 'You · nothing yet today' : 'You') : !p.pk ? 'Waiting for them to accept' : !p.at ? 'Connected · waiting for their first update' : !this.today(p) ? `No numbers today · ${this.ago(p.at)}` : this.val(p, m) == null ? `No ${this.M[m][0] === 'HRV' ? 'HRV' : this.M[m][0].toLowerCase()} shared yet today` : `Updated ${this.ago(p.at)}`;
     const nm = p => p.me ? 'You' : this.esc(p.name), mx = Math.max(...list.map(p => this.val(p, m) ?? 0)) || 1;
     const have = list.filter(p => this.val(p, m) != null), top = have.slice(0, 3), order = [top[1], top[0], top[2]], hts = [74, 104, 56], ranks = [2, 1, 3], medal = ['#c9d1d9', '#ffd60a', '#d08a4f'];
     $('fPod').innerHTML = solo || !have.length ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.ring(p, m, i === 1 ? 72 : 58)}<span class="fmed" style="background:${medal[i]}">${ranks[i]}</span><b>${nm(p)}</b>
@@ -4744,8 +4848,8 @@ const Friends = {
     Detail.open(`You vs ${f.name}`, `<div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
       <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
       <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
-      ${week}<button class="danger" id="fRemove">Remove ${F} as a friend</button>`, () => {
-      $('fRemove').onclick = async () => { if (!confirm(`Remove ${f.name}? You'll both stop seeing each other's numbers. To reconnect later, add their code again.`)) return;
+      ${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
+      $('fRemove').onclick = async () => { if (!confirm(f.pk ? `Remove ${f.name}? You'll both stop seeing each other's numbers. To reconnect later, add their code again.` : 'Cancel this request?')) return;
         await this.remove(f.code); Detail.close(); this.render(); Account.render(); };
     });
   },
@@ -4757,21 +4861,21 @@ const Friends = {
   },
   addPage() {
     const a = this.acct(); if (!a) { Onboard.open(); return; }
-    const p = this.privacy(), pend = Object.values(this.list()).filter(f => !f.at);
+    const p = this.privacy(), pend = Object.values(this.list()).filter(f => !f.pk || !f.at);
     const sw = (k, l) => `<label class="alrow"><span><b>${l}</b></span><span class="sw"><input type="checkbox" data-k="${k}"${p[k] ? ' checked' : ''}><i></i></span></label>`;
     Detail.open('Add friends', `<div class="card fbig"><div class="cap">YOUR FRIEND CODE</div><div class="code">${this.fmtCode(a.c)}</div><button id="fShare">Share my code</button>
-      <div class="fine">Send it to a friend who uses Strap HR. When either of you adds the other's code, you're connected both ways.</div></div>
+      <div class="fine">Send it to a friend who uses Strap HR. When one of you adds the other's code, the other gets a request. Nothing is shared until they accept.</div></div>
       <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XX"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div>
-      ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${this.esc(f.name)}</b><small>Connected · waiting for their first update</small></div><span class="fdot"></span></div>`).join('')}</div>
-      <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone and posts them to a free public relay (ntfy.sh). Friends' apps pick them up and unscramble them with your code. The relay can't read them, and there's no server of ours to keep running.</div></div>
-      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep. Anyone with your code can connect and see these, so only give it to people you trust.</div>
+      ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${f.pk ? this.esc(f.name) : this.fmtCode(f.code)}</b><small>${f.pk ? 'Connected · waiting for their first update' : 'Waiting for them to accept'}</small></div><span class="fdot"></span></div>`).join('')}</div>
+      <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone, separately for each friend, and posts them to several free public relays (Nostr). Only that friend's app can unscramble them. The relays can't read them, and there's no server of ours to keep running.</div></div>
+      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep. Only friends you've accepted see these.</div>
       ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}</div>`, () => {
       $('fShare').onclick = () => this.share();
       $('fAddGo').onclick = async () => { $('fAddMsg').textContent = 'Adding…'; $('fAddGo').disabled = true;
-        try { await this.add($('fCodeIn').value); this.render(); Account.render(); this.addPage(); $('fAddMsg').textContent = 'Added. Their numbers appear once their app sends an update.'; }
-        catch (e) { $('fAddMsg').textContent = /fetch|network|abort|relay/i.test(e.message) ? 'Couldn\'t reach the relay. Check your internet and try again.' : e.message; }
+        try { const on = await this.add($('fCodeIn').value); this.render(); Account.render(); this.addPage(); $('fAddMsg').textContent = on ? 'You\'re connected.' : 'Request sent. They\'ll see it in their Friends tab.'; }
+        catch (e) { $('fAddMsg').textContent = e.message; }
         finally { $('fAddGo').disabled = false; } };
-      $('detailBody').querySelectorAll('.sw input').forEach(i => i.onchange = () => { const q = this.privacy(); q[i.dataset.k] = i.checked; store.set('fPrivacy', q); this.publish(true).catch(e => log('Friends: ' + e.message)); });
+      $('detailBody').querySelectorAll('.sw input').forEach(i => i.onchange = () => { const q = this.privacy(); q[i.dataset.k] = i.checked; store.set('fPrivacy', q); this.tick(true); });
     });
   },
   // A photo as a square JPEG data URL of at most `max` characters: lower quality first, then smaller.
@@ -4821,7 +4925,7 @@ const Account = {
     const ico = (d, c) => `<span class="mi" style="background:${c}"><svg viewBox="0 0 24 24">${d}</svg></span>`;
     if (!a) { el.innerHTML = `<button class="mr" id="acctMake">${ico('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>', '#2ee6c8')}<div class="mt"><b>Create your profile</b><small>Compare with friends. It stays on this phone.</small></div><span class="chev">›</span></button>`;
       $('acctMake').onclick = () => Onboard.open(); return; }
-    const n = Object.keys(Friends.list()).length;
+    const n = Object.values(Friends.list()).filter(f => f.pk).length;
     el.innerHTML = `<div class="mr" id="acctEdit" role="button">${Friends.avatar({ ...a, me: false }, 30)}<div class="mt"><b>${Friends.esc(a.name)}</b><small>Code ${Friends.fmtCode(a.c)} · Edit</small></div><button class="mpill" id="acctCode">Share</button></div>
       <button class="mr" id="acctRec">${ico('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>', '#ff9f0a')}<div class="mt"><b>Recovery code</b><small>Moves your account to a new phone</small></div><span class="chev">›</span></button>
       <button class="mr" id="acctFr">${ico('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.2c2.3-.3 4.3 1.3 5 4.3"/>', '#9b8cff')}<div class="mt"><b>Friends sharing</b><small>${n ? `On · ${n} friend${n === 1 ? '' : 's'}` : 'No friends yet'}</small></div><span class="chev">›</span></button>`;
@@ -4832,10 +4936,10 @@ const Account = {
   },
   recovery() {
     const a = Friends.acct();
-    Detail.open('Recovery code', `<div class="card fbig"><div class="fine" style="margin:0 0 12px">This code <b>is</b> your account. Use it to move to a new phone or after reinstalling. Keep it private: anyone with it can post as you.</div>
+    Detail.open('Recovery code', `<div class="card fbig"><div class="fine" style="margin:0 0 12px">This code <b>is</b> your account. Use it to move to a new phone or after reinstalling. Keep it private: anyone with it can act as you and see your friends' numbers.</div>
       <div class="frc">${Friends.fmtRec(a.s)}</div><button id="recCopy" style="margin-top:14px">Copy code</button>
       <div class="fine" style="margin-top:10px">Tip: save it in your Notes or Passwords app. Without it, a lost phone means a new account and re-adding friends.</div></div>
-      <div class="card"><h2>On a new phone</h2><div class="fine">Install Strap HR, tap <b>Use a recovery code</b> and type this in. Your name, friend code and friends come back; friends reconnect by themselves within a day. Your health history comes back from a backup file (Back up settings, below).</div></div>
+      <div class="card"><h2>On a new phone</h2><div class="fine">Install Strap HR, tap <b>Use a recovery code</b> and type this in. Your name, friend code and friends come back. Your health history comes from a backup instead (More > Back up and restore).</div></div>
       <button class="danger" id="acctDel">Delete my account on this phone</button>`, () => {
       $('recCopy').onclick = () => navigator.clipboard?.writeText(a.s).then(() => { $('recCopy').textContent = 'Copied'; }, () => alert(a.s));
       $('acctDel').onclick = async () => { if (!confirm('Delete your account on this phone? Friends stop getting your numbers. Your health data stays. Keep your recovery code if you might want it back.')) return;
@@ -4878,12 +4982,12 @@ const Onboard = {
     $('obBack').onclick = () => this.open();
     $('obCreate').onclick = async () => {
       const name = $('obName').value.trim().slice(0, 24); if (!name) { $('obMsg').textContent = 'Type the name friends will see.'; return; }
-      if (this.edit) { store.set('fAcct', { ...Friends.acct(), name, col: this.col, photo: this.photo }); localStorage.removeItem('fPushed'); Friends.publish().catch(() => {}); }
+      if (this.edit) { store.set('fAcct', { ...Friends.acct(), name, col: this.col, photo: this.photo }); Friends.tick(true); }
       else await Friends.create(name, this.col, this.photo);
       this.close(); Friends.render(); Account.render();
     };
     $('obRestoreGo').onclick = async () => { $('obRMsg').textContent = 'Checking…';
-      try { const found = await Friends.restore($('obCode').value); this.close(); if (!found) alert('Account restored. Your friends reconnect within a day. Tap your name in More to change it.'); }
+      try { await Friends.restore($('obCode').value); this.close(); }
       catch (e) { $('obRMsg').textContent = e.message; } };
     if (!Friends.acct() && !store.get('obSeen', 0)) setTimeout(() => this.open(), 800);
   },
@@ -5400,7 +5504,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy', 'fGone'];
+const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepDays', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
