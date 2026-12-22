@@ -847,7 +847,7 @@ body.noscroll{overflow:hidden}
     <div class="inner"><b id="sPerfVal">--%</b><span>Sleep<br>performance</span></div></div>
   <div class="srows" id="sRows"></div>
 </div>
-<h3 class="sechead">Last night's sleep</h3>
+<h3 class="sechead" id="sHead">Last night's sleep</h3>
 <div id="sCards" class="scards"></div>
 <h3 class="sechead">Weekly trends</h3>
 <div class="card"><div class="fine" style="margin:0 0 8px;font-weight:700;letter-spacing:.08em">SLEEP PERFORMANCE</div><div id="sTrend" class="strend"></div></div>
@@ -2418,6 +2418,21 @@ const fmtDur = sec => `${Math.floor(sec / 3600)}h ${String(Math.round(sec % 3600
 
 // ---------- sleep from the strap's own sleep state ----------
 const Sleep = {
+  // The sleep you woke up from today. A new day starts empty at midnight, so there is none until you've
+  // slept and synced; `night` is still the newest one found, for baselines and the Sleep page's details.
+  today() { const n = this.night; return n && new Date(n.main.end * 1000).toDateString() === new Date().toDateString() ? n : null; },
+  // Dashes on today's rings and the Sleep page's top when there's no sleep for today yet.
+  showToday() {
+    const got = !!this.today();
+    $('sHead').textContent = got || !this.night ? 'Last night\'s sleep' : `Last recorded: ${this.nightLabel}`;
+    if (got) return;
+    const sub = new Date().getHours() < 6 ? 'after you sleep' : 'sync to update';
+    for (const [id, k, kind] of [['rSleep', 'Sleep', 'sleep'], ['rRec', 'Rec', 'rec']]) {
+      $(id + 'Val').innerHTML = '–'; setArc(id + 'Arc', 0); RingAvg.set(k, kind, null); $(id + 'Sub').textContent = sub; }
+    { const v = RingAvg.of('rec'); $('rRecAvgArc').style.stroke = v == null || v >= 67 ? 'var(--green)' : v >= 34 ? 'var(--amber)' : 'var(--red)'; }   // not yesterday's colour
+    $('sPerfVal').textContent = '–'; setArc('sPerfArc', 0);
+    $('sRows').innerHTML = ['Hours vs. needed', 'Sleep consistency', 'Sleep efficiency', 'High sleep stress'].map(l => `<div class="srow"><span>${l}</span><b>–</b></div>`).join('');
+  },
   async refresh() {
     if (Sync.active) return;   // reading would hold up saving the download; it refreshes when done
     // The 36 hours up to the newest record, so the last sleep still shows days later. Only that
@@ -2440,7 +2455,7 @@ const Sleep = {
       $('sleepSub').textContent = rows.length ? `No sleep found. ${this.lastNightNote()}`
         : 'No stored history yet. Tap Sync to download it from the strap.';
       ['sleepSummary', 'sleepChart', 'sleepLegend'].forEach(id => $(id).classList.add('hidden'));
-      Home.render();
+      this.showToday(); Home.render();
       return;
     }
     this.night = night;
@@ -2495,11 +2510,10 @@ const Sleep = {
   // One line for Home; the Sleep page has the full explanation.
   lastNightShort() {
     const L = this.lastNight;
+    if (new Date().getHours() < 5) return 'Updates after you sleep and sync';
     if (!L) return 'Sync the strap in the morning';
     if (L.mins < 30) return Sync.active ? 'Downloading last night…' : 'Last night isn\'t downloaded yet';
     const end = L.spans[L.spans.length - 1].to * 60;
-    // Downloaded right up to now in the small hours: the night simply isn't over yet.
-    if (Date.now() / 1000 - end < 20 * 60 && new Date().getHours() < 5) return 'Tonight\'s sleep isn\'t over yet';
     if (end < new Date().setHours(5, 0, 0, 0) / 1000) return `Downloaded up to ${fmtTime(end)} · ${Sync.active ? 'getting the rest…' : 'sync for the rest'}`;
     return 'Didn\'t look like sleep · tap for details';
   },
@@ -2636,12 +2650,7 @@ const Sleep = {
     $('rSleepVal').innerHTML = `${perf}<small>%</small>`;
     setArc('rSleepArc', perf / 100);
     RingAvg.set('Sleep', 'sleep', perf);
-    // This ring is meant to be last night's sleep. If nothing newer has synced, it's still showing
-    // whichever night is newest — say so, instead of silently looking like today's when it isn't.
-    // After midnight (before 6 AM) the sleep you woke from yesterday is still the current one.
-    const isToday = new Date(n.main.end * 1000).toDateString() === new Date().toDateString()
-      || (new Date().getHours() < 6 && Date.now() / 1000 - n.main.end < 24 * 3600);
-    $('rSleepSub').textContent = isToday ? `${fmtDur(n.asleep)} of ${fmtDur(need.total)}` : `${night} · sync to update`;
+    $('rSleepSub').textContent = `${fmtDur(n.asleep)} of ${fmtDur(need.total)}`; this.nightLabel = night;
     this.renderTop(n, need, perf, eff, cons);
     $('sleepNeed').innerHTML = `<b>Sleep performance ${perf}%</b>: ${fmtDur(n.asleep)} asleep of a ${fmtDur(need.total)} need
       (baseline ${fmtDur(need.base)}${need.strain ? ` + ${Math.round(need.strain / 60)} min for strain` : ''}${need.debt ? ` + ${Math.round(need.debt / 60)} min sleep debt` : ''}).
@@ -2649,6 +2658,7 @@ const Sleep = {
     $('homeHrv').textContent = n.recHrv || n.hrv || '--';
     $('homeHrvSub').textContent = n.hrv ? 'ms · last sleep' : 'not enough beats';
     Recovery.update(n);
+    this.showToday();
     Home.render();
     Health.render();
     if (typeof Workout !== 'undefined') Workout.showRange();
@@ -2922,7 +2932,7 @@ const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ?
 const sleepRow = (h, m, sub, from, to) => `<div class="act"><span class="aico sleep">${ICO_SLEEP}</span>
   <div class="what">Sleep<small>${[from && to ? `${from} – ${to}` : '', sub].filter(Boolean).join(' · ')}</small></div><span class="aval sleep">${h}:${String(m).padStart(2, '0')}</span></div>`;
 const noSleepRow = (sub, tap) => `<div class="act${tap ? ' nosleep' : ''}"><span class="aico sleep">${ICO_SLEEP}</span>
-  <div class="what">No sleep<small>${sub}</small></div><span class="aval sleep" style="color:var(--muted)">–</span>${tap ? '<span class="chev">›</span>' : ''}</div>`;
+  <div class="what">${tap ? 'No sleep yet' : 'No sleep'}<small>${sub}</small></div><span class="aval sleep" style="color:var(--muted)">–</span>${tap ? '<span class="chev">›</span>' : ''}</div>`;
 // Name the user picked for an auto-detected activity (there's no motion sensor data to guess the sport), keyed by its start time.
 const autoSportName = start => store.get('autoSport', {})[start] || null;
 
@@ -2966,12 +2976,8 @@ const Recovery = {
 const Home = {
   render() {
     const rows = [];
-    const n = Sleep.night, today = new Date().toDateString();
-    // Your day runs from waking to the next sleep, so after midnight (before 6 AM) the sleep you woke
-    // from yesterday still belongs to the day you're in, as long as it ended in the last 24 hours.
-    const current = n && (new Date(n.main.end * 1000).toDateString() === today
-      || (new Date().getHours() < 6 && Date.now() / 1000 - n.main.end < 24 * 3600));
-    if (current) {
+    const n = Sleep.today(), today = new Date().toDateString();
+    if (n) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
       rows.push(sleepRow(h, m, `${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of need`, fmtTime(n.main.start), fmtTime(n.main.end)));
     } else rows.push(noSleepRow(Sleep.lastNightShort(), true));
@@ -3122,6 +3128,20 @@ const TopBar = {
     setInterval(() => this.render(), 10 * 60e3);
     this.render();
   },
+};
+
+// Starts the new day at midnight, also when the app was left open or in the background: today's numbers
+// empty out, and a past day on screen stays the same day.
+const NewDay = {
+  day: new Date().toDateString(),
+  check() {
+    const day = new Date().toDateString(); if (day === this.day) return;
+    this.day = day; if (View.off) View.off++;
+    Day.a = null; Day.points = []; Day.live = 0; Day.render();
+    const show = () => { Sleep.showToday(); TopBar.render(); View.render(); Steps.render(); if (!document.querySelector('section[data-page="health"]').classList.contains('hidden')) Health.render(); };
+    show(); Promise.all([Sleep.refresh(), Day.refresh()]).then(show).catch(e => log('New day: ' + e.message));
+  },
+  init() { setInterval(() => this.check(), 20e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); }); },
 };
 
 // Pull-to-refresh: dragging down from the very top of the page reloads today's data and shows
@@ -3717,7 +3737,7 @@ const Health = {
   render() {
     const upto = this.asOf();
     BodyAge.render(upto);
-    const n = upto ? this.nightFor(View.key()) : Sleep.night || this.nightFor(new Date());
+    const n = upto ? this.nightFor(View.key()) : Sleep.today() || this.nightFor(new Date());
     const nights = Object.values(store.get('nights', {})).filter(v => !upto || v.end <= upto).sort((a, b) => a.end - b.end);
     const lastW = [...nights].reverse().find(v => v.whoop != null);
     const rec = n?.recovery ?? null;
@@ -3728,6 +3748,7 @@ const Health = {
     pill.onclick = () => Detail.recovery();
     $('recSub').textContent = rec != null ? `From your ${n.main ? fmtDateTime(n.main.end) : ''} wake-up`
       : upto && !n ? `No night saved for ${View.label().toLowerCase() === 'yesterday' ? 'yesterday' : View.label()}.`
+      : !n && nights.some(v => v.rec != null) ? 'No sleep yet today. Updates after you sleep and sync.'
       : lastW ? `This page needs 4 nights of its own. Your last WHOOP recovery was ${lastW.whoop}%.` : 'Needs 4 nights measured by this page';
     const spo2 = n && lastW?.spo2 != null ? `Blood oxygen ${lastW.spo2.toFixed(1)}% (from WHOOP).` : '';
     // trends
@@ -3880,13 +3901,13 @@ const Alarm = {
     const fullNeed = 465 + 2.36 * strain + debt, needMin = fullNeed * (+$('sleepGoal').value || 1);
     const bed = new Date(this.next() - needMin / 0.88 * 60000);
     $('bedtime').textContent = bed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
-    const rec = Sleep.night?.recovery;
+    const rec = Sleep.today()?.recovery;
     const [lo, hi] = rec == null ? [null, null] : rec >= 67 ? [14, 18] : rec >= 34 ? [10, 14] : [6, 10];
     $('olStrain').textContent = rec == null ? '–' : `${lo}–${hi}`;
     $('olNeed').textContent = fmtDur(fullNeed * 60);
     $('olDebt').textContent = debt > 5 ? fmtDur(debt * 60) : 'None';
     $('olNote').hidden = rec != null;
-    $('olNote').textContent = rec == null ? 'Strain target appears after 4 nights recorded.' : '';
+    $('olNote').textContent = rec != null ? '' : Sleep.today() ? 'Strain target appears after 4 nights recorded.' : 'Strain target appears after you sleep and sync.';
     $('tonightNote').textContent = `You need ${fmtDur(needMin * 60)} of sleep tonight for ${{ '1': 'Peak', '0.85': 'Perform', '0.7': 'Get by' }[$('sleepGoal').value] || 'your goal'}.` +
       (on ? ' For the alarm, keep the app connected overnight with the phone plugged in.' : '');
   },
@@ -4155,9 +4176,9 @@ const ImuScan = {
 const Day = {
   // Strain target from this morning's recovery: push harder when recovered, take it easy when not.
   coach(st) {
-    const rec = Sleep.night?.recovery;
+    const rec = Sleep.today()?.recovery;
     const el = $('strainCoach'); if (!el) return;
-    if (rec == null) { el.innerHTML = '<span class="fine">Strain target appears once recovery has 4 nights of data.</span>'; return; }
+    if (rec == null) { el.innerHTML = `<span class="fine">Strain target appears ${Sleep.today() ? 'once recovery has 4 nights of data' : 'after you sleep and sync'}.</span>`; return; }
     const [lo, hi, word] = rec >= 67 ? [14, 18, 'Recovered — a good day to push'] : rec >= 34 ? [10, 14, 'Moderate day — train, but don\'t max out'] : [6, 10, 'Low recovery — keep it light'];
     const left = st >= hi ? 'Target reached — rest now' : st >= lo ? 'In the target range' : `${(lo - st).toFixed(1)} to go`;
     el.innerHTML = `<b>Target ${lo}–${hi}</b> · ${word}<br><span class="fine">${left}</span>`;
@@ -4214,9 +4235,9 @@ const Day = {
   render() {
     const a = this.a;
     if (!a || !a.minutes) {
-      $('dStrain').textContent = '–'; setArc('dArc', 0); $('rStrainVal').textContent = '–'; setArc('rStrainArc', 0); RingAvg.set('Strain', 'strain', null);
+      $('dStrain').textContent = '–'; setArc('dArc', 0); $('rStrainVal').textContent = '–'; setArc('rStrainArc', 0); RingAvg.set('Strain', 'strain', null); $('rStrainSub').textContent = 'no data yet';
       $('dSub').textContent = 'No heart rate recorded today yet. Connect, or download history.';
-      $('dActs').innerHTML = ''; $('dZones').innerHTML = ''; this.coach(0);
+      $('dActs').innerHTML = ''; $('dZones').innerHTML = ''; this.coach(0); Home.render(); Alarm.render();
       Stress.dayCompute(); Detail.weekStrain(); Detail.hmHome(); Home.chart(); return;
     }
     const st = Whoop.strain(a.trimp + this.live);
@@ -4410,10 +4431,10 @@ const HealthMon = {
     }
     return `<div class="hx-dial"><svg viewBox="0 0 100 58">${g}</svg><b class="${st && !st.ok ? 'w' : ''}">${v == null ? '–' : (+v).toFixed(dec)}${v == null ? '' : `<small> ${unit}</small>`}</b><span>${name}</span></div>`;
   },
-  render(night = Sleep.night, spo2 = '') {
+  render(night = Sleep.today(), spo2 = '') {
     const n = night, el = $('hmList');
     $('hmSub').textContent = spo2;
-    if (!n) { el.innerHTML = `<div class="fine" style="grid-column:1/-1">${night === null && View.off ? 'No night saved for this day.' : 'Sync last night to see this.'}</div>`; return; }
+    if (!n) { el.innerHTML = `<div class="fine" style="grid-column:1/-1">${night === null && View.off ? 'No night saved for this day.' : 'No sleep yet today. Fills in after you sleep and sync.'}</div>`; return; }
     const all = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end).sort((a, b) => b.end - a.end).slice(0, 30);
     const own = all.filter(v => !v.fromWhoop);
     // name, value, history, unit, decimals, which way is good (1 higher, -1 lower, 0 neither)
@@ -5225,7 +5246,7 @@ const Detail = {
 
   // ---- Recovery ----
   recovery() {
-    const n = Sleep.night, rec = n?.recovery ?? null;
+    const n = Sleep.today(), rec = n?.recovery ?? null;
     const col = rec == null ? '#3a444b' : rec >= 67 ? 'var(--green)' : rec >= 34 ? 'var(--amber)' : 'var(--red)';
     const row = (l, v) => `<div class="srow"><span>${l}</span><b>${v ?? '--'}</b></div>`;
     const nights = Object.values(store.get('nights', {})).sort((a, b) => a.end - b.end).slice(-7);
@@ -5236,13 +5257,14 @@ const Detail = {
       <div class="inner"><b>${rec == null ? '--%' : rec + '%'}</b><span>Recovery</span></div></div>
       <div class="srows card2">${row('Heart rate variability', n && (n.recHrv || n.hrv) ? `${n.recHrv || n.hrv} ms` : null)}${row('Resting heart rate', n?.resting ? `${n.resting} bpm` : null)}
       ${row('Respiratory rate', n?.resp ? `${n.resp} rpm` : null)}${row('Sleep performance', n?.perf != null ? `${n.perf}%` : null)}</div>
+      ${n ? '' : '<div class="fine" style="text-align:center">No sleep yet today. Updates after you sleep and sync.</div>'}
       <h3 class="sechead">Weekly trends</h3><div class="card"><div class="fine tl">RECOVERY</div><div class="strend">${bars || '<div class="fine">Appears after a few nights.</div>'}</div></div>`,
       () => setArc('dRecArc', (rec || 0) / 100));
   },
 
   // ---- Health monitor ----
   hmItems() {
-    const n = Sleep.night; if (!n) return [];
+    const n = Sleep.today(); if (!n) return [];
     const all = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end).sort((a, b) => b.end - a.end).slice(0, 30);
     const own = all.filter(v => !v.fromWhoop), lastW = Object.values(store.get('nights', {})).sort((a, b) => b.end - a.end).find(v => v.spo2 != null);
     const defs = [['Respiratory rate', n.resp && +n.resp, all.map(v => v.resp), 'rpm', 1], ['Blood oxygen (SpO2)', lastW?.spo2 ?? null, [], '%', 1],
@@ -5266,7 +5288,7 @@ const Detail = {
   },
   hmHome() {
     const items = this.hmItems();
-    if (!items.length) { $('homeHm').textContent = '–'; $('homeHm').className = 'lv none'; $('homeHmSub').textContent = 'Pending'; return; }
+    if (!items.length) { $('homeHm').textContent = '–'; $('homeHm').className = 'lv none'; $('homeHmSub').textContent = 'After you sleep'; return; }
     const out = items.filter(i => i.state === 'out').length, ok = items.filter(i => i.state === 'ok').length;
     $('homeHm').textContent = out ? `${out}` : ok ? '✓' : '–';
     $('homeHm').className = 'lv ' + (out ? 'warn' : ok ? 'ok' : 'none');
@@ -5612,6 +5634,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Cycle.init();
   Friends.init();
   TopBar.init();
+  NewDay.init();
   More.init();
   Account.render();
   Onboard.init();
