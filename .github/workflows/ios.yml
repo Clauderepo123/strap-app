@@ -5,10 +5,16 @@ on:
     branches: [main]
     paths-ignore: ['app/**']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Which Mac to build on (Intel is a separate pool, for when no other Mac is free)
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
