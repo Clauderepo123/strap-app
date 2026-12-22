@@ -17,3 +17,6 @@ It needs the app to stay open in the background: it stops if the app is swiped a
 
 ## Friends
 There is no server. An account is a random recovery code on the phone; a private key is made from it, and the friend code is a fingerprint of the public key. Requests, daily summary numbers and photos go through several free public Nostr relays (listed in `Relay.URLS` in `app/index.html`), encrypted on the phone for one friend at a time. Nothing is shared until a request is accepted. To change relays, edit that list; phones need at least one relay in common.
+
+## Learning
+`Learn` in `app/index.html` recognises activities from the ones you name, start or add: it compares heart rate, wrist movement, length and time of day with your own examples and stays quiet when unsure. It also sets the strain target and bedtime from your own history. Everything stays on the phone. More > What it's learned shows it and lets you undo it.
