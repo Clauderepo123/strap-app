@@ -6,8 +6,14 @@ on:
     paths: ['plugins/android-extras/**', 'assets/android/**', 'scripts/android*', 'capacitor.config.json', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
 
+# Write: each build is also kept as a draft release, which only people who can edit the repository see.
 permissions:
-  contents: read
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  DRAFT: android-build-${{ github.run_number }}
 
 jobs:
   build:
@@ -49,6 +55,10 @@ jobs:
           name: test-apk
           path: test.apk
           retention-days: 3
+      - name: Keep it as a draft release
+        run: |
+          gh release list --limit 50 --json tagName,isDraft --jq '.[]|select(.isDraft and (.tagName|startswith("android-build-"))).tagName' | while read t; do gh release delete "$t" --yes; done
+          gh release create "$DRAFT" --draft --title "Android build ${{ github.run_number }}" --notes "From ${{ github.sha }}. The file is only signed if the repository has the key." StrapHR.apk
 
   # Starts the app on a pretend phone: does it open, stay awake in the background and go back properly?
   check:
@@ -79,10 +89,13 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: node scripts/android-check.js test.apk
+          script: mkdir -p check && node scripts/android-check.js test.apk 2>&1 | tee check/result.txt && grep -q 'ALL PASSED' check/result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: check-${{ matrix.api }}
           path: check/
           retention-days: 7
+      - name: Add the results to the draft
+        if: always()
+        run: tar czf check-${{ matrix.api }}.tgz check && gh release upload "$DRAFT" check-${{ matrix.api }}.tgz --clobber
