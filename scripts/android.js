@@ -16,12 +16,13 @@ edit(app + '/src/main/AndroidManifest.xml', [
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />`],
 ]);
-// Icon and start screen: one large picture each, which Android scales down itself.
+// The same icon as on iPhone (foreground.png is it with the margin Android cuts away), and a plain start
+// screen. One large picture each, which Android scales down itself.
 for (const d of fs.readdirSync(res)) for (const f of fs.readdirSync(path.join(res, d)))
   if (/^(ic_launcher.*|splash)\.png$/.test(f)) fs.rmSync(path.join(res, d, f));
-for (const n of ['ic_launcher', 'ic_launcher_round']) fs.copyFileSync('assets/android/icon.png', `${res}/mipmap-xxxhdpi/${n}.png`);
+for (const n of ['ic_launcher', 'ic_launcher_round']) fs.copyFileSync('assets/icon.png', `${res}/mipmap-xxxhdpi/${n}.png`);
 fs.copyFileSync('assets/android/foreground.png', `${res}/mipmap-xxxhdpi/ic_launcher_foreground.png`);
-edit(res + '/values/ic_launcher_background.xml', [['#FFFFFF', BG]]);
+edit(res + '/values/ic_launcher_background.xml', [['#FFFFFF', '#000000']]);
 fs.writeFileSync(res + '/drawable/splash.xml', `<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="${BG}" /></shape>\n`);
 // The app is dark whatever the phone is set to.
 fs.writeFileSync(res + '/values/styles.xml', `<?xml version="1.0" encoding="utf-8"?>
