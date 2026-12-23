@@ -417,6 +417,17 @@ body.noscroll{overflow:hidden}
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .card { animation: fadeUp .35s ease both; }
   /* A dark strip behind the clock and battery, so the page scrolls under it instead of colliding with them */
+  .lf-top { color: var(--muted); font-size: 13px; text-align: center; margin: -6px 0 12px; font-variant-numeric: tabular-nums; }
+  .card.lf { font-variant-numeric: tabular-nums; animation: none; } .lf button { margin: 0; letter-spacing: 0; text-transform: none; } .lf.off { opacity: .72; cursor: pointer; } .lf-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; margin-bottom: 6px; } .lf-h b { font-size: 17px; font-weight: 700; } .lf-h span { color: var(--muted); font-size: 13px; }
+  .lf .lf-kg { width: auto; min-height: 36px; padding: 6px 14px; font-size: 14px; background: #1a1e22; border: 1px solid #343a40; color: #fff; }
+  .lf .lf-r { display: grid; grid-template-columns: 34px 1fr 1fr 76px; align-items: center; width: 100%; min-height: 46px; padding: 0 8px; border: 0; border-top: 1px solid #1c2024; border-radius: 0; background: none; color: #fff; font: inherit; font-size: 16px; text-align: left; text-transform: none; } .lf .lf-r.hd { border: 0; min-height: 26px; color: var(--muted); font-size: 13px; } .lf-r b { font-weight: 700; } .lf-r span:last-child { color: var(--muted); font-size: 13px; }
+  .lf .lf-r.live { border: 1px solid #23272b; border-radius: 14px; min-height: 60px; margin-top: 4px; } .lf-r.live b { font-size: 30px; line-height: 1; color: #6f767d; } .lf .lf-r.live.on { background: #0d1c28; border-color: #1f4b6e; } .lf-r.live.on b { color: #fff; }
+  .lf .fine { margin: 10px 2px 0; } .lf .lf-add { background: none; color: var(--blue); font-size: 14px; min-height: 44px; padding: 0; margin-top: 2px; text-align: left; }
+  .lf-ed { background: #15191c; border-radius: 14px; padding: 12px; margin: 6px 0; display: grid; gap: 10px; } .lf-st { display: flex; align-items: center; justify-content: space-between; } .lf .lf-st button { width: 52px; height: 48px; padding: 0; font-size: 22px; background: #23282d; color: #fff; } .lf-st span { text-align: center; } .lf-st b { display: block; font-size: 20px; } .lf-st small { color: var(--muted); font-size: 13px; }
+  .lf-eb { display: flex; gap: 8px; } .lf .lf-eb button { flex: 1; min-height: 44px; padding: 0; font-size: 14px; background: none; border: 1px solid #343a40; color: var(--silver); }
+  .lf-p { display: flex; flex-wrap: wrap; gap: 8px; } .lf .lf-p button { width: auto; min-height: 44px; padding: 0 14px; font-size: 14px; background: #1a1e22; border: 1px solid #2b3035; color: #fff; } .lf-own { display: flex; gap: 8px; margin-top: 12px; } .lf-own input { flex: 1; min-width: 0; font: inherit; font-size: 16px; background: #15191c; border: 1px solid #2b3035; border-radius: 14px; color: #fff; padding: 0 14px; height: 48px; } .lf .lf-own button { width: 84px; height: 48px; padding: 0; }
+  .lf-foot { position: sticky; bottom: -60px; background: linear-gradient(transparent, var(--bg) 18px); padding: 18px 0 calc(env(safe-area-inset-bottom) + 4px); } .lf-foot button { margin: 0 0 10px; } .lf-foot .lf-rest { display: flex; align-items: center; gap: 14px; background: linear-gradient(180deg, #14171a, #0f1113); border: 1px solid var(--line); color: #fff; padding: 12px 16px; text-align: left; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; } .lf-foot .lf-rest.hidden { display: none; } .lf-rt b { display: block; font-size: 28px; line-height: 1.1; min-width: 74px; } .lf-rest small { color: var(--muted); font-size: 13px; font-weight: 500; } .lf-rest .t { flex: 1; height: 8px; border-radius: 4px; background: #1d2125; overflow: hidden; } .lf-rest .t i { display: block; height: 100%; background: var(--amber); }
+  .lf-sum { color: var(--muted); font-size: 14px; margin: 4px 0 8px; } .lf-past { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid #1c2024; font-size: 15px; } .lf-past b { flex: none; } .lf-past span { color: var(--silver); text-align: right; }
   #sbShade { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: rgba(7,8,9,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); z-index: 55; pointer-events: none; opacity: 0; transition: opacity .2s; }
   body.scrolled #sbShade { opacity: 1; }
   #pullRefresh { position: fixed; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -56px); width: 40px; height: 40px;
@@ -841,6 +852,7 @@ body.noscroll{overflow:hidden}
   <div class="zones" id="wZones"></div>
   <select id="sportSel" aria-label="Activity"><option>Workout</option><option>Running</option><option>Cycling</option><option>Walking</option><option>Weightlifting</option><option>Boxing</option><option>Swimming</option><option>Yoga</option><option>Hiking</option><option>Football</option><option>Basketball</option><option>Other</option></select>
   <button id="workoutBtn" disabled>Start workout</button>
+  <button class="secondary" id="liftBtn">Lift weights</button>
   <div class="agerow">Max HR <input id="maxHr" type="number" inputmode="numeric" min="120" max="230" placeholder="184">
     <span id="hrRange" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
   <div class="fine">Use WHOOP's: the number where its Zone 5 starts (tap a workout in the WHOOP app).</div>
@@ -2067,7 +2079,7 @@ function handleFrame(channel, f) {
     if (s) { s.hex = Whoop.hex(f.inner); S.lastWhoopSampleAt = Date.now(); onSample(s); }
   } else if (type === Whoop.TYPE.imu) {
     const rec = Whoop.parseImu(f.inner);
-    if (rec && typeof ImuScan !== 'undefined') ImuScan.onRecord(rec);
+    if (rec) { ImuScan.onRecord(rec); Lift.onRecord(rec); }
   } else if (type === Whoop.TYPE.response) {
     const r = Whoop.parseResponse(f.inner);
     if (!r) return;
@@ -2265,7 +2277,7 @@ const Sync = {
       if (r) {
         const b = Uint8Array.from(f.inner), st = Steps.ofRecord(b, r.t);
         this.batch.push({ ...r, k: `${r.t}-${r.index}`, ...(st !== undefined && { st }), b });
-      } else this.batch.push({ k: 'x' + Whoop.hex(f.inner.slice(0, 12)), t: 0, other: f.inner[1], hex: Whoop.hex(f.inner) });
+      } else this.batch.push({ k: 'x' + Whoop.hex(f.inner.slice(0, 12)), t: 0, other: f.inner[1], ...(f.inner[1] !== 21 && { hex: Whoop.hex(f.inner) }) });   // 21 = raw motion, already used live and very big
       return;
     }
     if (type === 0x32) {   // console log from the strap: keep the readable text for the log
@@ -3816,7 +3828,7 @@ const Night = {
             const st = Steps.ofRecord(inner, rec.t);
             rows.push({ ...rec, k: `${rec.t}-${rec.index}`, ...(st !== undefined && { st }), b: inner });
             if (rec.t) { n++; if (!first || rec.t < first) first = rec.t; if (!last || rec.t > last) last = rec.t; }
-          } else rows.push({ k: 'x' + Whoop.hex(inner.slice(0, 12)), t: 0, other: inner[1], hex: Whoop.hex(inner) });
+          } else rows.push({ k: 'x' + Whoop.hex(inner.slice(0, 12)), t: 0, other: inner[1], ...(inner[1] !== 21 && { hex: Whoop.hex(inner) }) });
         } else { other++; extras.push({ t: at * 1000, ch: this.CH[ch] || String(ch), ok: true, hex: Whoop.hex(inner), from: 'overnight' }); }
       }
       carry = buf.slice(i);
@@ -4270,8 +4282,9 @@ const Workout = {
   init() {
     $('maxHr').value = store.get('maxHr', 184);
     $('maxHr').oninput = () => { const v = +$('maxHr').value; if (v >= 120 && v <= 230) { store.set('maxHr', v); this.showRange(); Day.refresh(); } };
-    $('workoutBtn').onclick = () => this.w ? this.end() : this.start();
+    $('workoutBtn').onclick = () => this.w ? this.end() : $('sportSel').value === 'Weightlifting' ? Lift.begin() : this.start();
     this.w = store.get('workout', null);     // resume after a reload
+    $('liftBtn').onclick = () => { if (!Workout.w && !S.device?.gatt.connected) { alert('Connect to the strap first.'); return; } Lift.begin(); };
     this.showRange(); this.render(); this.showHistory();
     this.scanPeakHr();
   },
@@ -4303,12 +4316,13 @@ const Workout = {
   },
 
   end() {
-    const w = this.w;
+    const w = this.w, lifting = !!w.lift; if (lifting) Lift.stop();
+    const lift = Lift.done(w);
     this.w = null;
     store.set('workout', null);
-    if (w.n) {
+    if (w.n || lift) {
       const done = { start: w.start, mins: Math.round((Date.now() - w.start) / 60000), strain: +Whoop.strain(w.trimp).toFixed(1),
-        avg: Math.round(w.sum / w.n), max: w.max, sport: w.sport || 'Workout',
+        avg: w.n ? Math.round(w.sum / w.n) : '–', max: w.max || '–', sport: w.sport || 'Workout', ...(lift && { lift }),
         curve: (w.curve || []).filter((_, i, a) => a.length <= 120 || i % Math.ceil(a.length / 120) === 0).map(([t, b]) => [Math.round((t - w.start) / 1000), b]) };
       const hist = store.get('workouts', []);
       hist.unshift(done);
@@ -4316,13 +4330,14 @@ const Workout = {
       if (Date.now() - w.start > 5 * 60e3) Learn.teach(w.start / 1000, Date.now() / 1000, done.sport, 'own');
       log(`Workout ended: strain ${done.strain}, ${done.mins} min, avg ${done.avg}, max ${done.max}.`);
     }
-    this.render(w); this.showHistory(); Home.render();
+    this.render(w); this.showHistory(); Home.render(); Lift.button();
+    if (lifting) { if (lift) Detail.activityByKey('w:0'); else Detail.close(); }
   },
 
   render(finished) {
     const w = this.w || finished;
     $('workoutBtn').textContent = this.w ? 'End workout' : 'Start workout';
-    $('workoutBtn').disabled = !this.w && !S.device?.gatt.connected;
+    $('workoutBtn').disabled = !this.w && !S.device?.gatt.connected; Lift.button();
     $('wSub').textContent = this.w ? 'Recording… keep this page open' : finished ? 'Last workout' : 'An estimate on WHOOP\'s 0–21 scale, from live heart rate';
     if (!w) return;
     const st = Whoop.strain(w.trimp);
@@ -4380,6 +4395,7 @@ const ImuScan = {
   },
   start() {
     if (this.active) { this.stop(); return; }
+    if (Lift.L) { alert('A lifting workout is using the motion sensor. End it first.'); return; }
     if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
     if (Sync.active) { alert('Finish the history download first.'); return; }
     this.active = true; this.stopping = false; this.seen = {};
@@ -4445,6 +4461,191 @@ const ImuScan = {
     this.active = false; this.stopping = false; this.render();
     log(`Motion capture stopped: ${why}. If the strap's raw sensor mode is still on from this, reconnecting and tapping Scan motion again should turn it back off.`);
   },
+};
+
+// ---------- lifting: a set log that fills itself in ----------
+// While a weightlifting workout runs, the strap streams its raw motion (see parseImu). Reps show up as the
+// wrist turning back and forth against gravity, so they're counted from which way gravity points on it.
+// Checked on a real set: 6 of 6 curls. Exercises where the wrist keeps its angle (leg machines) can't be seen.
+function countReps(a, hz = 10) {
+  const n = a.x.length, none = { n: 0, at: [], s: [] }; if (n < hz * 2) return none;
+  const sm = v => v.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { s += v[j]; c++; } return s / c; });
+  const X = [sm(a.x), sm(a.y), sm(a.z)], m = X.map(v => v.reduce((s, q) => s + q, 0) / n);
+  const C = X.map((p, i) => X.map((q, j) => p.reduce((s, _, k) => s + (p[k] - m[i]) * (q[k] - m[j]), 0) / n));
+  let d = [.6, .5, .62]; for (let k = 0; k < 40; k++) { const w = C.map(r => r[0] * d[0] + r[1] * d[1] + r[2] * d[2]), l = Math.hypot(...w) || 1; d = w.map(v => v / l); }
+  let s = X[0].map((_, i) => X.reduce((t, v, k) => t + (v[i] - m[k]) * d[k], 0));
+  if (s.slice(0, 5).reduce((t, v) => t + v, 0) > 0) s = s.map(v => -v);            // the starting position is "down"
+  const sd = Math.sqrt(s.reduce((t, v) => t + v * v, 0) / n), thr = Math.max(.25, sd * 1.1), ups = [];
+  let dir = 1, ext = s[0], ei = 0, base = s[0];
+  for (let i = 1; i < n; i++) {
+    if (dir > 0 ? s[i] > ext : s[i] < ext) { ext = s[i]; ei = i; }
+    else if (Math.abs(s[i] - ext) > thr) { if (dir > 0 && ext - base > thr) ups.push({ i: ei, h: ext - base, done: i }); if (dir < 0) base = ext; dir = -dir; ext = s[i]; ei = i; }
+  }
+  const med = v => [...v].sort((p, q) => p - q)[v.length >> 1], h = med(ups.map(u => u.h)) || 0;
+  let r = ups.filter(u => u.h > h * .5);
+  for (let k = r.length - 1; k > 0; k--) if (r[k].i - r[k - 1].i > hz * 9) { r = r.slice(k); break; }   // only the latest run of reps
+  const gaps = r.slice(1).map((u, k) => (u.i - r[k].i) / hz), g = med(gaps) || 0;
+  if (r.length < 3 || g > 9 || g < (h > .9 ? 1 : 1.4)) return { ...none, s, maybe: r.length, h };   // too few, or quick small swings (walking)
+  const even = gaps.filter(v => Math.abs(v - g) < g * .5).length / gaps.length; if (even < .7) return { ...none, s, maybe: r.length, h };
+  return { n: r.length, at: r.map(u => u.i / hz), s, pace: g, h, d };
+}
+
+const Lift = {
+  RUN: 600e3, timer: null, buf: null, live: null, lastRx: 0, triedAt: 0, startedAt: 0, tries: 0, edit: null, picking: false,
+  EX: ['Bicep curl', 'Hammer curl', 'Shoulder press', 'Lateral raise', 'Front raise', 'Bench press', 'Incline press', 'Chest fly', 'Push-up', 'Bent-over row', 'Seated row', 'Lat pulldown', 'Pull-up', 'Triceps pushdown', 'Triceps extension', 'Shrug', 'Deadlift', 'Squat', 'Lunge', 'Leg press', 'Leg curl', 'Leg extension', 'Hip thrust', 'Crunch'],
+  STILL: new Set(['Squat', 'Lunge', 'Leg press', 'Leg curl', 'Leg extension', 'Hip thrust', 'Crunch', 'Shrug']),
+  get L() { return Workout.w?.lift; },
+  esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); },
+  unit() { return store.get('liftUnit', 'kg'); },
+  kg(v) { return v ? `${+(+v).toFixed(2)} ${this.unit()}` : 'No weight'; },
+  mm(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; },
+  target() { return store.get('liftRest', 90); },
+  pl(n, w) { return `${n} ${w}${n === 1 ? '' : 's'}`; },
+  save() { if (Workout.w) store.set('workout', Workout.w); },
+  init() { if (this.L) this.run(); this.button(); },
+  button() { const b = $('liftBtn'); if (b) b.textContent = this.L ? 'Open set log' : 'Lift weights'; if (b) b.disabled = !!Workout.w && !this.L; },
+  begin() {
+    if (!Workout.w) { $('sportSel').value = 'Weightlifting'; Workout.start(); }
+    if (!this.L) { Workout.w.lift = { ex: [], cur: 0 }; this.save(); }
+    this.picking = !this.L.ex.length; this.run(); this.button(); this.open();
+  },
+  run() { this.clear(); this.lastRx = this.triedAt = this.startedAt = this.tries = 0; clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 1000); },
+  // The strap's motion stream has its own time limit, so it ends by itself if the app is closed.
+  stop() {
+    clearInterval(this.timer); this.timer = null; this.finish(); this.clear();
+    if (this.startedAt && S.device?.gatt.connected) { send(Whoop.toggleImu(nextSeq(), false), 'stop IMU stream'); send(Whoop.stopRaw(nextSeq()), 'stop raw data'); }
+    this.startedAt = 0;
+  },
+  clear() { this.buf = { x: [], y: [], z: [] }; this.n0 = 0; this.free = 0; this.lastT = 0; this.live = null; this.maybe = 0; },
+  flowing() { return Date.now() - this.lastRx < 4000; },
+  stream() {
+    if (!S.device?.gatt.connected || S.status !== 'live' || ImuScan.active || Sync.active) return;
+    const now = Date.now();
+    if (this.flowing()) { this.tries = 0; if (this.live || now - this.startedAt < this.RUN * .8) return; }
+    else if (now - this.triedAt < (this.tries < 3 ? 8000 : 30000)) return;
+    else this.tries++;
+    this.triedAt = this.startedAt = now;
+    send(Whoop.startRaw(nextSeq(), this.RUN), 'start raw data (10 min at most)'); send(Whoop.toggleImu(nextSeq(), true), 'start IMU stream');
+  },
+  onRecord(rec) {
+    if (!this.L || !this.buf || rec.t <= this.lastT) return;
+    const b = this.buf, n = rec.accel.x.length; if (n < 20) return;
+    const gap = this.lastT ? Math.round(rec.t - this.lastT) - 1 : 0;
+    if (gap > 6) { this.finish(); const t = rec.t; this.clear(); this.lastT = t; return this.onRecord({ ...rec, t: t + .001 }); }
+    for (const k of ['x', 'y', 'z']) { const a = rec.accel[k], last = this.buf[k][this.buf[k].length - 1] ?? a[0];
+      for (let i = 0; i < gap * 10; i++) this.buf[k].push(last);
+      for (let i = 0; i < 10; i++) { const p = Math.floor(i * n / 10), q = Math.floor((i + 1) * n / 10); let t = 0; for (let j = p; j < q; j++) t += a[j]; this.buf[k].push(t / (q - p)); } }
+    this.lastT = rec.t; this.lastRx = Date.now();
+    const cut = b.x.length - (this.live ? 2400 : 600); if (cut > 0 && !(this.live && this.live.from < this.n0 + cut)) { for (const k of ['x', 'y', 'z']) this.buf[k].splice(0, cut); this.n0 += cut; }
+    this.count(); this.draw();
+  },
+  part(from) { const i = Math.max(0, from - this.n0); return { x: this.buf.x.slice(i), y: this.buf.y.slice(i), z: this.buf.z.slice(i) }; },
+  count() {
+    const end = this.n0 + this.buf.x.length;
+    if (!this.live) {
+      this.maybe = 0;
+      for (const win of [100, 160, 280]) {
+        const from = Math.max(this.free, this.n0, end - win), r = countReps(this.part(from));
+        const seen = r.n >= 3 ? from + r.at[r.n - 1] * 10 : 0;
+        if (seen && end - seen < Math.max(40, r.pace * 20)) { this.live = { from: Math.max(this.free, this.n0, Math.round(from + (r.at[0] - r.pace * .55) * 10)), n: r.n, last: seen, pace: r.pace, at: Date.now() - (end - from - r.at[0] * 10) * 100 }; this.rung = true; break; }
+        if (win === 100 && r.maybe && r.h > .6) this.maybe = r.maybe;
+      }
+    }
+    const v = this.live; if (!v) return;
+    const r = countReps(this.part(v.from)); if (r.n) { v.n = r.n; v.last = v.from + r.at[r.n - 1] * 10; v.pace = r.pace; }
+    if (end - v.last > Math.max(50, v.pace * 22)) this.finish();
+  },
+  // The set is over: write it down and start the rest.
+  finish() {
+    const v = this.live; if (!v) return; this.live = null; this.maybe = 0;
+    const end = this.n0 + this.buf.x.length; this.free = end;
+    this.add(v.n, Date.now() - (end - v.last) * 100, +v.pace.toFixed(1));
+  },
+  add(n, end = Date.now(), pace = null) {
+    const L = this.L, e = L?.ex[L.cur]; if (!e) return;
+    e.sets.push({ n, kg: e.kg, end, ...(pace && { pace }) }); this.rung = false;
+    log(`Set logged: ${e.name}, ${n} reps${pace ? ` (counted, ${pace} s each)` : ' (by hand)'}.`);
+    this.save(); this.draw(true);
+  },
+  lastEnd() { return Math.max(0, ...(this.L?.ex || []).flatMap(e => e.sets.map(s => s.end))); },
+  tick() {
+    if (!this.L) { clearInterval(this.timer); return; }
+    this.stream();
+    if (this.live && !this.flowing() && Date.now() - this.lastRx > 8000) this.finish();
+    const le = this.lastEnd();
+    if (le && !this.live && !this.rung && Date.now() - le >= this.target() * 1000) { this.rung = true; if (Date.now() - le < (this.target() + 20) * 1000 && S.device?.gatt.connected) send(Whoop.buzz(nextSeq(), 1), 'rest over buzz'); }
+    this.draw();
+  },
+  pick(name) {
+    name = name.trim().slice(0, 40); const L = this.L; if (!name || !L) return; this.finish();
+    let i = L.ex.findIndex(e => e.name.toLowerCase() === name.toLowerCase());
+    if (i < 0) { const known = store.get('liftEx', {})[name]; L.ex = L.ex.filter(e => e.sets.length); L.ex.push({ name, kg: known?.kg ?? 0, sets: [] }); i = L.ex.length - 1; }
+    L.cur = i; this.free = this.n0 + this.buf.x.length; this.picking = false; this.edit = null; this.save(); this.draw(true);
+  },
+  open() { Detail.open('Set log', '<div id="lfPage"></div><div id="lfFoot" class="lf-foot"></div>', () => this.draw(true)); },
+  status() {
+    const e = this.L.ex[this.L.cur];
+    if (this.live) return 'Counting your reps';
+    if (!S.device?.gatt.connected) return 'Strap not connected. Add sets by hand until it is.';
+    if (this.flowing()) return e && this.STILL.has(e.name) ? 'Your wrist hardly moves in this one, so add sets by hand.' : 'Ready. Start your set and it counts by itself.';
+    return this.tries > 2 ? 'No motion is coming from the strap. Add sets by hand for now.' : 'Starting the motion sensor…';
+  },
+  draw(full) {
+    const P = $('lfPage'), L = this.L; if (!P || !L) return;
+    const w = Workout.w, mins = Math.floor((Date.now() - w.start) / 60000), bpm = S.recent?.length && Date.now() - S.recent[S.recent.length - 1].t < 10000 ? S.recent[S.recent.length - 1].bpm : null;
+    if (full) { P.innerHTML = this.html(); this.foot(); this.wire(); }
+    const set = (id, t) => { const el = $(id); if (el && el.textContent !== t) el.textContent = t; };
+    set('lfTop', `${mins} min${bpm ? ` · ${bpm} bpm` : ''}`); set('lfMsg', this.status());
+    const n = this.live?.n || this.maybe; set('lfN', n ? String(n) : '–'); $('lfRow')?.classList.toggle('on', !!this.live); set('lfS', this.live ? 'Counting' : this.maybe ? 'Watching' : 'Next');
+    const le = this.lastEnd(), r = le ? (Date.now() - le) / 1000 : 0, T = this.target();
+    $('lfRest')?.classList.toggle('hidden', !le || !!this.live || r > 900); set('lfRt', this.mm(r)); set('lfRl', r >= T ? 'Rest over' : 'Rest');
+    if ($('lfRb')) { $('lfRb').style.width = Math.min(100, r / T * 100) + '%'; $('lfRb').style.background = r >= T ? 'var(--green)' : ''; }
+  },
+  html() {
+    const L = this.L, all = L.ex.flatMap(e => e.sets).sort((a, b) => a.end - b.end);
+    const rest = s => { const i = all.indexOf(s), nx = all[i + 1]; return nx ? this.mm((nx.end - s.end) / 1000 - (nx.pace ? nx.pace * nx.n : 0)) : ''; };
+    const step = (k, v, l) => `<div class="lf-st"><button data-s="${k}-" aria-label="Less">−</button><span><b>${v}</b><small>${l}</small></span><button data-s="${k}+" aria-label="More">+</button></div>`;
+    const card = (e, i) => { const cur = i === L.cur;
+      return `<div class="card lf${cur ? '' : ' off'}" data-ex="${i}"><div class="lf-h"><b>${this.esc(e.name)}</b>${cur ? `<button class="lf-kg" data-kg="${i}">${this.kg(e.kg)}</button>` : `<span>${this.pl(e.sets.length, 'set')}</span>`}</div>
+        ${this.edit === 'kg' && cur ? `<div class="lf-ed">${step('kg', this.kg(e.kg), 'for the next set')}<div class="lf-eb"><button data-u>Use ${this.unit() === 'kg' ? 'lb' : 'kg'}</button><button data-done>Done</button></div></div>` : ''}
+        ${cur || e.sets.length ? '<div class="lf-r hd"><span>Set</span><span>Weight</span><span>Reps</span><span>Rest</span></div>' : ''}
+        ${e.sets.map((s, j) => this.edit === `${i}.${j}` ? `<div class="lf-ed">${step('n', s.n, 'reps')}${step('w', this.kg(s.kg), 'weight')}<div class="lf-eb"><button data-del>Delete set</button><button data-done>Done</button></div></div>`
+          : `<button class="lf-r" data-set="${i}.${j}"><span>${j + 1}</span><span>${this.kg(s.kg)}</span><b>${s.n}</b><span>${rest(s)}</span></button>`).join('')}
+        ${cur ? `<div class="lf-r live" id="lfRow"><span>${e.sets.length + 1}</span><span>${this.kg(e.kg)}</span><b id="lfN">–</b><span id="lfS">Next</span></div><div class="fine" id="lfMsg"></div><button class="lf-add" data-hand>Add a set by hand</button>` : ''}</div>`; };
+    const mine = Object.entries(store.get('liftEx', {})).sort((a, b) => b[1].at - a[1].at).map(([n]) => n), list = [...new Set([...mine, ...this.EX])].filter(n => !L.ex.some(e => e.name === n && e.sets.length));
+    const pick = this.picking || !L.ex.length;
+    return `<div class="lf-top"><span id="lfTop"></span></div>${L.ex.map(card).join('')}
+      ${pick ? `<div class="card lf"><div class="lf-h"><b>${L.ex.length ? 'Next exercise' : 'What are you starting with?'}</b></div><div class="lf-p">${list.map(n => `<button data-pick="${this.esc(n)}">${this.esc(n)}</button>`).join('')}</div>
+        <form class="lf-own"><input id="lfOwn" maxlength="40" placeholder="Something else" aria-label="Other exercise"><button>Add</button></form></div>` : '<button class="secondary" id="lfNext">Next exercise</button>'}`;
+  },
+  foot() {
+    $('lfFoot').innerHTML = `<button class="lf-rest hidden" id="lfRest" aria-label="Change rest time"><span class="lf-rt"><b id="lfRt"></b><small id="lfRl">Rest</small></span><i class="t"><i id="lfRb"></i></i><small>of ${this.mm(this.target())}</small></button><button id="lfEnd">End workout</button>`;
+    $('lfRest').onclick = () => { const o = [60, 90, 120, 180, 240]; store.set('liftRest', o[(o.indexOf(this.target()) + 1) % o.length]); this.draw(true); };
+    $('lfEnd').onclick = () => { const b = $('lfEnd'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to end'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'End workout'; } }, 3000); return; } Workout.end(); };
+  },
+  wire() {
+    const P = $('lfPage'), L = this.L, again = () => { this.save(); this.draw(true); };
+    P.onclick = ev => {
+      const q = a => ev.target.closest(`[${a}]`), st = q('data-s'), row = q('data-set'), pk = q('data-pick'), cur = L.ex[L.cur];
+      if (st) { const [k, d] = [st.dataset.s.slice(0, -1), st.dataset.s.endsWith('+') ? 1 : -1], s = k !== 'kg' && L.ex[+this.edit.split('.')[0]].sets[+this.edit.split('.')[1]], inc = this.unit() === 'kg' ? .5 : 1, big = v => v + d >= (this.unit() === 'kg' ? 20 : 40) ? inc * (this.unit() === 'kg' ? 5 : 5) : inc * (this.unit() === 'kg' ? 2 : 1);
+        if (k === 'n') s.n = Math.max(1, s.n + d); else { const o = k === 'kg' ? cur : s; o.kg = Math.max(0, o.kg + d * big(o.kg)); if (k === 'kg') this.remember(cur); } return again(); }
+      if (q('data-u')) { store.set('liftUnit', this.unit() === 'kg' ? 'lb' : 'kg'); return again(); }
+      if (q('data-done')) { this.edit = null; return again(); }
+      if (q('data-del')) { const [i, j] = this.edit.split('.').map(Number); L.ex[i].sets.splice(j, 1); this.edit = null; return again(); }
+      if (row) { this.edit = row.dataset.set; return again(); }
+      if (q('data-kg')) { this.edit = this.edit === 'kg' ? null : 'kg'; return again(); }
+      if (q('data-hand')) { const p = cur.sets[cur.sets.length - 1]; this.add(p?.n || 10); this.edit = `${L.cur}.${cur.sets.length - 1}`; return again(); }
+      if (pk) return this.pick(pk.dataset.pick);
+      if (ev.target.id === 'lfNext') { this.picking = true; return again(); }
+      const off = ev.target.closest('.lf.off'); if (off) this.pick(L.ex[+off.dataset.ex].name);
+    };
+    const f = P.querySelector('.lf-own'); if (f) f.onsubmit = ev => { ev.preventDefault(); this.pick($('lfOwn').value); };
+  },
+  remember(e) { const all = store.get('liftEx', {}); all[e.name] = { kg: e.kg, at: Date.now() }; store.set('liftEx', Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 60))); },
+  // What a finished workout keeps.
+  done(w) { const ex = (w.lift?.ex || []).filter(e => e.sets.length); ex.forEach(e => this.remember({ name: e.name, kg: e.sets[e.sets.length - 1].kg })); return ex.length ? { unit: this.unit(), ex: ex.map(e => ({ name: e.name, sets: e.sets.map(({ n, kg, pace }) => ({ n, kg, ...(pace && { pace }) })) })) } : null; },
+  past(l) { const vol = l.ex.reduce((a, e) => a + e.sets.reduce((x, s) => x + s.n * s.kg, 0), 0), sets = l.ex.reduce((a, e) => a + e.sets.length, 0), reps = l.ex.reduce((a, e) => a + e.sets.reduce((x, s) => x + s.n, 0), 0), kg = v => v ? `${+(+v).toFixed(2)} ${l.unit}` : '';
+    return `<div class="sechead2">SETS</div><div class="lf-sum">${this.pl(sets, 'set')} · ${this.pl(reps, 'rep')}${vol ? ` · ${Math.round(vol).toLocaleString()} ${l.unit} lifted` : ''}</div>${l.ex.map(e => `<div class="lf-past"><b>${this.esc(e.name)}</b><span>${e.sets.map(s => `${s.n}${s.kg ? ` × ${kg(s.kg)}` : ' reps'}`).join(', ')}</span></div>`).join('')}`; },
 };
 
 const Day = {
@@ -4550,9 +4751,13 @@ $('longBuzzBtn').onclick = () => send(Whoop.buzz(nextSeq(), 3), 'long buzz (×3)
 $('syncBtn').onclick = () => Sync.start();
 $('exportHistory').onclick = exportHistory;
 $('startAct').onclick = () => {
-  if (!S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
-  if (!Workout.w) Workout.start();
-  SwipeBack.from = 'home'; showTab('strain');
+  if (Lift.L) { Lift.open(); return; }
+  if (!Workout.w && !S.device?.gatt.connected) { alert('Connect to the strap first.'); return; }
+  const other = () => { if (!Workout.w) Workout.start(); Detail.close(); SwipeBack.from = 'home'; showTab('strain'); };
+  if (Workout.w) return other();
+  Detail.open('Start', `<div class="mg"><button class="mr" id="goLift"><span class="mi" style="background:#0093e7"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg></span><div class="mt"><b>Lift weights</b><small>Counts your reps and times your rest</small></div><span class="chev">›</span></button>
+    <button class="mr" id="goOther"><span class="mi" style="background:#ff6a2b"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span><div class="mt"><b>Any other workout</b><small>Live strain and heart rate zones</small></div><span class="chev">›</span></button></div>`, () => {
+    $('goLift').onclick = () => Lift.begin(); $('goOther').onclick = () => { $('sportSel').value = 'Workout'; other(); }; });
 };
 $('plusBtn').onclick = () => $('startAct').click();
 $('syncHome').onclick = () => Sync.start();
@@ -5425,7 +5630,7 @@ const Detail = {
       const x = store.get('workouts', [])[i]; if (!x) return;
       const s0 = x.start / 1000, end = s0 + x.mins * 60;
       const pts = x.curve && x.curve.length > 2 ? x.curve.map(([o, b]) => ({ t: s0 + o, bpm: b })) : (Day.points || []).filter(p => p.t >= s0 && p.t <= end);
-      this.activity({ sport: x.sport || 'Workout', start: s0, end, strain: x.strain, pts });
+      this.activity({ sport: x.sport || 'Workout', start: s0, end, strain: x.strain, pts, lift: x.lift });
     }
   },
   activity(a) {
@@ -5443,7 +5648,7 @@ const Detail = {
       ${a.auto && a.w?.sport && !Learn.said(a.w) ? `<div class="lnq"><span>Looks like <b>${a.w.sport}</b>. Is that right?</span><div><button id="nameAct">No, change</button><button id="nameOk">Yes</button></div></div>` : a.auto ? `<button class="dashrow" id="nameAct"><span>${a.sport === 'Activity' ? 'Name this activity' : a.sport.endsWith('(guess)') ? 'Confirm or change: ' + a.sport : 'Change: ' + a.sport}</span><em>›</em></button>` : ''}
       <div class="bigstrain"><b>${strain.toFixed(1)}</b><span>ACTIVITY STRAIN</span></div>
       <canvas id="dChart" class="dchart"></canvas>
-      <div class="dur"><span>DURATION</span><b>${fmtHMS(dur)}</b></div>${rows}
+      <div class="dur"><span>DURATION</span><b>${fmtHMS(dur)}</b></div>${a.lift ? Lift.past(a.lift) : ''}${rows}
       <div class="kstat"><div class="sechead2">KEY STATISTICS</div><div class="kgrid">
         <div class="kc"><span>AVG HR</span><b>${s.avg}<small> bpm</small></b></div>
         <div class="kc"><span>MAX HR</span><b>${s.max}<small> bpm</small></b></div>
@@ -5811,7 +6016,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
@@ -5913,6 +6118,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   setStatus('idle');
   render();
   Workout.init();
+  Lift.init();
   Alarm.init();
   Detail.init();
   SwipeBack.init();
