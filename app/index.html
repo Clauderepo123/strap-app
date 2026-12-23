@@ -2487,7 +2487,7 @@ const Naps = {
       ${this.counts(n) ? '' : '<div class="lnq"><span>Looks like you <b>slept</b>. Is that right?</span><div><button id="npNo">No</button><button id="npYes">Yes</button></div></div>'}
       <div class="bigstrain"><b style="color:var(--sleep)">${fmtHM(n.asleep)}</b><span>ASLEEP</span></div>${pts.length > 60 ? '<canvas id="dChart" class="dchart"></canvas>' : ''}
       <div class="kstat"><div class="kgrid">${kc('AVG HR', n.hr ? `${n.hr}<small> bpm</small>` : '–')}${kc('LOWEST', n.low && n.low < 999 ? `${n.low}<small> bpm</small>` : '–')}${kc('IN BED', fmtHM(n.e - n.s))}</div></div>
-      <div class="fine" style="margin:12px 0">A nap takes its time off tonight's sleep need. It doesn't change your sleep or recovery score.</div>
+      <div class="fine" style="margin:12px 0">A nap takes its time off tonight's sleep need. Until you've had your night's sleep, it also fills today's sleep ring. It doesn't change your recovery.</div>
       ${can ? '<button class="secondary" id="npMain">This was my sleep for the night</button>' : ''}${this.counts(n) ? '<button class="secondary" id="npDel">I wasn\'t asleep</button>' : ''}`, () => {
       if ($('dChart')) Detail.hrChart($('dChart'), pts, n.s, n.e);
       const on = (id, f) => { if ($(id)) $(id).onclick = f; };
@@ -2515,6 +2515,13 @@ const Sleep = {
     { const v = RingAvg.of('rec'); $('rRecAvgArc').style.stroke = v == null || v >= 67 ? 'var(--green)' : v >= 34 ? 'var(--amber)' : 'var(--red)'; }   // not yesterday's colour
     $('sPerfVal').textContent = '–'; setArc('sPerfArc', 0);
     $('sRows').innerHTML = ['Hours vs. needed', 'Sleep consistency', 'Sleep efficiency', 'High sleep stress'].map(l => `<div class="srow"><span>${l}</span><b>–</b></div>`).join('');
+    // Only naps so far: the ring shows how much of your need they cover. Recovery waits for a proper sleep.
+    const naps = Naps.of(new Date()), sure = naps.filter(n => Naps.counts(n));
+    if (!sure.length) { if (naps.length) $('rSleepSub').textContent = 'confirm your nap'; return; }
+    const slept = sure.reduce((a, n) => a + n.asleep, 0), need = this.need({ main: { start: sure[0].s, end: sure[0].e } }).total, pct = Math.min(100, Math.round(slept / need * 100));
+    $('rSleepVal').innerHTML = $('sPerfVal').innerHTML = `${pct}<small>%</small>`; setArc('rSleepArc', pct / 100); setArc('sPerfArc', pct / 100);
+    RingAvg.set('Sleep', 'sleep', pct); $('rSleepSub').textContent = `${fmtDur(slept)} of ${fmtDur(need)}`; $('rRecSub').textContent = 'after your night';
+    $('sRows').querySelector('b').textContent = `${pct}%`;
   },
   async refresh() {
     if (Sync.active) return;   // reading would hold up saving the download; it refreshes when done
@@ -2781,7 +2788,8 @@ const Sleep = {
   // 2.4 min per point of the previous day's strain, plus 0.61 x sleep debt. Sleep debt carries
   // over as 6.5 min + 0.45 x last night's shortfall. (Average error about 36 min.)
   need(n) {
-    const nights = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end && v.asleep).sort((a, b) => b.end - a.end);
+    // Only nights over before this one began: a sync halfway through saves an unfinished copy of the same night.
+    const nights = Object.values(store.get('nights', {})).filter(v => v.end <= n.main.start && v.asleep).sort((a, b) => b.end - a.end);
     const base = 465 * 60;
     const dayBefore = new Date((n.main.start - 6 * 3600) * 1000).toDateString();
     const strain = store.get('strainDays', {})[dayBefore] || 0;
@@ -2796,7 +2804,7 @@ const Sleep = {
   // Sleep consistency: how close bed and wake times are to the previous 4 nights, fitted to WHOOP's
   // consistency score (average error about 9 points).
   consistency(n) {
-    const prev = Object.values(store.get('nights', {})).filter(v => v.end < n.main.end && v.onset && v.wake)
+    const prev = Object.values(store.get('nights', {})).filter(v => v.end <= n.main.start && v.onset && v.wake)
       .sort((a, b) => b.end - a.end).slice(0, 4);
     if (prev.length < 2) return null;
     const mod = t => { const d = new Date(t * 1000); return d.getHours() * 60 + d.getMinutes(); };
@@ -3071,7 +3079,7 @@ const Home = {
     if (n) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
       rows.push(sleepRow(h, m, `${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of need`, fmtTime(n.main.start), fmtTime(n.main.end)));
-    } else rows.push(noSleepRow(Naps.of(new Date()).length ? 'Tap the nap if that was your night' : Sleep.lastNightShort(), true));
+    } else if (!Naps.of(new Date()).some(x => Naps.counts(x))) rows.push(noSleepRow(Naps.of(new Date()).length ? 'Tap the nap to confirm it' : Sleep.lastNightShort(), true));
     rows.push(...Naps.of(new Date()).map(x => Naps.row(x)));
     (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, Learn.name(w),
       Learn.hint(w) || `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
