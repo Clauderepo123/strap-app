@@ -1,11 +1,11 @@
 // Runs the built app on an Android emulator and checks what the page can't check by itself.
 const { execFileSync } = require('child_process'), fs = require('fs');
 const PKG = 'com.personal.straphr', APK = process.argv[2] || 'test.apk';
-const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 1 << 26 }).toString(); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
+const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 1 << 26, timeout: 90e3 }).toString(); } catch (e) { if (e.code === 'ETIMEDOUT') console.log('gave up waiting for: adb', a.join(' ').slice(0, 80)); return (e.stdout || '') + (e.stderr || ''); } };
 const sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
 fs.mkdirSync('check', { recursive: true });
-const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 60e3 }));
 let ws, id = 0; const open = new Map();
 const net = on => { sh(`svc wifi ${on ? 'enable' : 'disable'}`); sh(`svc data ${on ? 'enable' : 'disable'}`); };
 // The emulator can take a good minute to load the page.
@@ -15,8 +15,8 @@ async function attach() {
   for (let i = 0; i < 60; i++, await wait(2000)) {
     const s = /webview_devtools_remote_\d+/.exec(sh('cat /proc/net/unix'))?.[0]; if (!s) continue;
     adb('forward', 'tcp:9222', 'localabstract:' + s);
-    const page = await fetch('http://127.0.0.1:9222/json').then(r => r.json()).then(l => l.find(p => /strap-app/.test(p.url))).catch(() => null); if (!page) continue;
-    ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+    const page = await fetch('http://127.0.0.1:9222/json', { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(l => l.find(p => /strap-app/.test(p.url))).catch(() => null); if (!page) continue;
+    ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; setTimeout(() => x(new Error('the page did not answer')), 10000); });
     ws.onmessage = m => { const d = JSON.parse(m.data); if (open.has(d.id)) { open.get(d.id)(d); open.delete(d.id); } };
     return page.url;
   }
@@ -26,6 +26,8 @@ const js = async code => { const n = ++id; ws.send(JSON.stringify({ id: n, metho
   const d = await Promise.race([new Promise(r => open.set(n, r)), wait(60000).then(() => ({ result: { exceptionDetails: 'no answer in 60 s: ' + code.slice(0, 60) } }))]);
   if (d.result?.exceptionDetails) throw new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 400)); return d.result?.result?.value; };
 const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities'))?.[0] || '';
+const giveUp = why => { console.log('CRASH', why); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '4000')); } catch {} process.exit(1); };
+setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unref();
 (async () => {
   console.log(adb('install', '-r', '-g', APK).trim());
   // The very first open, without internet: a clear message, and it carries on by itself once there is some.
@@ -60,8 +62,9 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   sh('input keyevent KEYCODE_BACK'); await wait(2000); ok('back on Home leaves without closing', !top().includes(PKG) && (await js('return T.length')) > 0, top()); sh(`am start -n ${PKG}/.MainActivity`); await wait(2000);
   await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
   await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
-  await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500); sh('input keyevent KEYCODE_APP_SWITCH'); await wait(2000); sh('am stack list'); 
+  await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500);
+  console.log('step: closing it and opening it again without internet');
   net(false); await wait(4000); sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); net(true);
   const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crashes', !crash.includes(PKG), crash.slice(0, 600));
   fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '3000')); console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
-})().catch(e => { console.log('CRASH', e.message); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '4000')); } catch {} process.exit(1); });
+})().catch(e => giveUp(e.message));
