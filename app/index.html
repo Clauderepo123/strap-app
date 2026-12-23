@@ -2523,8 +2523,35 @@ const Sleep = {
     RingAvg.set('Sleep', 'sleep', pct); $('rSleepSub').textContent = `${fmtDur(slept)} of ${fmtDur(need)}`; $('rRecSub').textContent = 'after your night';
     $('sRows').querySelector('b').textContent = `${pct}%`;
   },
+  // Sleep performance, fitted to the user's WHOOP history (average error 4.6 points): mostly
+  // how much of the need was slept, then efficiency, then consistency.
+  score(asleep, need, eff, cons) { return Math.round(Math.max(0, Math.min(100, -52.19 + 0.601 * Math.min(100, asleep / need * 100) + 0.731 * eff + 0.213 * (cons ?? 39)))); },
+  // Once: puts right saved nights whose need was too high, because a sync partway through the night made the
+  // unfinished copy count as the night before. Oldest first, as each night's need feeds the next one's debt.
+  // The old numbers stay in `was`. Nights from a WHOOP export and nights that were right aren't touched.
+  repair() {
+    if (store.get('needFixed', false)) return;
+    const all = store.get('nights', {}), list = Object.values(all).sort((a, b) => a.end - b.end), out = []; let fixed = false;
+    const firstStrain = Math.min(...Object.keys(store.get('strainDays', {})).map(k => Date.parse(k) / 1000));
+    for (const v of list) {
+      if (v.fromWhoop || !v.need || !v.asleep || !v.onset || v.eff == null || v.perf == null) continue;
+      if (v.onset - 6 * 3600 < firstStrain) continue;   // that day's strain is no longer saved, so its need can't be worked out
+      const n = { main: { start: v.onset, end: v.end }, asleep: v.asleep }, need = this.need(n, all).total;
+      if (v.need - need < .5) continue;
+      v.was = { need: v.need, perf: v.perf, rec: v.rec };
+      v.need = need; v.perf = this.score(v.asleep, need, v.eff, this.consistency(n, all));
+      const before = list.filter(x => x.end < v.end && !x.fromWhoop).reverse();
+      if (v.rec != null && before.length >= 3) v.rec = Recovery.score(v.hrv, before, v.perf);
+      fixed = true;
+      if (v.perf !== v.was.perf || v.rec !== v.was.rec) out.push(`${new Date(v.end * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })} sleep ${v.was.perf}→${v.perf}%${v.rec != null ? `, recovery ${v.was.rec}→${v.rec}%` : ''}`);
+    }
+    if (fixed) store.set('nights', all);
+    store.set('needFixed', true);
+    log(out.length ? `Corrected ${out.length} past night${out.length > 1 ? 's' : ''}: ${out.join('; ')}.` : 'Checked past nights: none needed correcting.');
+  },
   async refresh() {
     if (Sync.active) return;   // reading would hold up saving the download; it refreshes when done
+    this.repair();
     // The 36 hours up to the newest record, so the last sleep still shows days later. Only that
     // window is read: scanning weeks of per-second history here held up saving new downloads.
     const newest = (await Store.edge('history', 'prev'))?.t || 0;
@@ -2737,12 +2764,9 @@ const Sleep = {
     ['sleepSummary', 'sleepChart', 'sleepLegend'].forEach(id => $(id).classList.remove('hidden'));
     const need = Sleep.need(n);
     n.need = need.total;
-    // Sleep performance, fitted to the user's WHOOP history (average error 4.6 points): mostly
-    // how much of the need was slept, then efficiency, then consistency.
-    const suff = Math.min(100, n.asleep / need.total * 100);
     const cons = this.consistency(n);
     n.eff = eff; n.cons = cons;
-    const perf = Math.round(Math.max(0, Math.min(100, -52.19 + 0.601 * suff + 0.731 * eff + 0.213 * (cons ?? 39))));
+    const perf = this.score(n.asleep, need.total, eff, cons);
     n.perf = perf;
     $('rSleepVal').innerHTML = `${perf}<small>%</small>`;
     setArc('rSleepArc', perf / 100);
@@ -2787,9 +2811,9 @@ const Sleep = {
   // Sleep need, fitted to the user's WHOOP history (287 nights): a baseline of 7 h 45 min, plus
   // 2.4 min per point of the previous day's strain, plus 0.61 x sleep debt. Sleep debt carries
   // over as 6.5 min + 0.45 x last night's shortfall. (Average error about 36 min.)
-  need(n) {
+  need(n, all = store.get('nights', {})) {
     // Only nights over before this one began: a sync halfway through saves an unfinished copy of the same night.
-    const nights = Object.values(store.get('nights', {})).filter(v => v.end <= n.main.start && v.asleep).sort((a, b) => b.end - a.end);
+    const nights = Object.values(all).filter(v => v.end <= n.main.start && v.asleep).sort((a, b) => b.end - a.end);
     const base = 465 * 60;
     const dayBefore = new Date((n.main.start - 6 * 3600) * 1000).toDateString();
     const strain = store.get('strainDays', {})[dayBefore] || 0;
@@ -2803,8 +2827,8 @@ const Sleep = {
 
   // Sleep consistency: how close bed and wake times are to the previous 4 nights, fitted to WHOOP's
   // consistency score (average error about 9 points).
-  consistency(n) {
-    const prev = Object.values(store.get('nights', {})).filter(v => v.end <= n.main.start && v.onset && v.wake)
+  consistency(n, all = store.get('nights', {})) {
+    const prev = Object.values(all).filter(v => v.end <= n.main.start && v.onset && v.wake)
       .sort((a, b) => b.end - a.end).slice(0, 4);
     if (prev.length < 2) return null;
     const mod = t => { const d = new Date(t * 1000); return d.getHours() * 60 + d.getMinutes(); };
@@ -3038,6 +3062,13 @@ const autoSportName = start => store.get('autoSport', {})[start] || null;
 // Recovery, WHOOP-style: last sleep's HRV and resting heart rate against your own baseline (the
 // nights before it). Like WHOOP it needs a few nights first. A rough estimate, not WHOOP's formula.
 const Recovery = {
+  // Fitted to the user's 283 WHOOP recoveries (average error 8 points): HRV against the average of
+  // the previous 30 nights counts most, then sleep performance. Resting heart rate added nothing
+  // once those two were in. before: this page's earlier nights, newest first.
+  score(hrv, before, perf) {
+    const recent = before.slice(0, 30), hrv0 = recent.reduce((a, v) => a + v.hrv, 0) / recent.length;
+    return Math.round(Math.max(1, Math.min(99, 21.25 + 76.12 * Math.log(hrv / hrv0) + 0.57 * (perf ?? 70))));
+  },
   update(n) {
     const nights = store.get('nights', {});
     const key = new Date(n.main.end * 1000).toDateString();
@@ -3055,12 +3086,7 @@ const Recovery = {
       $('rRecSub').textContent = `learning · ${Math.min(before.length + 1, 4)}/4 nights`;
       return;
     }
-    // Fitted to the user's 283 WHOOP recoveries (average error 8 points): HRV against the average of
-    // the previous 30 nights counts most, then sleep performance. Resting heart rate added nothing
-    // once those two were in.
-    const recent = before.slice(0, 30);
-    const hrv0 = recent.reduce((a, v) => a + v.hrv, 0) / recent.length;
-    const score = Math.round(Math.max(1, Math.min(99, 21.25 + 76.12 * Math.log(hrv / hrv0) + 0.57 * (n.perf ?? 70))));
+    const score = this.score(hrv, before, n.perf);
     const col = score >= 67 ? 'var(--green)' : score >= 34 ? 'var(--amber)' : 'var(--red)';
     n.recovery = score;
     if (nights[key]) { nights[key].rec = score; store.set('nights', Object.fromEntries(Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90))); }
@@ -6108,7 +6134,7 @@ $('restoreBtn').onclick = () => {
   if (!t.trim()) { $('restoreFile').click(); return; }
   try {
     const d = JSON.parse(t);
-    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]);
+    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]); store.set('needFixed', false);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That text is not a valid backup.'); }
 };
@@ -6116,7 +6142,7 @@ $('restoreFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]);
+    for (const k of BACKUP_KEYS) if (k in d) store.set(k, d[k]); store.set('needFixed', false);
     alert('Backup restored. The page will reload.'); location.reload();
   } catch (err) { alert('That file is not a valid backup.'); }
   e.target.value = '';
