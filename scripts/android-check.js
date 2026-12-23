@@ -40,19 +40,19 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   const svc = sh(`dumpsys activity services ${PKG}`); ok('as a proper foreground service', /isForeground=true/.test(svc), /isForeground=[^\n]*/.exec(svc)?.[0]);
   sh('cmd statusbar expand-notifications'); await wait(1500); shot('5-notification'); sh('cmd statusbar collapse'); await wait(500);
   // Once a minute, do what a sync does: save batches one after another and send commands, and time both.
-  await js(`window.T = []; window.K = []; window.W = 0; window.D = []; setInterval(() => T.push(Date.now()), 1000); const o = Keep.tick;
+  await js(`window.T = []; window.K = []; window.W = 0; window.D = []; setInterval(() => T.push(Date.now()), 1000); window.F = 0; const f = () => { F++; requestAnimationFrame(f); }; f(); const o = Keep.tick;
     Keep.tick = function () { K.push(Date.now()); (async () => { const a = performance.now(); for (let b = 0; b < 10; b++) await Store.putMany({ raw: Array.from({ length: 100 }, () => ({ t: Date.now(), ch: 'check', ok: true, hex: '00'.repeat(96) })) });
       const c = performance.now(); for (let b = 0; b < 10; b++) await StrapAndroid.status(); D.push([Math.round(c - a), Math.round(performance.now() - c)]); W++; })(); return o.call(this); }`);
   // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.
   sh('input keyevent KEYCODE_HOME'); await wait(1000); sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await wait(3000); console.log('sleep:', sh('dumpsys deviceidle force-idle').trim());
-  const t0 = Date.now(); await wait(7 * 60000);
-  const slept = Date.now(), asleep = await js('return [T.length, K.length, W, document.hidden]').catch(e => e.message), deep = sh('dumpsys deviceidle get deep').trim(), proc = /curProcState=[^\n]*|procstate[^\n]*/i.exec(sh(`dumpsys activity processes ${PKG}`))?.[0], idleLocks = sh('dumpsys power').split('\n').filter(l => /StrapHR/.test(l)).map(l => l.trim());
-  console.log('asked while asleep:', JSON.stringify({ asleep, deep, proc, idleLocks }));
+  const t0 = Date.now(), f0 = await js('return F').catch(() => null), cpu = () => { const pid = sh(`pidof ${PKG}`).trim(), s = sh(`cat /proc/${pid}/stat`).trim().split(' '); return (+s[13] + +s[14]) / 100; }, c0 = cpu(); await wait(9 * 60000);
+  const slept = Date.now(), asleep = await js('return { timers: T.length, nudges: K.length, done: W, hidden: document.hidden, frames: F }').catch(e => e.message), cpuPercent = +((cpu() - c0) / (slept - t0) * 1e5).toFixed(1), deep = sh('dumpsys deviceidle get deep').trim(), proc = /curProcState=[^\n]*|procstate[^\n]*/i.exec(sh(`dumpsys activity processes ${PKG}`))?.[0], idleLocks = sh('dumpsys power').split('\n').filter(l => /StrapHR/.test(l)).map(l => l.trim());
+  console.log('asked while asleep:', JSON.stringify({ asleep, framesBefore: f0, cpuPercent, deep, proc, idleLocks }));
   // Then wake it and read what the page noted down by itself while it was asleep.
   sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(3000);
   const read = () => js('return { t: T, k: K, w: W, d: D, hidden: document.hidden }'), all = await read().catch(async () => { sh(`am start -n ${PKG}/.MainActivity`); await wait(6000); return read(); });
   const during = a => a.filter(t => t >= t0 && t <= slept), r = { ...all, t: during(all.t), k: during(all.k), now: slept }, gaps = a => a.slice(1).map((v, i) => v - a[i]), min = (r.now - t0) / 60000;
-  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1 && r.d.every(x => x[0] < 10e3 && x[1] < 5e3), { minutes: +min.toFixed(1), nudges: r.k.length, done: r.w, msFor10SavesAnd10Commands: r.d, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
+  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1 && r.d.every(x => x[0] < 10e3 && x[1] < 5e3) && r.t.length > min * 50 && r.hidden, { minutes: +min.toFixed(1), nudges: r.k.length, done: r.w, msFor10SavesAnd10Commands: r.d, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
   sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
   ok('opening it again returns to the same page', (await js('return T.length')) > 0);
   await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));

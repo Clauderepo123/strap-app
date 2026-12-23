@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
+import android.view.View;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -49,7 +50,35 @@ public class StrapAndroidPlugin extends Plugin {
 
     static void tick() {
         StrapAndroidPlugin p = current.get();
-        if (p != null) p.notifyListeners("tick", new JSObject());
+        if (p == null) return;
+        if (p.away) p.keepPageAwake();
+        p.notifyListeners("tick", new JSObject());
+    }
+
+    // The web view freezes a page five minutes after its window goes out of sight: its timers and saves stop,
+    // even though the app itself is still running. So while the app runs in the background, the web view is
+    // told its window is still showing. The page is told the truth with "away" and "here" instead (see
+    // src/ble-shim.js), so it still stops drawing.
+    private volatile boolean away = false;
+
+    private void keepPageAwake() {
+        getActivity().runOnUiThread(() -> {
+            if (away && BackgroundService.running) getBridge().getWebView().dispatchWindowVisibilityChanged(View.VISIBLE);
+        });
+    }
+
+    @Override
+    protected void handleOnStop() {
+        away = true;
+        notifyListeners("away", new JSObject());
+        // Android hides the window just after this, so say otherwise once that's done.
+        getBridge().getWebView().postDelayed(this::keepPageAwake, 1000);
+    }
+
+    @Override
+    protected void handleOnStart() {
+        away = false;
+        notifyListeners("here", new JSObject());
     }
 
     @PluginMethod
@@ -96,6 +125,7 @@ public class StrapAndroidPlugin extends Plugin {
     public void status(PluginCall call) {
         JSObject r = new JSObject();
         r.put("running", BackgroundService.running);
+        r.put("away", away);
         r.put("unrestricted", unrestricted());
         call.resolve(r);
     }

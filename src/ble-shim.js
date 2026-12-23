@@ -78,6 +78,16 @@ if (Capacitor.isNativePlatform()) {
   };
   if (android && Capacitor.isPluginAvailable('StrapAndroid')) {
     const extras = window.StrapAndroid = registerPlugin('StrapAndroid');
+    // While the app runs in the background the web view believes it's still on screen, or it would freeze the
+    // page after five minutes. The page goes by what the app says instead.
+    let away = false;
+    const seen = v => { if (v === away) return; away = v; document.dispatchEvent(new Event('visibilitychange')); };
+    Object.defineProperty(document, 'hidden', { get: () => away, configurable: true });
+    Object.defineProperty(document, 'visibilityState', { get: () => (away ? 'hidden' : 'visible'), configurable: true });
+    document.addEventListener('visibilitychange', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
+    extras.addListener('away', () => seen(true));
+    extras.addListener('here', () => seen(false));
+    extras.status().then(s => seen(!!s.away)).catch(() => {});
     // Android's web view has no share sheet of its own.
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(f); });
     const share = async ({ text = '', url = '', files = [] } = {}) => extras.share({ text: [text, url].filter(Boolean).join(' '),
