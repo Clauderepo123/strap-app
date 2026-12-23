@@ -6301,6 +6301,8 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   log(savedStrap().id && prefs.get('autoConnect', true) ? `Ready. Connecting to ${savedStrap().name} by itself.` : 'Ready. Tap "Connect to strap" and pick your WHOOP from the list.');
   autoConnect();
   setTimeout(() => Update.check('start'), 3000);
+  // Keeps a copy of the app on the phone, so it also opens without internet.
+  if (ANDROID && location.protocol !== 'file:') navigator.serviceWorker?.register('sw.js').catch(e => log('Saving a copy for offline use failed: ' + e.message));
 })();
 </script>
 <div id="onboard" class="onboard hidden"><div class="ob-in">

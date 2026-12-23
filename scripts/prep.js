@@ -18,4 +18,5 @@ const when = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 html = html.replace('__BUILD__', `${sha.slice(0, 7) || 'local'} · ${when}`);
 html = html.split('__BUILD_ID__').join(sha.slice(0, 7) || 'local');
 fs.writeFileSync('www/index.html', html);
+for (const f of ['sw.js', 'offline.html']) fs.copyFileSync('app/' + f, 'www/' + f);
 console.log('www/ ready');

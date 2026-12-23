@@ -4,7 +4,8 @@
   "webDir": "www",
   "server": {
     "url": "https://clauderepo123.github.io/strap-app/",
-    "cleartext": false
+    "cleartext": false,
+    "errorPath": "offline.html"
   },
   "ios": {
     "contentInset": "never"

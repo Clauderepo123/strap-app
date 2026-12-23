@@ -7,7 +7,11 @@ let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'PASS' : '
 fs.mkdirSync('check', { recursive: true });
 const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
 let ws, id = 0; const open = new Map();
+const net = on => { sh(`svc wifi ${on ? 'enable' : 'disable'}`); sh(`svc data ${on ? 'enable' : 'disable'}`); };
+// The emulator can take a good minute to load the page.
+async function ready(name) { const t = Date.now(); let r = false; while (!r && Date.now() - t < 180e3) { try { await attach(); r = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && document.querySelectorAll('#homeActs > *').length > 0`); } catch (e) {} await wait(1500); } ok(name, r, `${Math.round((Date.now() - t) / 1000)} s`); await wait(2000); }
 async function attach() {
+  adb('forward', '--remove-all'); ws?.close();
   for (let i = 0; i < 60; i++, await wait(2000)) {
     const s = /webview_devtools_remote_\d+/.exec(sh('cat /proc/net/unix'))?.[0]; if (!s) continue;
     adb('forward', 'tcp:9222', 'localabstract:' + s);
@@ -24,11 +28,9 @@ const js = async code => { const n = ++id; ws.send(JSON.stringify({ id: n, metho
 const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities'))?.[0] || '';
 (async () => {
   console.log(adb('install', '-r', '-g', APK).trim());
-  sh(`am start -W -n ${PKG}/.MainActivity`);
-  console.log('page', await attach());
-  // The emulator can take a good minute to load the page.
-  const t1 = Date.now(); let ready = false; while (!ready && Date.now() - t1 < 180e3) { ready = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && !!Day.latest`).catch(() => false); await wait(1500); }
-  console.log(`ready after ${Math.round((Date.now() - t1) / 1000)} s:`, ready); await wait(2000);
+  // The very first open, without internet: a clear message, and it carries on by itself once there is some.
+  net(false); await wait(4000); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(20000); shot('0-no-internet');
+  net(true); await ready('first open without internet recovers by itself');
   ok('page runs with Bluetooth and the Android part', await js(`return !!navigator.bluetooth && !!window.StrapAndroid && !!Keep.plugin && ANDROID`), await js('return [Update.BUILD, navigator.userAgent, innerWidth, innerHeight]'));
   shot('1-first-open'); await js(`$('obSkip')?.click(); showTab('home')`); await wait(1500); shot('2-home');
   await js(`showTab('more')`); await wait(800); shot('3-more'); await js(`$('nightRow').scrollIntoView({ block: 'center' })`); await wait(500); shot('4-overnight-setting');
@@ -41,9 +43,14 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.
   sh('input keyevent KEYCODE_HOME'); await wait(1000); sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await wait(3000); console.log('sleep:', sh('dumpsys deviceidle force-idle').trim());
   const t0 = Date.now(); await wait(7 * 60000);
-  const r = await js('return { t: T, k: K, w: W, now: Date.now(), hidden: document.hidden }'), gaps = a => a.slice(1).map((v, i) => v - a[i]), min = (r.now - t0) / 60000;
-  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1, { minutes: +min.toFixed(1), nudges: r.k.length, saved: r.w, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, hidden: r.hidden, idle: sh('dumpsys deviceidle get deep').trim() });
-  sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500); sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
+  const slept = Date.now(), asleep = await js('return [T.length, K.length, W, document.hidden]').catch(e => e.message), deep = sh('dumpsys deviceidle get deep').trim(), proc = /curProcState=[^\n]*|procstate[^\n]*/i.exec(sh(`dumpsys activity processes ${PKG}`))?.[0], idleLocks = sh('dumpsys power').split('\n').filter(l => /StrapHR/.test(l)).map(l => l.trim());
+  console.log('asked while asleep:', JSON.stringify({ asleep, deep, proc, idleLocks }));
+  // Then wake it and read what the page noted down by itself while it was asleep.
+  sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(3000);
+  const read = () => js('return { t: T, k: K, w: W, hidden: document.hidden }'), all = await read().catch(async () => { sh(`am start -n ${PKG}/.MainActivity`); await wait(6000); return read(); });
+  const during = a => a.filter(t => t >= t0 && t <= slept), r = { ...all, t: during(all.t), k: during(all.k), now: slept }, gaps = a => a.slice(1).map((v, i) => v - a[i]), min = (r.now - t0) / 60000;
+  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1, { minutes: +min.toFixed(1), nudges: r.k.length, saved: r.w, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
+  sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
   ok('opening it again returns to the same page', (await js('return T.length')) > 0);
   await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
   await js(`showTab('health')`); await wait(500); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
@@ -51,6 +58,7 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
   await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
   await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500); sh('input keyevent KEYCODE_APP_SWITCH'); await wait(2000); sh('am stack list'); 
+  net(false); await wait(4000); sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); net(true);
   const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crashes', !crash.includes(PKG), crash.slice(0, 600));
   fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '3000')); console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '4000')); } catch {} process.exit(1); });
