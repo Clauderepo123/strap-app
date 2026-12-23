@@ -1,0 +1,53 @@
+// Runs the built app on an Android emulator and checks what the page can't check by itself.
+const { execFileSync } = require('child_process'), fs = require('fs');
+const PKG = 'com.personal.straphr', APK = process.argv[2] || 'test.apk';
+const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 1 << 26 }).toString(); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
+const sh = c => adb('shell', c), wait = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
+fs.mkdirSync('check', { recursive: true });
+const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+let ws, id = 0; const open = new Map();
+async function attach() {
+  for (let i = 0; i < 60; i++, await wait(2000)) {
+    const s = /webview_devtools_remote_\d+/.exec(sh('cat /proc/net/unix'))?.[0]; if (!s) continue;
+    adb('forward', 'tcp:9222', 'localabstract:' + s);
+    const page = await fetch('http://127.0.0.1:9222/json').then(r => r.json()).then(l => l.find(p => /strap-app/.test(p.url))).catch(() => null); if (!page) continue;
+    ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+    ws.onmessage = m => { const d = JSON.parse(m.data); if (open.has(d.id)) { open.get(d.id)(d); open.delete(d.id); } };
+    return page.url;
+  }
+  throw new Error('the app page never opened');
+}
+const js = async code => { const n = ++id; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true } }));
+  const d = await Promise.race([new Promise(r => open.set(n, r)), wait(30000).then(() => ({ result: { exceptionDetails: 'no answer in 30 s' } }))]);
+  if (d.result?.exceptionDetails) throw new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 400)); return d.result?.result?.value; };
+const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities'))?.[0] || '';
+(async () => {
+  console.log(adb('install', '-r', '-g', APK).trim());
+  sh(`am start -W -n ${PKG}/.MainActivity`);
+  console.log('page', await attach()); await wait(6000);
+  ok('page runs with Bluetooth and the Android part', await js(`return !!navigator.bluetooth && !!window.StrapAndroid && !!Keep.plugin && ANDROID`), await js('return [Update.BUILD, navigator.userAgent, innerWidth, innerHeight]'));
+  shot('1-first-open'); await js(`$('obSkip')?.click(); showTab('home')`); await wait(1500); shot('2-home');
+  await js(`showTab('more')`); await wait(800); shot('3-more'); await js(`$('nightRow').scrollIntoView({ block: 'center' })`); await wait(500); shot('4-overnight-setting');
+  // Pretend a strap was used before, so running in the background is wanted.
+  await js(`prefs.set('historyOk', true); prefs.set('askedBattery', true); localStorage.setItem('bleDeviceId', '00:11:22:33:44:55'); localStorage.setItem('bleDeviceName', 'WHOOP test'); await Keep.update()`); await wait(1500);
+  const st = await js('return StrapAndroid.status()'); ok('running in the background is on', st.running, [st, await js(`return S.logLines.filter(l => /background/.test(l)).slice(-3)`)]);
+  const svc = sh(`dumpsys activity services ${PKG}`); ok('as a proper foreground service', /isForeground=true/.test(svc), /isForeground=[^\n]*/.exec(svc)?.[0]);
+  sh('cmd statusbar expand-notifications'); await wait(1500); shot('5-notification'); sh('cmd statusbar collapse'); await wait(500);
+  await js(`window.T = []; window.K = []; window.W = 0; setInterval(() => T.push(Date.now()), 1000); const o = Keep.tick; Keep.tick = function () { K.push(Date.now()); Store.putAll('raw', [{ t: Date.now(), ch: 'check', ok: true, hex: '00' }]).then(() => W++); return o.call(this); }`);
+  // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.
+  sh('input keyevent KEYCODE_HOME'); await wait(1000); sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await wait(3000); console.log('sleep:', sh('dumpsys deviceidle force-idle').trim());
+  const t0 = Date.now(); await wait(7 * 60000);
+  const r = await js('return { t: T, k: K, w: W, now: Date.now(), hidden: document.hidden }'), gaps = a => a.slice(1).map((v, i) => v - a[i]), min = (r.now - t0) / 60000;
+  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1, { minutes: +min.toFixed(1), nudges: r.k.length, saved: r.w, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, hidden: r.hidden, idle: sh('dumpsys deviceidle get deep').trim() });
+  sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(1500); sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
+  ok('opening it again returns to the same page', (await js('return T.length')) > 0);
+  await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
+  await js(`showTab('health')`); await wait(500); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
+  sh('input keyevent KEYCODE_BACK'); await wait(2000); ok('back on Home leaves without closing', !top().includes(PKG) && (await js('return T.length')) > 0, top()); sh(`am start -n ${PKG}/.MainActivity`); await wait(2000);
+  await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
+  await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
+  await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500); sh('input keyevent KEYCODE_APP_SWITCH'); await wait(2000); sh('am stack list'); 
+  const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crashes', !crash.includes(PKG), crash.slice(0, 600));
+  fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '3000')); console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('CRASH', e.message); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '4000')); } catch {} process.exit(1); });

@@ -857,7 +857,7 @@ body.noscroll{overflow:hidden}
     <span id="hrRange" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div>
   <div class="fine">Use WHOOP's: the number where its Zone 5 starts (tap a workout in the WHOOP app).</div>
   <div id="wHistory" class="acts"></div>
-  <div class="fine" style="margin-top:10px">Keep this page open with the screen on while you train: iPhone pauses web pages in the background.
+  <div class="fine" style="margin-top:10px">Keep this page open with the screen on while you train: phones pause web pages in the background.
     WHOOP's own strain formula isn't public, so this number is close, not identical.</div>
 </div>
 
@@ -1027,7 +1027,7 @@ body.noscroll{overflow:hidden}
   <label class="mr"><span class="mi" style="background:#ff3b5c"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></span><div class="mt"><b>Record</b><small id="savedCount">0 samples saved today</small></div><span class="sw"><input type="checkbox" id="recordToggle" checked><i></i></span></label>
   <label class="mr"><span class="mi" style="background:#0093e7"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span><div class="mt"><b>Sync automatically</b><small>When you connect, open the app and every 20 min</small></div><span class="sw"><input type="checkbox" id="autoSyncToggle" checked><i></i></span></label>
   <label class="mr"><span class="mi" style="background:#16b8a6"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div class="mt"><b>Connect automatically</b><small>No device list when the app opens</small></div><span class="sw"><input type="checkbox" id="autoConnectToggle" checked><i></i></span></label>
-  <label class="mr hidden" id="nightRow"><span class="mi" style="background:#6f7dc7"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div class="mt"><b>Sync overnight</b><small>Every 30 min while locked. Leave the app open in the background and the phone charging</small></div><span class="sw"><input type="checkbox" id="nightToggle" checked><i></i></span></label>
+  <label class="mr hidden" id="nightRow"><span class="mi" style="background:#6f7dc7"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div class="mt"><b>Sync overnight</b><small id="nightSub">Every 30 min while locked. Leave the app open in the background and the phone charging</small></div><span class="sw"><input type="checkbox" id="nightToggle" checked><i></i></span></label>
 </div>
 <div class="mgf"><span>Pull down on any page to sync now. </span><span id="nightFine">The iPhone pauses the app in the background, so syncing happens while the app is open.</span></div>
 
@@ -1753,7 +1753,12 @@ const S = {
 };
 const KEEP_MS = 15 * 60 * 1000;
 
+// The app's own words say iPhone; on Android they say phone, with that system's names for things.
+const ANDROID = /Android/i.test(navigator.userAgent);
+const say = t => ANDROID ? t.replace(/iPhone Settings/g, 'the phone\'s Settings').replace(/tap ⓘ > Forget This Device/g, 'tap the gear next to it > Unpair')
+  .replace(/an iPhone pairing/g, 'a pairing').replace(/iPhones?/g, 'phone') : t;
 function log(msg) {
+  msg = say(String(msg));
   const t = new Date().toTimeString().slice(0, 8);
   S.logLines.push(`${t}  ${msg}`);
   if (S.logLines.length > 400) S.logLines.shift();
@@ -1777,6 +1782,7 @@ const STATUS = {
 const STATUS_SHORT = { idle: 'Offline', choosing: 'Choosing…', pairing: 'Pairing needed', nodata: 'No heart rate', needswhoop: 'Needs WHOOP once', lost: 'Reconnecting…' };
 function setStatus(key) {
   S.status = key;
+  if (typeof Keep !== 'undefined') Keep.update();
   const [text, color] = STATUS[key];
   $('statusText').textContent = STATUS_SHORT[key] || text;
   $('tbChip').title = text;
@@ -2102,7 +2108,7 @@ function handleFrame(channel, f) {
       else log('The strap did not accept the new time. Send me this log.');
     } else if (r.opcode === 0x0f) {
       log(`Clear pairings reply: status ${r.status} (1 = done), body ${Whoop.hex(r.body)}`);
-      if (r.status === 1) { S.bondsCleared = true; log('Pairings cleared. Next: iPhone Settings > Bluetooth > if the strap is listed tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when the iPhone asks.'); alert('Done. Now open iPhone Settings > Bluetooth; if the strap is listed, tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when asked.'); }
+      if (r.status === 1) { S.bondsCleared = true; log('Pairings cleared. Next: iPhone Settings > Bluetooth > if the strap is listed tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when the iPhone asks.'); alert(say('Done. Now open iPhone Settings > Bluetooth; if the strap is listed, tap ⓘ > Forget This Device. Then come back, tap Connect, and tap Pair when asked.')); }
       else if (!S.bondsRetried) { S.bondsRetried = true; log('Trying the other request format.'); send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x0f, 0x01]), 'clear pairings (format 2)'); }
       else log('The strap did not accept clearing its pairings. Send me this log.');
     } else if (r.opcode === 0x93) {
@@ -2187,7 +2193,8 @@ function scheduleReconnect() {
   const wait = S.reconnectDelay;
   S.reconnectDelay = Math.min(S.reconnectDelay * 2, 30000);
   log(`Reconnecting in ${Math.round(wait / 1000)} s…`);
-  setTimeout(() => { if (S.want && !S.device.gatt.connected) setup(); }, wait);
+  S.retryDue = Date.now() + wait;
+  S.retryTimer = setTimeout(() => { if (S.want && !S.device.gatt.connected) setup(); }, wait);
 }
 
 function disconnect() {
@@ -2411,7 +2418,7 @@ const Sync = {
     store.set('lastSync', { at: Date.now(), msg });
     log('History download ' + (ok ? 'finished' : 'stopped') + ': ' + reason);
     AutoSync.done(ok || warn);
-    Night.configure();
+    Night.configure(); Keep.update();
     this.line();
     if (Update.pending) { Update.pending = false; setTimeout(() => Update.check('after sync'), 2000); }
     if (this.prevStatus != null && /^Syncing/.test($('statusText').textContent)) $('statusText').textContent = this.prevStatus;
@@ -3820,7 +3827,7 @@ const Steps = {
     $('stepWalkBtn').onclick = () => {
       const w = store.get('stepWalk', null);
       if (w && !w.to) { w.to = Math.floor(Date.now() / 1000); store.set('stepWalk', w); $('stepWalkMsg').textContent = 'Now enter how many steps you took.'; }
-      else { store.set('stepWalk', { from: Math.floor(Date.now() / 1000) }); $('stepWalkMsg').textContent = 'Walking… count your steps (or note your iPhone\'s step count), then tap Stop walk.'; }
+      else { store.set('stepWalk', { from: Math.floor(Date.now() / 1000) }); $('stepWalkMsg').textContent = 'Walking… count your steps (or note your phone\'s step count), then tap Stop walk.'; }
       this.render();
     };
     const save = async () => {
@@ -3938,6 +3945,56 @@ const Night = {
     await this.plugin.clear({ upTo: from - carry.length });
     log(`Overnight sync: saved ${n} records and ${other} other messages from the background downloads` + (first ? `, covering ${fmtDateTime(first)} → ${fmtDateTime(last)}` : '') + ` (${((Date.now() - t0) / 1000).toFixed(1)} s).`);
     return { n, first, last };
+  },
+};
+
+// Android doesn't pause the app if it shows a notification while it runs (plugins/android-extras), so there
+// this page just stays connected and syncs as usual with the screen off.
+const Keep = {
+  plugin: null, running: null, busy: false,
+  on() { return prefs.get('nightSync', true); },
+  wanted() { return this.on() && AutoSync.on() && prefs.get('historyOk', false) && !S.userDisconnected && !!savedStrap().id && (S.want || prefs.get('autoConnect', true)); },
+  init() {
+    this.plugin = window.StrapAndroid || null;
+    if (!this.plugin) return;
+    $('nightRow').classList.remove('hidden');
+    $('nightSub').textContent = 'Stays connected and syncs with the screen off. Shows a notification while it does';
+    $('nightToggle').checked = this.on();
+    $('nightToggle').onchange = () => { prefs.set('nightSync', $('nightToggle').checked); this.update(); };
+    $('autoSyncToggle').addEventListener('change', () => this.update());
+    $('nightFine').textContent = 'Overnight sync stops if the app is swiped away or the phone restarts, until you open it again.';
+    this.plugin.addListener('tick', () => this.tick());
+    this.plugin.addListener('back', () => this.back());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.update(); });
+    this.update();
+  },
+  // Starting only works while the app is on screen; stopping always does.
+  async update() {
+    if (!this.plugin || this.busy) return;
+    const want = this.wanted();
+    if (want === this.running || (want && document.hidden)) return;
+    this.busy = true;
+    try {
+      const r = await this.plugin.background({ on: want });
+      if (this.running !== null || want) log(want ? 'Running in the background is on.' : 'Running in the background is off.');
+      this.running = want;
+      if (want && !r.unrestricted && !prefs.get('askedBattery', false)) {
+        prefs.set('askedBattery', true);
+        if (confirm('Let Strap HR keep running overnight?\n\nAndroid puts apps to sleep to save battery, and then your night isn\'t synced until you open the app. On the next screen, tap Allow.')) await this.plugin.askUnrestricted();
+      }
+    } catch (e) { log('Running in the background: ' + e.message); this.running = want ? null : this.running; }
+    finally { this.busy = false; }
+  },
+  // Once a minute from the native side, in case Android slows this page's own timers down.
+  tick() {
+    AutoSync.maybe('timer');
+    if (S.want && S.status === 'lost' && Date.now() > S.retryDue + 5e3) { clearTimeout(S.retryTimer); setup(); }
+  },
+  back() {
+    const t = SwipeBack.target();
+    if (t) t.back();
+    else if (document.querySelector('section[data-page]:not(.hidden)')?.dataset.page !== 'home') showTab('home');
+    else this.plugin.minimize();
   },
 };
 
@@ -6160,7 +6217,7 @@ $('clockFix').onclick = () => {
 // pair with this iPhone (its data channel needs a paired link). Only ever sent from this button.
 $('forgetBonds').onclick = () => {
   if (!S.device?.gatt.connected) { alert('Connect to the strap first. It only needs to reach "Setting up" or "Tap the strap…".'); return; }
-  if (!confirm('Clear ALL of the strap\'s Bluetooth pairings?\n\nUse this only if the strap will not pair with this iPhone.\n\n• The WHOOP app will also lose its pairing.\n• The strap disconnects and may restart.\n• Data still stored on the strap is not guaranteed to survive.\n\nThis cannot be undone.')) return;
+  if (!confirm(say('Clear ALL of the strap\'s Bluetooth pairings?\n\nUse this only if the strap will not pair with this iPhone.\n\n• The WHOOP app will also lose its pairing.\n• The strap disconnects and may restart.\n• Data still stored on the strap is not guaranteed to survive.\n\nThis cannot be undone.'))) return;
   S.bondsRetried = false;
   log('Asking the strap to clear its pairings (user confirmed).');
   send(Whoop.buildFrame([0x23, nextSeq() & 0xff, 0x0f]), 'clear pairings');
@@ -6184,7 +6241,7 @@ window.addEventListener('resize', () => { drawChart(); Sleep.draw(); });
 const Update = {
   BUILD: '__BUILD_ID__',
   async check(why) {
-    if (this.BUILD === 'local' || location.protocol === 'file:' || this.checking) return;
+    if (this.BUILD === 'local' || location.protocol === 'file:' || this.checking || (document.hidden && Keep.running)) return;   // not in the middle of a night
     this.checking = true;
     try {
       const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
@@ -6234,6 +6291,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Steps.init();
   AutoSync.init();
   Night.init();
+  Keep.init();
   showTab('home');
   Home.render();
   Learn.row(); $('mLearn').onclick = () => Learn.page();

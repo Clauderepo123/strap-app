@@ -8,5 +8,9 @@
   },
   "ios": {
     "contentInset": "never"
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#0b0f12"
   }
 }
