@@ -25,7 +25,10 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
 (async () => {
   console.log(adb('install', '-r', '-g', APK).trim());
   sh(`am start -W -n ${PKG}/.MainActivity`);
-  console.log('page', await attach()); await wait(6000);
+  console.log('page', await attach());
+  // The emulator can take a good minute to load the page.
+  const t1 = Date.now(); let ready = false; while (!ready && Date.now() - t1 < 180e3) { ready = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && !!Day.latest`).catch(() => false); await wait(1500); }
+  console.log(`ready after ${Math.round((Date.now() - t1) / 1000)} s:`, ready); await wait(2000);
   ok('page runs with Bluetooth and the Android part', await js(`return !!navigator.bluetooth && !!window.StrapAndroid && !!Keep.plugin && ANDROID`), await js('return [Update.BUILD, navigator.userAgent, innerWidth, innerHeight]'));
   shot('1-first-open'); await js(`$('obSkip')?.click(); showTab('home')`); await wait(1500); shot('2-home');
   await js(`showTab('more')`); await wait(800); shot('3-more'); await js(`$('nightRow').scrollIntoView({ block: 'center' })`); await wait(500); shot('4-overnight-setting');
