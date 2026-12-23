@@ -9,7 +9,7 @@ const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-
 let ws, id = 0; const open = new Map();
 const net = on => { sh(`svc wifi ${on ? 'enable' : 'disable'}`); sh(`svc data ${on ? 'enable' : 'disable'}`); };
 // The emulator can take a good minute to load the page.
-async function ready(name) { const t = Date.now(); let r = false; while (!r && Date.now() - t < 180e3) { try { await attach(); r = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && document.querySelectorAll('#homeActs > *').length > 0`); } catch (e) {} await wait(1500); } ok(name, r, `${Math.round((Date.now() - t) / 1000)} s`); await wait(2000); }
+async function ready(name) { const t = Date.now(); let r = false; while (!r && Date.now() - t < 180e3) { try { await attach(); r = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && document.querySelectorAll('#homeActs > *').length > 0`); } catch (e) {} await wait(1500); } ok(name, r, `${Math.round((Date.now() - t) / 1000)} s`); if (r) await js('Update.check = async () => {}'); await wait(2000); }
 async function attach() {
   adb('forward', '--remove-all'); ws?.close();
   for (let i = 0; i < 60; i++, await wait(2000)) {
@@ -23,7 +23,7 @@ async function attach() {
   throw new Error('the app page never opened');
 }
 const js = async code => { const n = ++id; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true } }));
-  const d = await Promise.race([new Promise(r => open.set(n, r)), wait(30000).then(() => ({ result: { exceptionDetails: 'no answer in 30 s' } }))]);
+  const d = await Promise.race([new Promise(r => open.set(n, r)), wait(60000).then(() => ({ result: { exceptionDetails: 'no answer in 60 s: ' + code.slice(0, 60) } }))]);
   if (d.result?.exceptionDetails) throw new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 400)); return d.result?.result?.value; };
 const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities'))?.[0] || '';
 (async () => {
@@ -39,7 +39,10 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   const st = await js('return StrapAndroid.status()'); ok('running in the background is on', st.running, [st, await js(`return S.logLines.filter(l => /background/.test(l)).slice(-3)`)]);
   const svc = sh(`dumpsys activity services ${PKG}`); ok('as a proper foreground service', /isForeground=true/.test(svc), /isForeground=[^\n]*/.exec(svc)?.[0]);
   sh('cmd statusbar expand-notifications'); await wait(1500); shot('5-notification'); sh('cmd statusbar collapse'); await wait(500);
-  await js(`window.T = []; window.K = []; window.W = 0; setInterval(() => T.push(Date.now()), 1000); const o = Keep.tick; Keep.tick = function () { K.push(Date.now()); Store.putAll('raw', [{ t: Date.now(), ch: 'check', ok: true, hex: '00' }]).then(() => W++); return o.call(this); }`);
+  // Once a minute, do what a sync does: save batches one after another and send commands, and time both.
+  await js(`window.T = []; window.K = []; window.W = 0; window.D = []; setInterval(() => T.push(Date.now()), 1000); const o = Keep.tick;
+    Keep.tick = function () { K.push(Date.now()); (async () => { const a = performance.now(); for (let b = 0; b < 10; b++) await Store.putMany({ raw: Array.from({ length: 100 }, () => ({ t: Date.now(), ch: 'check', ok: true, hex: '00'.repeat(96) })) });
+      const c = performance.now(); for (let b = 0; b < 10; b++) await StrapAndroid.status(); D.push([Math.round(c - a), Math.round(performance.now() - c)]); W++; })(); return o.call(this); }`);
   // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.
   sh('input keyevent KEYCODE_HOME'); await wait(1000); sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await wait(3000); console.log('sleep:', sh('dumpsys deviceidle force-idle').trim());
   const t0 = Date.now(); await wait(7 * 60000);
@@ -47,9 +50,9 @@ const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*
   console.log('asked while asleep:', JSON.stringify({ asleep, deep, proc, idleLocks }));
   // Then wake it and read what the page noted down by itself while it was asleep.
   sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await wait(3000);
-  const read = () => js('return { t: T, k: K, w: W, hidden: document.hidden }'), all = await read().catch(async () => { sh(`am start -n ${PKG}/.MainActivity`); await wait(6000); return read(); });
+  const read = () => js('return { t: T, k: K, w: W, d: D, hidden: document.hidden }'), all = await read().catch(async () => { sh(`am start -n ${PKG}/.MainActivity`); await wait(6000); return read(); });
   const during = a => a.filter(t => t >= t0 && t <= slept), r = { ...all, t: during(all.t), k: during(all.k), now: slept }, gaps = a => a.slice(1).map((v, i) => v - a[i]), min = (r.now - t0) / 60000;
-  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1, { minutes: +min.toFixed(1), nudges: r.k.length, saved: r.w, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
+  ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1 && r.d.every(x => x[0] < 10e3 && x[1] < 5e3), { minutes: +min.toFixed(1), nudges: r.k.length, done: r.w, msFor10SavesAnd10Commands: r.d, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
   sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
   ok('opening it again returns to the same page', (await js('return T.length')) > 0);
   await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
