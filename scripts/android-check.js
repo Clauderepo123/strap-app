@@ -7,13 +7,14 @@ let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'PASS' : '
 fs.mkdirSync('check', { recursive: true });
 const shot = n => fs.writeFileSync(`check/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 60e3 }));
 let ws, id = 0; const open = new Map();
-const net = on => { sh(`svc wifi ${on ? 'enable' : 'disable'}`); sh(`svc data ${on ? 'enable' : 'disable'}`); };
+const net = async on => { sh(`svc wifi ${on ? 'enable' : 'disable'}`); sh(`svc data ${on ? 'enable' : 'disable'}`);
+  for (let i = 0; i < 20; i++, await wait(1500)) if (/Active default network: none/.test(sh('dumpsys connectivity')) !== on) return; console.log('note: the internet never went', on ? 'on' : 'off'); };
 // The emulator can take a good minute to load the page.
-async function ready(name) { const t = Date.now(); let r = false; while (!r && Date.now() - t < 180e3) { try { await attach(); r = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && document.querySelectorAll('#homeActs > *').length > 0`); } catch (e) {} await wait(1500); } ok(name, r, `${Math.round((Date.now() - t) / 1000)} s`); if (r) await js('Update.check = async () => {}'); await wait(2000); }
+async function ready(name) { const t = Date.now(); let r = false; while (!r && Date.now() - t < 180e3) { try { await attach(); r = await js(`return document.readyState === 'complete' && typeof Keep !== 'undefined' && !!Keep.plugin && document.querySelectorAll('#homeActs > *').length > 0`); } catch (e) {} await wait(1500); } if (!r) throw new Error(name + ': could not reach the page'); ok(name, r, `${Math.round((Date.now() - t) / 1000)} s`); if (r) await js('Update.check = async () => {}'); await wait(2000); }
 async function attach() {
   adb('forward', '--remove-all'); ws?.close();
   for (let i = 0; i < 60; i++, await wait(2000)) {
-    const s = /webview_devtools_remote_\d+/.exec(sh('cat /proc/net/unix'))?.[0]; if (!s) continue;
+    const pid = sh(`pidof ${PKG}`).trim(), s = pid && 'webview_devtools_remote_' + pid; if (!s || !sh('cat /proc/net/unix').includes(s)) continue;   // other apps have web views too
     adb('forward', 'tcp:9222', 'localabstract:' + s);
     const page = await fetch('http://127.0.0.1:9222/json', { signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(l => l.find(p => /strap-app/.test(p.url))).catch(() => null); if (!page) continue;
     ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; setTimeout(() => x(new Error('the page did not answer')), 10000); });
@@ -31,8 +32,8 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
 (async () => {
   console.log(adb('install', '-r', '-g', APK).trim());
   // The very first open, without internet: a clear message, and it carries on by itself once there is some.
-  net(false); await wait(4000); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(20000); shot('0-no-internet');
-  net(true); await ready('first open without internet recovers by itself');
+  await net(false); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(20000); shot('0-no-internet');
+  await net(true); await ready('first open without internet recovers by itself');
   ok('page runs with Bluetooth and the Android part', await js(`return !!navigator.bluetooth && !!window.StrapAndroid && !!Keep.plugin && ANDROID`), await js('return [Update.BUILD, navigator.userAgent, innerWidth, innerHeight]'));
   shot('1-first-open'); await js(`$('obSkip')?.click(); showTab('home')`); await wait(1500); shot('2-home');
   await js(`showTab('more')`); await wait(800); shot('3-more'); await js(`$('nightRow').scrollIntoView({ block: 'center' })`); await wait(500); shot('4-overnight-setting');
@@ -64,7 +65,7 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
   await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500);
   console.log('step: closing it and opening it again without internet');
-  net(false); await wait(4000); sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); net(true);
+  await net(false); sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); await net(true);
   const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crashes', !crash.includes(PKG), crash.slice(0, 600));
   fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '3000')); console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })().catch(e => giveUp(e.message));
