@@ -14,7 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [base, noblur, noclip, noblurclip, noblob, soft]
+        part: [soft, hidecanvas, noanim, noconic, noglass, plain, friends]
+        gpu: [swiftshader_indirect]
+        include:
+          - { part: base, gpu: swangle_indirect }
+          - { part: base, gpu: lavapipe }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +40,6 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: node scripts/android-check.js test.apk

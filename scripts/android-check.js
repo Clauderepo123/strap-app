@@ -39,10 +39,11 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   await net(false); launch(); await wait(20000); shot('0-no-internet');
   await net(true); await ready('first open without internet recovers by itself');
   if (process.env.PROBE) {   // which part of the Health page's drawing upsets the emulator?
-    await js(`$('obSkip')?.click(); showTab('home'); const P = CanvasRenderingContext2D.prototype, C = HTMLCanvasElement.prototype, get = C.getContext;
-      ({ base() {}, noblur() { Object.defineProperty(P, 'shadowBlur', { set() {}, get: () => 0 }); }, noclip() { P.clip = () => {}; }, noblurclip() { Object.defineProperty(P, 'shadowBlur', { set() {}, get: () => 0 }); P.clip = () => {}; },
-        noblob() { Health.animate = () => {}; }, soft() { C.getContext = function (k, o) { return get.call(this, k, { ...o, willReadFrequently: true }); }; } })[${JSON.stringify(process.env.PROBE)}]()`); await wait(3000);
-    await js(`showTab('health')`); let up = 0; for (; up < 60; up += 3) { await wait(3000); if (!/mResumed|Resumed/.test(top())) break; }
+    const css = { hidecanvas: '#bageBlob{display:none!important}', noanim: '*{animation:none!important;transition:none!important}', noconic: '.pdot{background:none!important}', noglass: '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}' };
+    css.plain = Object.values(css).join('');
+    await js(`$('obSkip')?.click(); showTab('home'); const st = document.createElement('style'); st.textContent = ${JSON.stringify(css[process.env.PROBE] || '')}; document.head.append(st);
+      if (${JSON.stringify(process.env.PROBE)} === 'soft') { const C = HTMLCanvasElement.prototype, get = C.getContext; C.getContext = function (k, o) { return get.call(this, k, { ...o, willReadFrequently: true }); }; }`); await wait(3000);
+    await js(`showTab(${JSON.stringify(process.env.PROBE === 'friends' ? 'friends' : 'health')})`); let up = 0; for (; up < 60; up += 3) { await wait(3000); if (!/mResumed|Resumed/.test(top())) break; }
     const frames = await js(`let n = 0; const t = performance.now(); await new Promise(r => { const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(); }; f(); }); return Math.round(n / 3)`).catch(e => e.message.slice(0, 80));
     console.log('PROBE', process.env.PROBE, up >= 60 ? 'SURVIVED' : 'WENT DOWN after ' + up + ' s', 'frames per second:', frames); try { shot('health'); } catch {} process.exit(0);
   }
