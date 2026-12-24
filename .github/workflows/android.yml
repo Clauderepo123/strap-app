@@ -87,7 +87,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # The Android 15 emulator itself crashes while drawing with Vulkan on a machine without a graphics chip.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 ${{ matrix.api == 35 && '-feature -Vulkan' || '' }}
           disable-animations: true
           script: mkdir -p check && node scripts/android-check.js test.apk 2>&1 | tee check/result.txt && grep -q 'ALL PASSED' check/result.txt
       - uses: actions/upload-artifact@v4

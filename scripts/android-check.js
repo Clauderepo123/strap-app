@@ -46,6 +46,10 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   await js(`window.T = []; window.K = []; window.W = 0; window.D = []; setInterval(() => T.push(Date.now()), 1000); window.F = 0; const f = () => { F++; requestAnimationFrame(f); }; f(); const o = Keep.tick;
     Keep.tick = function () { K.push(Date.now()); (async () => { const a = performance.now(); for (let b = 0; b < 10; b++) await Store.putMany({ raw: Array.from({ length: 100 }, () => ({ t: Date.now(), ch: 'check', ok: true, hex: '00'.repeat(96) })) });
       const c = performance.now(); for (let b = 0; b < 10; b++) await StrapAndroid.status(); D.push([Math.round(c - a), Math.round(performance.now() - c)]); W++; })(); return o.call(this); }`);
+  await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
+  await js(`showTab('health')`); await wait(500); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
+  sh('input keyevent KEYCODE_BACK'); await wait(2000); ok('back on Home leaves without closing', !top().includes(PKG) && (await js('return T.length')) > 0, top()); sh(`am start -n ${PKG}/.MainActivity`); await wait(2000);
+  await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
   // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.
   sh('input keyevent KEYCODE_HOME'); await wait(1000); sh('dumpsys battery unplug'); sh('input keyevent KEYCODE_SLEEP'); await wait(3000); console.log('sleep:', sh('dumpsys deviceidle force-idle').trim());
   const t0 = Date.now(), f0 = await js('return F').catch(() => null), cpu = () => { const pid = sh(`pidof ${PKG}`).trim(), s = sh(`cat /proc/${pid}/stat`).trim().split(' '); return (+s[13] + +s[14]) / 100; }, c0 = cpu(); await wait(9 * 60000);
@@ -58,10 +62,6 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   ok('page kept running with the screen off', r.k.length >= Math.floor(min) - 1 && r.w >= r.k.length - 1 && r.d.every(x => x[0] < 10e3 && x[1] < 5e3) && r.t.length > min * 50 && r.hidden, { minutes: +min.toFixed(1), nudges: r.k.length, done: r.w, msFor10SavesAnd10Commands: r.d, timerRuns: r.t.length, longestTimerGapS: Math.max(0, ...gaps(r.t)) / 1000, nudgeGapsS: gaps(r.k).map(v => Math.round(v / 1000)) });
   sh(`am start -n ${PKG}/.MainActivity`); await wait(2500);
   ok('opening it again returns to the same page', (await js('return T.length')) > 0);
-  await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
-  await js(`showTab('health')`); await wait(500); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
-  sh('input keyevent KEYCODE_BACK'); await wait(2000); ok('back on Home leaves without closing', !top().includes(PKG) && (await js('return T.length')) > 0, top()); sh(`am start -n ${PKG}/.MainActivity`); await wait(2000);
-  await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
   await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
   await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500);
   console.log('step: closing it and opening it again without internet');
