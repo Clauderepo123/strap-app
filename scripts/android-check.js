@@ -26,13 +26,17 @@ async function attach() {
 const js = async code => { const n = ++id; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true } }));
   const d = await Promise.race([new Promise(r => open.set(n, r)), wait(60000).then(() => ({ result: { exceptionDetails: 'no answer in 60 s: ' + code.slice(0, 60) } }))]);
   if (d.result?.exceptionDetails) throw new Error(JSON.stringify(d.result.exceptionDetails).slice(0, 400)); return d.result?.result?.value; };
+const launch = () => { for (let i = 0; i < 3; i++) { const out = sh(`am start -W -n ${PKG}/.MainActivity`).trim().replace(/\s+/g, ' '), pid = sh(`pidof ${PKG}`).trim(); if (pid) return; console.log('note: did not start:', out.slice(0, 200)); } };
 const top = () => /(?:mResumedActivity|topResumedActivity|ResumedActivity)[^\n]*/.exec(sh('dumpsys activity activities'))?.[0] || '';
-const giveUp = why => { console.log('CRASH', why); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '4000')); } catch {} process.exit(1); };
+const giveUp = why => { console.log('CRASH', why); try { shot('crash'); fs.writeFileSync('check/log.txt', adb('logcat', '-d')); const c = adb('logcat', '-d', '-b', 'crash'); fs.writeFileSync('check/crash.txt', c); console.log(c.includes(PKG) ? 'the app is in the crash list: ' + c.slice(c.indexOf(PKG) - 200, c.indexOf(PKG) + 800) : 'the app is not in the crash list'); } catch {} process.exit(1); };
 setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unref();
 (async () => {
+  // A phone that has just started is busy, and its own apps can hang: let it settle, and keep their pop-ups away.
+  sh('settings put global hide_error_dialogs 1'); for (let i = 0; i < 24; i++, await wait(5000)) { const load = +sh('cat /proc/loadavg').split(' ')[0]; if (load < 4) break; console.log('settling, load', load); }
+  sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');
   console.log(adb('install', '-r', '-g', APK).trim());
   // The very first open, without internet: a clear message, and it carries on by itself once there is some.
-  await net(false); sh(`am start -W -n ${PKG}/.MainActivity`); await wait(20000); shot('0-no-internet');
+  await net(false); launch(); await wait(20000); shot('0-no-internet');
   await net(true); await ready('first open without internet recovers by itself');
   ok('page runs with Bluetooth and the Android part', await js(`return !!navigator.bluetooth && !!window.StrapAndroid && !!Keep.plugin && ANDROID`), await js('return [Update.BUILD, navigator.userAgent, innerWidth, innerHeight]'));
   shot('1-first-open'); await js(`$('obSkip')?.click(); showTab('home')`); await wait(1500); shot('2-home');
@@ -65,7 +69,7 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   await js(`$('nightToggle').checked = false; $('nightToggle').onchange()`); await wait(1500); ok('turning it off stops it', !(await js('return StrapAndroid.status()')).running);
   await js(`$('nightToggle').checked = true; $('nightToggle').onchange()`); await wait(1500);
   console.log('step: closing it and opening it again without internet');
-  await net(false); sh(`am force-stop ${PKG}`); await wait(1000); sh(`am start -W -n ${PKG}/.MainActivity`); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); await net(true);
+  await net(false); sh(`am force-stop ${PKG}`); await wait(1000); launch(); await ready('opens without internet from its saved copy'); ok('really offline, with its data', await js(`return (await fetch('?check=1', { cache: 'no-store' }).then(() => false, () => true)) && localStorage.getItem('bleDeviceId') === '00:11:22:33:44:55'`)); shot('7-offline'); await net(true);
   const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crashes', !crash.includes(PKG), crash.slice(0, 600));
   fs.writeFileSync('check/log.txt', adb('logcat', '-d', '-t', '3000')); console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })().catch(e => giveUp(e.message));
