@@ -2466,7 +2466,7 @@ const Sync = {
 
 const fmtTime = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const fmtDateTime = t => new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-const fmtDur = sec => `${Math.floor(sec / 3600)}h ${String(Math.round(sec % 3600 / 60)).padStart(2, '0')}m`;
+const fmtDur = sec => { const m = Math.round(sec / 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
 
 // ---------- sleep from the strap's own sleep state ----------
 // Sleeps too short to be the night (20 minutes to 3 hours). Found from the same signs as a night, plus the
@@ -2497,7 +2497,7 @@ const Naps = {
       && b.e < newest - 180 && b.s > first + 600)   // still asleep, or cut off by where the data starts: not known yet
       .map(b => ({ s: b.s, e: b.e, asleep: b.n, hr: Math.round(b.hr / b.b), low: b.low, sure: b.a >= b.n * .5 && b.f >= b.n * .5 }));
     const old = this.all(), keep = old.filter(o => !clash(o) && (o.own || o.said != null || o.e < first + 3600) && !found.some(n => this.hits(o, n)));
-    const mine = found.map(n => { const o = old.find(x => this.hits(x, n)); return !o ? n : o.own ? o : { ...n, ...(o.said != null && { said: o.said }) }; });
+    const mine = found.map(n => { const o = old.find(x => this.hits(x, n)); return !o ? n : o.own ? o : { ...n, ...(o.said != null && { said: o.said }), ...(o.only && { only: true }) }; });
     const list = [...keep, ...mine].sort((a, b) => b.s - a.s).slice(0, 80);
     if (JSON.stringify(list) !== JSON.stringify(old)) { store.set('naps', list); for (const n of mine) if (!old.some(o => this.hits(o, n))) log(`Nap found: ${fmtDateTime(n.s)} to ${fmtTime(n.e)}, ${Math.round(n.asleep / 60)} min asleep${n.sure ? '' : ' (not certain, asking)'}.`); }
   },
@@ -2509,22 +2509,69 @@ const Naps = {
   async open(s) {
     const n = this.all().find(x => x.s === s); if (!n) return;
     const pts = (await Store.since('history', n.s - 900, n.e + 900)).filter(r => r.t && r.bpm > 0).map(r => ({ t: r.t, bpm: r.bpm })), kc = (l, v) => `<div class="kc"><span>${l}</span><b>${v}</b></div>`;
-    const today = new Date(n.e * 1000).toDateString() === new Date().toDateString(), can = today && !Sleep.today();
+    const today = new Date(n.e * 1000).toDateString() === new Date().toDateString(), can = today && !Sleep.today(), unsure = this.counts(n) && !!Short.all()[new Date(n.e * 1000).toDateString()]?.unsure;
     Detail.open('Nap', `<div class="dsub">${today ? 'Today' : new Date(n.s * 1000).toLocaleDateString([], { weekday: 'long' })} ${fmtTime(n.s)} to ${fmtTime(n.e)}</div>
       ${this.counts(n) ? '' : '<div class="lnq"><span>Looks like you <b>slept</b>. Is that right?</span><div><button id="npNo">No</button><button id="npYes">Yes</button></div></div>'}
       <div class="bigstrain"><b style="color:var(--sleep)">${fmtHM(n.asleep)}</b><span>ASLEEP</span></div>${pts.length > 60 ? '<canvas id="dChart" class="dchart"></canvas>' : ''}
       <div class="kstat"><div class="kgrid">${kc('AVG HR', n.hr ? `${n.hr}<small> bpm</small>` : '–')}${kc('LOWEST', n.low && n.low < 999 ? `${n.low}<small> bpm</small>` : '–')}${kc('IN BED', fmtHM(n.e - n.s))}</div></div>
-      <div class="fine" style="margin:12px 0">A nap takes its time off tonight's sleep need. On a day without a night's sleep, it also fills that day's sleep ring. It doesn't change your recovery.</div>
-      ${can ? '<button class="secondary" id="npMain">This was my sleep for the night</button>' : ''}${this.counts(n) ? '<button class="secondary" id="npDel">I wasn\'t asleep</button>' : ''}`, () => {
+      <div class="fine" style="margin:12px 0">A nap takes its time off tonight's sleep need. On a day without a night's sleep, it counts as that day's sleep: it fills the sleep ring, gives an estimated recovery, and the rest is owed the next night.</div>
+      ${can ? '<button class="secondary" id="npMain">This was my sleep for the night</button>' : ''}${unsure ? '<div class="fine" style="margin:0 0 10px">The strap has too little saved from the night before to know if you slept then.</div><button class="secondary" id="npOnly">This was my only sleep that day</button>' : ''}${this.counts(n) ? '<button class="secondary" id="npDel">I wasn\'t asleep</button>' : ''}`, () => {
       if ($('dChart')) Detail.hrChart($('dChart'), pts, n.s, n.e);
       const on = (id, f) => { if ($(id)) $(id).onclick = f; };
       on('npYes', () => { this.set(n, { said: true }); this.done(); });
       on('npNo', () => { this.set(n, { said: false }); this.done(); }); on('npDel', () => { this.set(n, { said: false }); this.done(); });
+      on('npOnly', () => { this.set(n, { only: true, said: true }); this.done(); });
       on('npMain', () => { store.set('mainSleep', { s: n.s, e: n.e }); this.done(); });
     });
   },
   // Added by hand, for one the app missed.
   add(s, e, pts) { const l = pts.map(p => p.bpm); store.set('naps', [...this.all().filter(o => !this.hits(o, { s, e })), { s, e, asleep: e - s, own: true, said: true, ...(l.length && { hr: Math.round(l.reduce((a, b) => a + b, 0) / l.length), low: Math.min(...l) }) }].sort((a, b) => b.s - a.s)); return this.done(); },
+};
+
+// Days with only a nap and no night's sleep. They count like any other day: a (low) sleep score, an estimated
+// recovery, and the sleep missed is owed the next night. Kept apart from `nights`, so an hour's heart readings
+// never move the usual values real nights are compared with. A real night for that day always wins.
+const Short = {
+  all() { return store.get('shortDays', {}); },
+  // Every day's sleep: real nights, and the short days that had none.
+  nights(all = store.get('nights', {})) { const out = { ...all }; for (const [k, v] of Object.entries(this.all())) if (!v.unsure && !out[k]?.asleep) out[k] = v; return out; },
+  today() { const k = new Date().toDateString(), v = this.all()[k]; return !v || v.unsure || store.get('nights', {})[k]?.asleep ? null : v; },
+  // Was the strap on in the 16 hours before the nap? If not, there may have been a night it never saw.
+  async worn(s) { return (await Store.since('history', s - 16 * 3600, s)).filter(r => r.bpm > 0).length > 8 * 3600; },
+  // HRV during the naps: the middle value of their 5-minute stretches, counted the same way as at night.
+  async hrv(naps) {
+    const out = [];
+    for (const n of naps) {
+      let sq = 0, c = 0, from = null, prev = null, at = null; const close = () => { if (c >= 30) out.push(Math.sqrt(sq / c)); };
+      for (const r of (await Store.since('history', n.s, n.e)).filter(r => r.t).sort((a, b) => a.t - b.t)) {
+        if (from === null || r.t - from > 300) { close(); sq = 0; c = 0; from = r.t; }
+        if (at !== null && r.t - at > 2) prev = null;
+        for (const v of r.rr || []) { if (v < 300 || v > 2000) { prev = null; continue; } if (prev && Math.abs(v - prev) < .2 * prev) { sq += (v - prev) ** 2; c++; } prev = v; }
+        at = r.t;
+      }
+      close();
+    }
+    return out.length ? out.sort((a, b) => a - b)[out.length >> 1] : null;
+  },
+  async update() {
+    const real = store.get('nights', {}), old = this.all(), was = JSON.stringify(old), out = {}, now = new Date(), days = new Map();
+    for (const n of Naps.all()) if (Naps.counts(n)) days.set(new Date(n.e * 1000).toDateString(), new Date(n.e * 1000));
+    for (const [k, d] of [...days].sort((a, b) => a[1] - b[1])) {
+      if (real[k]?.asleep || (k === now.toDateString() && now.getHours() < 12)) continue;   // before noon the night's sleep may still come
+      const naps = Naps.of(d).filter(n => Naps.counts(n)), said = naps.some(n => n.only), sig = naps.map(n => n.s + ':' + n.asleep).join() + (said ? '!' : '');
+      // Settled once its heartbeats are in; until then (3 days at most) look again, as they can arrive with a later sync.
+      if (old[k]?.sig === sig && ((old[k].napHrv && !old[k].unsure) || now - d > 3 * 86400e3)) { out[k] = old[k]; continue; }
+      store.set('shortDays', { ...out });
+      if (!said && !await this.worn(naps[0].s)) { out[k] = { unsure: true, sig }; continue; }
+      const f = Naps.fill(d), hrv = await this.hrv(naps), before = Object.values(real).filter(v => v.end < naps[0].s && !v.fromWhoop && v.hrv).sort((a, b) => b.end - a.end).slice(0, 30);
+      let rec = null;   // as Recovery.score, but one hour's HRV jumps around a lot more than a night's, so it counts half
+      if (before.length >= 3) { const usual = before.reduce((a, v) => a + v.hrv, 0) / before.length; rec = Math.round(Math.max(1, Math.min(99, 21.25 + (hrv ? 38.06 * Math.log(hrv / usual) : 0) + .57 * f.pct))); }
+      out[k] = { short: true, sig, onset: naps[0].s, end: naps[naps.length - 1].e, asleep: f.slept, need: f.need, perf: f.pct, rec, ...(hrv && { napHrv: Math.round(hrv) }) };
+      if (JSON.stringify(out[k]) !== JSON.stringify(old[k])) log(`No night's sleep on ${k}, only ${fmtDur(f.slept)}: sleep ${f.pct}%${rec == null ? '' : `, recovery about ${rec}%`}${hrv ? ` (HRV ${Math.round(hrv)})` : ''}.`);
+    }
+    if (JSON.stringify(out) !== JSON.stringify(this.all())) store.set('shortDays', out);
+    if (JSON.stringify(out) !== was) { Alarm.render(); TopBar.week(); }   // sleep need, debt and the day dots
+  },
 };
 
 const Sleep = {
@@ -2548,6 +2595,8 @@ const Sleep = {
     const pct = f.pct;
     $('rSleepVal').innerHTML = $('sPerfVal').innerHTML = `${pct}<small>%</small>`; setArc('rSleepArc', pct / 100); setArc('sPerfArc', pct / 100);
     RingAvg.set('Sleep', 'sleep', pct); $('rSleepSub').textContent = f.sub; $('rRecSub').textContent = 'after your night';
+    const sd = Short.today();   // from noon on, a day with only a nap counts as it is
+    if (sd?.rec != null) { const c = sd.rec >= 67 ? 'var(--green)' : sd.rec >= 34 ? 'var(--amber)' : 'var(--red)'; $('rRecVal').innerHTML = `${sd.rec}<small>%</small>`; $('rRecArc').style.stroke = c; setArc('rRecArc', sd.rec / 100); RingAvg.set('Rec', 'rec', sd.rec); $('rRecSub').textContent = 'estimate · little sleep'; }
     $('sRows').querySelector('b').textContent = `${pct}%`;
   },
   // Sleep performance, fitted to the user's WHOOP history (average error 4.6 points): mostly
@@ -2594,7 +2643,7 @@ const Sleep = {
       if (byStrap && byStrap.main.end >= this.lastNight.start) { night = byStrap; this.method = 'the strap\'s own sleep flag (movement and heart rate didn\'t look like sleep)'; log(`Sleep: using the strap's own sleep flag (${this.lastNight.strapAsleep} min asleep last night).`); }
       else { this.estimate(rows); night = this.findNight(rows); }
     }
-    Naps.update(rows, night); Naps.show();
+    Naps.update(rows, night); Naps.show(); await Short.update();
     if (!night) {
       this.night = null;   // clear any night found on a previous refresh — it's no longer current
       $('sleepSub').textContent = rows.length ? `No sleep found. ${this.lastNightNote()}`
@@ -2840,7 +2889,7 @@ const Sleep = {
   // over as 6.5 min + 0.45 x last night's shortfall. (Average error about 36 min.)
   need(n, all = store.get('nights', {})) {
     // Only nights over before this one began: a sync halfway through saves an unfinished copy of the same night.
-    const nights = Object.values(all).filter(v => v.end <= n.main.start && v.asleep).sort((a, b) => b.end - a.end);
+    const nights = Object.values(Short.nights(all)).filter(v => v.end <= n.main.start && v.asleep).sort((a, b) => b.end - a.end);
     const base = 465 * 60;
     const dayBefore = new Date((n.main.start - 6 * 3600) * 1000).toDateString();
     const strain = store.get('strainDays', {})[dayBefore] || 0;
@@ -3054,7 +3103,7 @@ const RingAvg = {
     const to = d0 / 1000, from = to - 30 * 86400;
     let vals;
     if (kind === 'strain') vals = Object.entries(store.get('strainDays', {})).filter(([k]) => { const t = Date.parse(k) / 1000; return t >= from && t < to; }).map(([, v]) => v);
-    else vals = Object.values(store.get('nights', {})).filter(n => n.end >= from && n.end < to).map(n => kind === 'sleep' ? n.perf : (n.rec ?? n.whoop));
+    else vals = Object.values(Short.nights()).filter(n => n.end >= from && n.end < to).map(n => kind === 'sleep' ? n.perf : (n.rec ?? n.whoop));
     vals = vals.filter(v => Number.isFinite(v));
     return vals.length >= 3 ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
   },
@@ -3352,8 +3401,8 @@ const View = {
     if (!past) { Home.render(); return; }
     const d = this.key(), k = d.toDateString();
     const n = store.get('nights', {})[k], st = store.get('strainDays', {})[k];
-    const rec = n ? (n.rec ?? n.whoop ?? null) : null;
     const naps = Naps.of(d), only = !(n && n.asleep) && naps.length > 0, fill = only ? Naps.fill(d) : null;   // the only sleep that day
+    const sd = Short.all()[k], rec = n?.asleep ? n.rec ?? n.whoop ?? null : fill ? sd?.rec ?? null : n ? n.rec ?? n.whoop ?? null : null;
     const perf = fill ? fill.pct : n?.perf ?? null;
     const recCol = rec == null ? 'var(--green)' : rec >= 67 ? 'var(--green)' : rec >= 34 ? 'var(--amber)' : 'var(--red)';
     const pct = v => v == null ? '--<small>%</small>' : `${v}<small>%</small>`;
@@ -3369,7 +3418,7 @@ const View = {
     });
     const av = { sleep: RingAvg.of('sleep', d), rec: RingAvg.of('rec', d), strain: RingAvg.of('strain', d) };
     $('pastDay').innerHTML = `<div class="rings">${this.ring('Sleep', pct(perf), (perf || 0) / 100, 'var(--sleep)', n && n.asleep ? fmtDur(n.asleep) : fill ? fill.sub : only ? 'confirm your sleep' : '', av.sleep / 100, RingAvg.label('sleep', perf, av.sleep))
-      + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : only ? 'no full night' : '', av.rec / 100, RingAvg.label('rec', rec, av.rec))
+      + this.ring('Recovery', pct(rec), (rec || 0) / 100, recCol, n && n.hrv ? `HRV ${n.hrv}${n.rhr ? ' · RHR ' + n.rhr : ''}` : only ? (rec != null ? 'estimate · little sleep' : sd?.unsure ? 'night not recorded' : '') : '', av.rec / 100, RingAvg.label('rec', rec, av.rec))
       + this.ring('Strain', st == null ? '–' : st.toFixed(1), (st || 0) / 21, 'var(--blue)', '', av.strain / 21, RingAvg.label('strain', st, av.strain))}</div>
       <h2 class="mydayh">My Day</h2><div class="card"><h2>Activities</h2>${rows.join('')}</div>`;
     // Auto-detected activity: always the frozen snapshot taken while that day was still "today" (see
@@ -3422,7 +3471,7 @@ const TopBar = {
   week() {
     const el = $('tbWeek'), show = this.page === 'home' || this.page === 'health';
     el.classList.toggle('hidden', !show); if (!show) return;
-    const end = Math.floor(View.off / 7) * 7, nights = store.get('nights', {}), oldest = View.oldest();
+    const end = Math.floor(View.off / 7) * 7, nights = Short.nights(), oldest = View.oldest();
     const days = [...Array(7)].map((_, i) => { const o = end + 6 - i, d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - o); return { o, d }; });
     const col = d => { const n = nights[d.toDateString()], r = n ? (n.rec ?? n.whoop ?? null) : null;
       return r == null ? 'transparent' : r >= 67 ? 'var(--green)' : r >= 34 ? 'var(--amber)' : 'var(--red)'; };
@@ -4127,7 +4176,7 @@ const BodyAge = {
   clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
   calc(age, from, to) {
     if (!age) return null;
-    const ns = Object.values(store.get('nights', {})).filter(v => v.end > from && v.end <= to);
+    const ns = Object.values(Short.nights()).filter(v => v.end > from && v.end <= to);
     if (ns.length < 3) return null;
     const avg = a => { a = a.filter(x => x != null && !isNaN(x)); return a.length ? a.reduce((x, y) => x + +y, 0) / a.length : null; };
     const ds = Object.entries(store.get('strainDays', {})).filter(([d]) => { const t = Date.parse(d) / 1000; return t > from && t <= to; }).map(([, v]) => v);
@@ -4223,7 +4272,7 @@ const Health = {
   asOf() { if (!View.off) return null; const d = View.key(); d.setHours(23, 59, 59, 0); return d / 1000; },
   // A saved night in the same shape as Sleep.night (which is only ever the latest one).
   nightFor(day) {
-    const v = store.get('nights', {})[day.toDateString()];
+    const v = Short.nights()[day.toDateString()];
     if (!v) return null;
     return { recovery: v.rec ?? v.whoop ?? null, recHrv: v.hrv, hrv: v.hrv, resting: v.rhr, resp: v.resp, perf: v.perf, temp: v.temp,
       main: { start: v.onset, end: v.end }, past: true };
@@ -4389,13 +4438,13 @@ const Alarm = {
     $('alarmState').className = on ? 'alarm-on' : '';
     document.querySelectorAll('#goalSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === $('sleepGoal').value));
     const strain = Day.a ? Whoop.strain(Day.a.trimp + Day.live) : 0;
-    const nights = Object.values(store.get('nights', {})).sort((a, b) => b.end - a.end);
+    const nights = Object.values(Short.nights()).sort((a, b) => b.end - a.end);
     const last = nights[0];
     const debt = last && last.need ? 0.61 * (6.5 + 0.447 * Math.max(0, (last.need - last.asleep) / 60)) : 0;
     const fullNeed = Math.max(240, 465 + 2.36 * strain + debt - Naps.mins(Math.max(last?.end || 0, Date.now() / 1000 - 24 * 3600), Date.now() / 1000)), needMin = fullNeed * (+$('sleepGoal').value || 1);
     const bed = new Date(this.next() - needMin / Learn.eff().v * 60000);
     $('bedtime').textContent = bed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
-    const rec = Sleep.today()?.recovery;
+    const rec = Sleep.today()?.recovery ?? Short.today()?.rec;
     const { lo, hi } = rec == null ? {} : Learn.target(rec);
     $('olStrain').textContent = rec == null ? '–' : `${lo}–${hi}`;
     $('olNeed').textContent = fmtDur(fullNeed * 60);
@@ -4875,7 +4924,7 @@ const Lift = {
 const Day = {
   // Strain target from this morning's recovery: push harder when recovered, take it easy when not.
   coach(st) {
-    const rec = Sleep.today()?.recovery;
+    const rec = Sleep.today()?.recovery ?? Short.today()?.rec;
     const el = $('strainCoach'); if (!el) return;
     if (rec == null) { el.innerHTML = `<span class="fine">Strain target appears ${Sleep.today() ? 'once recovery has 4 nights of data' : 'after you sleep and sync'}.</span>`; return; }
     const { lo, hi } = Learn.target(rec), word = rec >= 67 ? 'Recovered — a good day to push' : rec >= 34 ? 'Moderate day — train, but don\'t max out' : 'Low recovery — keep it light';
@@ -5173,14 +5222,14 @@ const HealthMon = {
 // Weekly report: averages of the last 7 days, with the change from the 7 days before.
 const Week = {
   render(upto = null) {
-    const now = upto || Date.now() / 1000, nights = Object.values(store.get('nights', {})), days = store.get('strainDays', {});
+    const now = upto || Date.now() / 1000, nights = Object.values(Short.nights()), days = store.get('strainDays', {});
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     const span = (from, to) => {
       const inside = t => t > now - from * 86400 && t <= now - to * 86400;
       const ns = nights.filter(v => inside(v.end));
       const ds = Object.entries(days).filter(([d]) => inside(Date.parse(d) / 1000)).map(([, v]) => v);
       return { sleep: avg(ns.map(v => v.asleep / 3600).filter(Boolean)), perf: avg(ns.map(v => v.perf).filter(v => v != null)),
-        rec: avg(ns.map(v => v.fromWhoop ? v.whoop : v.rec).filter(v => v != null)), hrv: avg(ns.filter(v => !v.fromWhoop).map(v => v.hrv)), strain: avg(ds) };
+        rec: avg(ns.map(v => v.fromWhoop ? v.whoop : v.rec).filter(v => v != null)), hrv: avg(ns.filter(v => !v.fromWhoop && !v.short).map(v => v.hrv)), strain: avg(ds) };
     };
     const a = span(7, 0), b = span(14, 7);
     const hm = v => { const m = Math.round(v * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
@@ -5332,7 +5381,7 @@ const Friends = {
   privacy() { return { rec: true, strain: true, sleep: true, hrv: true, steps: true, ...store.get('fPrivacy', {}) }; },
   ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
   stats() {
-    const p = this.privacy(), nights = store.get('nights', {}), sd = store.get('strainDays', {}), st = store.get('stepDays', {});
+    const p = this.privacy(), nights = Short.nights(), sd = store.get('strainDays', {}), st = store.get('stepDays', {});
     const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
     const k = days.map(d => d.toDateString()), n = nights[k[6]];
     const rec = v => v ? (v.rec ?? v.whoop ?? null) : null, hrs = v => v?.asleep ? +(v.asleep / 3600).toFixed(2) : null;
@@ -6084,7 +6133,7 @@ Object.assign(Stress, {
 // (how much of it you burned; brighter on harder days).
 Home.chart = function () {
   const el = $('srChart'); if (!el) return;
-  const nights = store.get('nights', {}), sd = store.get('strainDays', {}), out = [];
+  const nights = Short.nights(), sd = store.get('strainDays', {}), out = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
     const n = nights[d.toDateString()], r = n ? (n.fromWhoop ? n.whoop : n.rec) : null, s = sd[d.toDateString()] ?? null;
@@ -6243,7 +6292,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
