@@ -494,6 +494,10 @@ body.noscroll{overflow:hidden}
   section[data-page="health"] > .card:nth-of-type(3) { animation-delay: .1s; }
   section[data-page="health"] > .card:nth-of-type(4) { animation-delay: .15s; }
   section[data-page="health"] > .card:nth-of-type(n+5) { animation-delay: .2s; }
+  .sp-top { display: flex; align-items: baseline; gap: 10px; } .sp-top b { font-size: 34px; font-weight: 700; letter-spacing: -.02em; } .sp-top span { color: var(--muted); font-size: 14px; }
+  .sp-bar { display: flex; gap: 3px; height: 14px; margin: 14px 0 6px; } .sp-bar i { border-radius: 5px; min-width: 4px; }
+  .sp-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line, #23272b); } .sp-bar + .sp-row { border-top: 0; }
+  .sp-row > i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .sp-row div { flex: 1; min-width: 0; } .sp-row b { display: block; font-weight: 600; font-size: 15px; } .sp-row small { color: var(--muted); font-size: 12.5px; } .sp-row em { font-style: normal; font-weight: 700; white-space: nowrap; }
   @keyframes bageIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
   .sgauge { position: relative; width: 230px; margin: 14px auto 0; }
   .sgauge svg { width: 100%; display: block; overflow: visible; }
@@ -1038,6 +1042,7 @@ body.noscroll{overflow:hidden}
   <button class="mr" id="exportToday"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export today</b><small>Today's heart rate as a spreadsheet (CSV)</small></div><span class="chev">›</span></button>
   <button class="mr" id="exportAll"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export all</b><small>Every saved day</small></div><span class="chev">›</span></button>
   <button class="mr" id="mBackup"><span class="mi" style="background:#8a99a6"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span><div class="mt"><b>Back up and restore</b><small>Settings, nights, friends and your account</small></div><span class="chev">›</span></button>
+  <button class="mr" id="mSpace"><span class="mi" style="background:#5b7cfa"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><div class="mt"><b>Storage</b><small>What takes up space on this phone</small></div><span class="chev">›</span></button>
 </div>
 
 <div class="mgh">Advanced</div>
@@ -1740,7 +1745,16 @@ const Store = (() => {
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('aborted'));
     });
   }
-  return { add, since, edge, clear, putAll, putMany, pruneBefore };
+  // How many rows, and a few of them spread over the whole time (for working out sizes). Only reads.
+  async function count(store, range) {
+    const d = await db(), os = d.transaction(store).objectStore(store);
+    return new Promise((res, rej) => { const q = range ? os.index('t').count(range) : os.count(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  async function some(store, range, n) {
+    const d = await db(), ix = d.transaction(store).objectStore(store).index('t');
+    return new Promise((res, rej) => { const q = ix.getAll(range, n); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  return { add, since, edge, clear, putAll, putMany, pruneBefore, count, some };
 })();
 
 // ---------- page state ----------
@@ -3999,6 +4013,51 @@ const Keep = {
   },
 };
 
+// Storage page: counts what's saved on this phone and works out how much room each part takes. Only reads.
+const Space = {
+  // A row's size as the phone stores it: the values, their names, and about 230 bytes for its keys and time index.
+  size(r) {
+    const v = x => x == null || typeof x === 'boolean' ? 1 : typeof x === 'number' ? (Number.isInteger(x) && Math.abs(x) < 2 ** 31 ? 5 : 9) : typeof x === 'string' ? x.length + 5
+      : x.byteLength !== undefined ? x.byteLength + 22 : Array.isArray(x) ? 10 + x.reduce((a, y) => a + 5 + v(y), 0) : 6 + Object.entries(x).reduce((a, [k, y]) => a + k.length + 5 + v(y), 0);
+    return v(r) + 230;
+  },
+  async part(store, range) {
+    const n = await Store.count(store, range); if (!n) return { n: 0, bytes: 0 };
+    let rows = [];
+    if (range) rows = await Store.some(store, range, 60);
+    else { const a = (await Store.edge(store, 'next'))?.t, b = (await Store.edge(store, 'prev'))?.t;
+      if (a) for (const f of [0, .25, .5, .75, .95]) rows.push(...await Store.some(store, IDBKeyRange.lowerBound(a + (b - a) * f), 40)); }
+    return { n, bytes: rows.length ? n * rows.reduce((x, r) => x + this.size(r), 0) / rows.length : n * 300 };
+  },
+  fmt: b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : '0 MB',
+  async measure() {
+    const none = IDBKeyRange.only(0), all = [];
+    const motion = await this.part('history', none), hist = await this.part('history');
+    if (hist.n) { hist.n -= motion.n; const rows = await Store.some('history', IDBKeyRange.lowerBound(1), 60); hist.bytes = rows.length ? hist.n * rows.reduce((x, r) => x + this.size(r), 0) / rows.length : 0; }
+    const odd = motion.n ? await Store.some('history', none, 60) : [], isMotion = odd.filter(r => r.other === 21).length >= odd.length / 2;
+    if (motion.n) log('Storage: records without a time are of kind ' + [...new Set(odd.map(r => r.other))].join(', '));
+    all.push([isMotion ? 'Old raw motion recordings' : 'Records it can\'t read yet', isMotion ? 'Not used by anything any more' : 'Kept in case they turn out useful', motion, '#ff7a59'], ['Strap history', 'Heart rate, movement, sleep and steps, every second', hist, '#0093e7'],
+      ['Live heart rate', 'Saved while connected. Mostly a second copy of the history', await this.part('samples'), '#16ec86'],
+      ['Strap messages, last 3 days', 'Used for your steps', await this.part('recbytes'), '#9b8cff'], ['Other raw messages', 'The strap\'s own events and notes', await this.part('raw'), '#ffb020']);
+    const nightly = await window.StrapNightSync?.status?.({}).then(s => s.pending || 0).catch(() => 0);
+    if (nightly > 1e6) all.push(['Overnight downloads', 'Waiting to be read in', { n: 1, bytes: nightly }, '#5ce1e6']);
+    const est = await navigator.storage?.estimate?.().catch(() => null), first = (await Store.edge('history', 'next'))?.t, last = (await Store.edge('history', 'prev'))?.t;
+    return { all, sum: all.reduce((a, x) => a + x[2].bytes, 0), disk: est?.usage || 0, days: first ? Math.max(1, Math.round((last - first) / 86400)) : 0 };
+  },
+  async open() {
+    Detail.open('Storage', '<div class="card" id="spCard"><div class="fine">Counting what\'s saved. This can take a moment…</div></div>');
+    try {
+      const m = await this.measure(), box = $('spCard'), top = m.disk > m.sum * .5 ? m.disk : m.sum; if (!box) return;
+      const parts = m.all.filter(x => x[2].n > 0).sort((a, b) => b[2].bytes - a[2].bytes);
+      box.innerHTML = `<div class="sp-top"><b>${this.fmt(top)}</b><span>${m.days ? `saved over ${m.days} day${m.days > 1 ? 's' : ''}` : 'nothing saved yet'}</span></div>
+        <div class="sp-bar">${parts.map(x => `<i style="flex:${Math.max(x[2].bytes / (m.sum || 1), .008)};background:${x[3]}"></i>`).join('')}</div>
+        ${parts.map(x => `<div class="sp-row"><i style="background:${x[3]}"></i><div><b>${x[0]}</b><small>${x[1]} · ${x[2].n.toLocaleString()} saved</small></div><em>${this.fmt(x[2].bytes)}</em></div>`).join('')}
+        <div class="fine" style="margin-top:12px">Sizes of the parts are worked out from a sample, so they're close, not exact.</div>`;
+      log(`Storage: ${this.fmt(m.disk)} used on the phone, ${this.fmt(m.sum)} worked out over ${m.days} days: ` + parts.map(x => `${x[0]} ${this.fmt(x[2].bytes)} (${x[2].n})`).join(', '));
+    } catch (e) { if ($('spCard')) $('spCard').innerHTML = `<div class="fine">Couldn't count it: ${e.message}</div>`; log('Storage page: ' + e.message); }
+  },
+};
+
 const AutoSync = {
   fails: 0, retryAt: 0,
   on() { return prefs.get('autoSync', true); },
@@ -5576,6 +5635,7 @@ var More = {   // var, so early calls during start-up can test for it
     $('mBuzz').onclick = () => $('buzzBtn').onclick();
     $('mStrap').onclick = () => Detail.openNode('Your strap', $('strapPage'));
     $('mSteps').onclick = () => Detail.openNode('Steps', $('stepCard'));
+    $('mSpace').onclick = () => Space.open();
     $('mBackup').onclick = () => Detail.openNode('Back up and restore', $('backupPage'));
     $('mDebug').onclick = () => Detail.openNode('Debug and strap tools', $('dbgPage'));
     setInterval(() => this.hero(), 60e3);
