@@ -52,8 +52,8 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qr StrapHR.ipa Payload
+          zip -qr Wake.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: StrapHR-ipa
-          path: StrapHR.ipa
+          name: Wake-ipa
+          path: Wake.ipa

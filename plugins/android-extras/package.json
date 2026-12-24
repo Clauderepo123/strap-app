@@ -2,7 +2,7 @@
   "name": "strap-android-extras",
   "version": "1.0.0",
   "private": true,
-  "description": "What Strap HR needs from Android itself: running in the background, the back button and sharing",
+  "description": "What Wake needs from Android itself: running in the background, the back button and sharing",
   "license": "MIT",
   "capacitor": {
     "android": {

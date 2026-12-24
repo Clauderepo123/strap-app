@@ -44,12 +44,12 @@ jobs:
           STRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android && ./gradlew --no-daemon -q assembleRelease assembleDebug
-          cp app/build/outputs/apk/release/*.apk ../StrapHR.apk
+          cp app/build/outputs/apk/release/*.apk ../Wake.apk
           cp app/build/outputs/apk/debug/app-debug.apk ../test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: StrapHR-apk
-          path: StrapHR.apk
+          name: Wake-apk
+          path: Wake.apk
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
@@ -58,7 +58,7 @@ jobs:
       - name: Keep it as a draft release
         run: |
           gh release list --limit 50 --json tagName,isDraft --jq '.[]|select(.isDraft and (.tagName|startswith("android-build-"))).tagName' | while read t; do gh release delete "$t" --yes; done
-          gh release create "$DRAFT" --draft --title "Android build ${{ github.run_number }}" --notes "From ${{ github.sha }}. The file is only signed if the repository has the key." StrapHR.apk
+          gh release create "$DRAFT" --draft --title "Android build ${{ github.run_number }}" --notes "From ${{ github.sha }}. The file is only signed if the repository has the key." Wake.apk
 
   # Starts the app on a pretend phone: does it open, stay awake in the background and go back properly?
   check:

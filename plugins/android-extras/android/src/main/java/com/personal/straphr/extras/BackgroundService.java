@@ -17,7 +17,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
-// Keeps Strap HR running while the screen is off, so the page itself stays connected to the strap and
+// Keeps Wake running while the screen is off, so the page itself stays connected to the strap and
 // syncs as usual. Android asks for a notification while an app does this. Unlike on iPhone, the page
 // isn't paused, so nothing here talks to the strap: it only keeps the app awake and taps the page on
 // the shoulder once a minute, in case Android slows the page's own timers down.
@@ -70,7 +70,7 @@ public class BackgroundService extends Service {
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         return new NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_strap_note)
-            .setContentTitle("Strap HR")
+            .setContentTitle("Wake")
             .setContentText(text == null || text.isEmpty() ? "Syncing with your strap by itself" : text)
             .setContentIntent(open == null ? null : PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)

@@ -3,7 +3,7 @@ import Capacitor
 import CoreBluetooth
 import UIKit
 
-// Overnight sync. While Strap HR is in the background (screen locked), the page's JavaScript is
+// Overnight sync. While Wake is in the background (screen locked), the page's JavaScript is
 // paused by iOS, so this native part downloads the strap's stored history on its own every so often
 // and keeps it in a file until the page saves it the next time the app is opened.
 //
