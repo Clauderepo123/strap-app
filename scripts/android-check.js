@@ -34,9 +34,6 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   // A phone that has just started is busy, and its own apps can hang: let it settle, and keep their pop-ups away.
   sh('settings put global hide_error_dialogs 1'); for (let i = 0; i < 24; i++, await wait(5000)) { const load = +sh('cat /proc/loadavg').split(' ')[0]; if (load < 4) break; console.log('settling, load', load); }
   sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');
-  // The Android 15 emulator shuts down when a web page draws a moving canvas through its pretend graphics chip
-  // (the body-age blob on Health), so there the page draws canvases without it. Real phones aren't affected by this.
-  if (sh('getprop ro.build.version.sdk').trim() === '35') sh(`echo '_ --disable-accelerated-2d-canvas' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line`);
   console.log(adb('install', '-r', '-g', APK).trim());
   // The very first open, without internet: a clear message, and it carries on by itself once there is some.
   await net(false); launch(); await wait(20000); shot('0-no-internet');

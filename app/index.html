@@ -2930,7 +2930,8 @@ function drawChart() {
   const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth, h = c.clientHeight;
   if (!w) return;
-  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
@@ -4125,7 +4126,8 @@ const BodyAge = {
       this.raf = requestAnimationFrame(frame);
       const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
       if (!W) return;
-      if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+      const pw = Math.round(W * dpr), ph = Math.round(H * dpr);   // whole numbers, or on many Android screens it would never match and be rebuilt every frame
+      if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
       const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       const t = (now - t0) / 1000, cx = W / 2, cy = H / 2, R = W * 0.36;
       const col = { young: ['#4fd89a', '#4a9fe0'], old: ['#ffc24a', '#ff6a3d'], none: ['#6b8596', '#3e5566'] }[this.tone || 'none'];
