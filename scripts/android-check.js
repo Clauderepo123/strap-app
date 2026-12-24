@@ -34,6 +34,9 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
   // A phone that has just started is busy, and its own apps can hang: let it settle, and keep their pop-ups away.
   sh('settings put global hide_error_dialogs 1'); for (let i = 0; i < 24; i++, await wait(5000)) { const load = +sh('cat /proc/loadavg').split(' ')[0]; if (load < 4) break; console.log('settling, load', load); }
   sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS');
+  // The Android 15 emulator shuts down when a web page draws a moving canvas through its pretend graphics chip
+  // (the body-age blob on Health), so there the page draws canvases without it. Real phones aren't affected by this.
+  if (sh('getprop ro.build.version.sdk').trim() === '35') sh(`echo '_ --disable-accelerated-2d-canvas' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line`);
   console.log(adb('install', '-r', '-g', APK).trim());
   // The very first open, without internet: a clear message, and it carries on by itself once there is some.
   await net(false); launch(); await wait(20000); shot('0-no-internet');
@@ -51,7 +54,7 @@ setTimeout(() => giveUp('the whole check took over 22 minutes'), 22 * 60e3).unre
     Keep.tick = function () { K.push(Date.now()); (async () => { const a = performance.now(); for (let b = 0; b < 10; b++) await Store.putMany({ raw: Array.from({ length: 100 }, () => ({ t: Date.now(), ch: 'check', ok: true, hex: '00'.repeat(96) })) });
       const c = performance.now(); for (let b = 0; b < 10; b++) await StrapAndroid.status(); D.push([Math.round(c - a), Math.round(performance.now() - c)]); W++; })(); return o.call(this); }`);
   await js(`showTab('home'); Detail.recovery()`); await wait(800); sh('input keyevent KEYCODE_BACK'); await wait(1200); ok('back closes a page', await js(`return $('detail').classList.contains('hidden')`));
-  await js(`showTab('health')`); await wait(500); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
+  console.log('step: Health'); await js(`showTab('health')`); await wait(4000); shot('3b-health'); sh('input keyevent KEYCODE_BACK'); await wait(1000); ok('back returns to Home', await js(`return !document.querySelector('section[data-page=home]').classList.contains('hidden')`));
   sh('input keyevent KEYCODE_BACK'); await wait(2000); ok('back on Home leaves without closing', !top().includes(PKG) && (await js('return T.length')) > 0, top()); sh(`am start -n ${PKG}/.MainActivity`); await wait(2000);
   await js(`navigator.share({ files: [new File(['a,b'], 'test.csv', { type: 'text/csv' })] }); return 1`); await wait(3500); shot('6-share'); ok('the share sheet opens', /resolver|chooser/i.test(top()), top()); sh('input keyevent KEYCODE_BACK'); await wait(1000);
   // Screen off, unplugged, and pushed into Android's deepest sleep: the hardest a night gets.

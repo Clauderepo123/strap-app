@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35]
+        api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -87,8 +87,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          # The Android 15 emulator itself crashes while drawing with Vulkan on a machine without a graphics chip.
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 ${{ matrix.api == 35 && '-feature -Vulkan' || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: true
           script: mkdir -p check && node scripts/android-check.js test.apk 2>&1 | tee check/result.txt && grep -q 'ALL PASSED' check/result.txt
       - uses: actions/upload-artifact@v4
