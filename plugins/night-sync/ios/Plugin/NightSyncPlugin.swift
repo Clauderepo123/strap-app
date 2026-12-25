@@ -50,6 +50,11 @@ public class NightSyncPlugin: CAPPlugin {
             if let err = err { call.reject(err.localizedDescription) } else { call.resolve() }
         }
     }
+
+    // What the app takes up on this phone, for the Storage page. Only looks; never changes a file.
+    @objc func files(_ call: CAPPluginCall) {
+        DispatchQueue.global(qos: .userInitiated).async { call.resolve(AppFiles.measure(home: NSHomeDirectory())) }
+    }
 }
 
 final class NightSyncEngine: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {

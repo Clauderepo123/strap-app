@@ -197,3 +197,28 @@ final class PendingFile {
         return all.count - i
     }
 }
+
+// The space taken by the app's own folder: everything together, and the biggest files by name.
+enum AppFiles {
+    static func measure(home: String, top: Int = 12) -> [String: Any] {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey, .fileSizeKey]
+        let root = URL(fileURLWithPath: home).resolvingSymlinksInPath()
+        var total = 0, count = 0
+        var all: [(path: String, bytes: Int)] = []
+        if let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys), options: [], errorHandler: { _, _ in true }) {
+            for case let url as URL in e {
+                guard let v = try? url.resourceValues(forKeys: keys), v.isRegularFile == true else { continue }
+                let bytes = v.totalFileAllocatedSize ?? v.fileSize ?? 0
+                total += bytes
+                count += 1
+                if bytes >= 1_000_000 {
+                    let p = url.resolvingSymlinksInPath().path
+                    all.append((path: p.hasPrefix(root.path) ? String(p.dropFirst(root.path.count + 1)) : p, bytes: bytes))
+                }
+            }
+        }
+        all.sort { $0.bytes > $1.bytes }
+        let biggest: [[String: Any]] = all.prefix(top).map { ["path": $0.path, "bytes": $0.bytes] }
+        return ["total": total, "count": count, "biggest": biggest]
+    }
+}
