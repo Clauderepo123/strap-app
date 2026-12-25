@@ -724,6 +724,13 @@ body.noscroll{overflow:hidden}
   .mver { text-align: center; font-size: 12px; color: #5c636a; margin: 22px 0 8px; }
   #detailBody #strapPage .card:first-child, #detailBody #stepCard, #detailBody #backupPage, #detailBody #dbgPage { margin-top: 0; }
   .ob-cols button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+  /* Male or female: shows or hides Cycle and Pregnancy */
+  .sexseg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #0c0e10; border-radius: 12px; padding: 3px; }
+  .sexseg button { margin: 0; padding: 0 12px; min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+  .sexseg button[aria-pressed=true] { background: #2a2f35; color: #eef0f2; }
+  #obForm .sexseg { margin-top: 6px; } #obForm .sexseg button { min-height: 44px; }
+  .mr .sexseg { flex: none; }
+  .hx-duo.one { grid-template-columns: 1fr; }
   /* Pregnancy: four cards to swipe through for each week */
   .pg h2 { margin: 0; letter-spacing: -.015em; text-transform: none; color: inherit; font-weight: 700; } .pg p { margin: 0; } .pg ul { list-style: none; margin: 0; padding: 0; }
   .pg button { letter-spacing: 0; text-transform: none; }
@@ -976,7 +983,7 @@ body.noscroll{overflow:hidden}
   <div class="fine" id="hmSub"></div>
 </div>
 
-<div class="card hx-duo">
+<div class="card hx-duo" id="duoCard">
   <div class="hx-mini" id="stressMini" role="button"><div class="hx-mh"><h2>Stress</h2><span class="chev">›</span></div>
     <div class="sgauge"><svg viewBox="0 0 120 68"><defs><linearGradient id="sgGrad"><stop offset="0" stop-color="#16ec8c"/><stop offset=".5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs>
     <path d="M10 62 A50 50 0 0 1 110 62" class="sgtrack"/><path d="M10 62 A50 50 0 0 1 110 62" class="sgarc"/>
@@ -1093,6 +1100,7 @@ body.noscroll{overflow:hidden}
 
 <div class="mgh">Your data</div>
 <div class="mg">
+  <div class="mr"><span class="mi" style="background:#c96bd6"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="4.2"/><path d="M9 14.2V21M6 18h6M13 7l5.5-4.5M14.5 2.5h4v4"/></svg></span><div class="mt"><b>You are</b><small id="sexSub"></small></div><div class="sexseg" role="group" aria-label="Male or female"><button type="button" data-sex="m">Male</button><button type="button" data-sex="f">Female</button></div></div>
   <button class="mr" id="mSteps"><span class="mi" style="background:#ffb020"><svg viewBox="0 0 24 24"><path d="M8 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 17h4M16 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 21h4"/></svg></span><div class="mt"><b>Steps</b><small id="mStepSub">Not found yet</small></div><span class="chev">›</span></button>
   <button class="mr" id="mLearn"><span class="mi" style="background:#9b8cff"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><div class="mt"><b>What it's learned</b><small id="mLearnSub"></small></div><span class="chev">›</span></button>
   <button class="mr" id="exportToday"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export today</b><small>Today's heart rate as a spreadsheet (CSV)</small></div><span class="chev">›</span></button>
@@ -6654,12 +6662,25 @@ const Preg = (() => {
     // Home, Health and More.
     tiles() {
       const a = this.now(), on = !!a, d = on && (a.w < 4 ? WEEKS[2] : WEEKS[clampW(a.w)]);
-      $('homePreg').classList.toggle('hidden', !on); $('mPregSub').textContent = on ? `Week ${a.w}, ${left(a.w)}` : 'Follow your baby week by week';
+      $('homePreg').classList.toggle('hidden', !on || Sex.get() === 'm'); $('mPregSub').textContent = on ? `Week ${a.w}, ${left(a.w)}` : 'Follow your baby week by week';
       if (!on) return;
       $('homePregSub').textContent = `Size of ${d[0]}`; $('homePregV').textContent = `Week ${a.w}`;
     },
   };
 })();
+
+// ---- Male or female: Cycle and Pregnancy show for a female (or when not chosen) and hide for a male. Nothing saved in them is removed. ----
+const Sex = {
+  get() { return store.get('sex', null); },
+  init() { document.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { const v = b.dataset.sex; store.set('sex', this.get() === v ? null : v); Cycle.render(); this.render(); }); this.render(); },
+  render() {
+    const v = this.get(), male = v === 'm';
+    document.querySelectorAll('[data-sex]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sex === v));
+    $('sexSub').textContent = male ? 'Cycle and Pregnancy are hidden' : v ? 'Cycle and Pregnancy are on' : 'Sets what shows in the app';
+    for (const id of ['homeCycle', 'cycleMini', 'mPreg']) $(id).classList.toggle('hidden', male);
+    $('duoCard').classList.toggle('one', male);
+  },
+};
 
 // ---- Cycle tracker: period log, predictions, phase, and the cycle against skin temperature and recovery ----
 const Cycle = {
@@ -6815,7 +6836,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
@@ -6923,6 +6944,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   SwipeBack.init();
   Cycle.init();
   Preg.init();
+  Sex.init();
   Friends.init();
   TopBar.init();
   NewDay.init();
@@ -6956,6 +6978,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
     <input type="file" id="obPhoto" accept="image/*" class="hidden">
     <label class="flabel">Your name<input id="obName" maxlength="24" autocomplete="given-name" placeholder="First name"></label>
     <div class="flabel">Colour</div><div class="ob-cols" id="obCols"></div>
+    <div class="flabel">Male or female (optional)</div><div class="sexseg" role="group" aria-label="Male or female"><button type="button" data-sex="m">Male</button><button type="button" data-sex="f">Female</button></div><div class="fine" style="margin-top:6px">Female shows Cycle and Pregnancy. Friends never see this.</div>
     <button id="obCreate" style="margin-top:16px">Create account</button><div class="fine" id="obMsg"></div>
   </div>
   <div class="card hidden" id="obRestore"><div class="fine">Type the 30-character recovery code from your old phone. Spaces don't matter.</div>
