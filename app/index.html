@@ -724,6 +724,41 @@ body.noscroll{overflow:hidden}
   .mver { text-align: center; font-size: 12px; color: #5c636a; margin: 22px 0 8px; }
   #detailBody #strapPage .card:first-child, #detailBody #stepCard, #detailBody #backupPage, #detailBody #dbgPage { margin-top: 0; }
   .ob-cols button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+  /* Pregnancy: four cards to swipe through for each week */
+  .pg h2 { margin: 0; letter-spacing: -.015em; text-transform: none; color: inherit; font-weight: 700; } .pg p { margin: 0; } .pg ul { list-style: none; margin: 0; padding: 0; }
+  .pg button { letter-spacing: 0; text-transform: none; }
+  .pg-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 2px 10px; }
+  .pg-top b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; } .pg-top span { font-size: 14px; color: var(--muted); }
+  .pg button.pg-q { width: auto; margin: 0; padding: 0 2px; min-height: 44px; background: none; border: 0; color: #ffb08f; font-size: 14px; font-weight: 600; }
+  .pg-deck { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
+  .pg-deck::-webkit-scrollbar { display: none; }
+  .pg-deck > section { flex: 0 0 calc(100% - 20px); min-width: 0; scroll-snap-align: center; height: 548px; border-radius: 28px; overflow: hidden; position: relative; padding: 22px; display: flex; flex-direction: column; }
+  .pg-deck h2 { font-size: 27px; line-height: 1.12; } .pg-k { font-size: 14px; font-weight: 600; opacity: .75; margin-bottom: 4px !important; }
+  .pg-c1 { background: linear-gradient(180deg, #5a211d, #210c0d); color: #fff; padding: 16px 22px 20px !important; } .pg-c1 h2 { font-size: 24px; } .pg-c1 > p { font-size: 14px; line-height: 1.45; color: #f3dcd5; margin-top: 5px; }
+  .pg-stage { position: relative; flex: 1; min-height: 0; margin: 0 -22px 8px; background: radial-gradient(56% 50% at 50% 50%, rgba(255,130,95,.42), transparent 76%); }
+  .pg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .pg-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pg-tag { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 13px; font-weight: 700; line-height: 1.4; color: #ffe2b4; background: rgba(20,10,8,.72); border: 1px solid rgba(255,196,120,.4); border-radius: 99px; padding: 4px 11px; }
+  .pg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .pg button.pg-next { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; }
+  .pg-c2 { background: #d9e8c4; color: #1c2a10; } .pg-c2 svg { width: 72%; margin: auto; display: block; } .pg-how { font-size: 14px; min-height: 42px; margin-top: 8px !important; }
+  .pg-nums { display: flex; gap: 26px; } .pg-nums b { display: block; font-size: 26px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; } .pg-nums span { font-size: 13px; color: #50633d; }
+  .pg-c3 { background: #33244f; color: #fff; } .pg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .pg-chips span { background: rgba(255,255,255,.13); color: #f0eaff; border-radius: 99px; padding: 7px 13px; font-size: 14px; }
+  .pg-c4 { background: #f6c667; color: #33230a; } .pg-c4 ul { margin-top: 14px; } .pg-c4 li { padding: 11px 0; border-top: 1px solid rgba(60,40,0,.2); font-weight: 600; font-size: 16px; } .pg-c4 .pg-note { color: #5c4416; margin-top: 10px; }
+  .pg-body { font-size: 17px; line-height: 1.5; margin-top: 12px !important; } .pg-push { margin-top: auto; padding-top: 14px; font-size: 15px; line-height: 1.45; } .pg-note { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 12px !important; }
+  .pg-dots { display: flex; justify-content: center; margin-top: 4px; } .pg-dots button { width: 32px; height: 36px; margin: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; }
+  .pg-dots button::after { content: ""; width: 7px; height: 7px; border-radius: 9px; background: #3a4047; transition: width .2s; } .pg-dots button[aria-current=true]::after { width: 20px; background: #eef0f2; }
+  .pg input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; background: none; border: 0; display: block; }
+  .pg input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, #e2654f, #ffb08f var(--f, 50%), #262b30 var(--f, 50%)); }
+  .pg input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px #000; }
+  .pg-ends { display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: var(--muted); margin: -8px 0 8px; } .pg button#pgBack { min-height: 32px; font-size: 13px; }
+  .pg details { background: linear-gradient(180deg, #14171a, #0f1113); border: 1px solid var(--line); border-radius: 22px; margin-top: 10px; }
+  .pg summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 54px; padding: 0 18px; font-weight: 700; font-size: 15px; letter-spacing: 0; text-transform: none; color: #eef0f2; cursor: pointer; } .pg summary::-webkit-details-marker { display: none; }
+  .pg summary::after { content: ""; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .pg details[open] summary::after { transform: rotate(225deg); }
+  .pg details > div { padding: 0 18px 16px; font-size: 15px; line-height: 1.5; color: #c9ced4; } .pg details li { padding: 9px 0; border-top: 1px solid var(--line); } .pg a { color: #ffb08f; }
+  .pg details.pg-warn { background: #24100e; border-color: #5a2620; } .pg-warn summary { color: #ffb3a3; } .pg details.pg-warn li { border-color: #43201b; color: #f6e3df; }
+  .pg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #0c0e10; border-radius: 14px; padding: 4px; margin: 14px 0; } .pg-two button { min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; } .pg-two button[aria-pressed=true] { background: #2a2f35; color: #eef0f2; }
+  #pgForm h2 { font-size: 20px; } #pgForm label { font-size: 14px; } #pgForm input { display: block; width: 100%; box-sizing: border-box; min-height: 50px; margin: 6px 0 10px; padding: 0 14px; font-size: 16px; color: #eef0f2; background: #0c0e10; border: 1px solid var(--line); border-radius: 14px; color-scheme: dark; -webkit-appearance: none; appearance: none; text-align: left; } #pgMsg { min-height: 42px; font-size: 14px; color: #ffb08f; } #pgForm .pg-q { width: 100%; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -783,6 +818,7 @@ body.noscroll{overflow:hidden}
   <button class="lrow" id="homeHmCard"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span><span class="lt"><b>Health monitor</b><span id="homeHmSub">Pending</span></span><span class="lv" id="homeHm">–</span><span class="chev">›</span></button>
   <button class="lrow" id="homeStressCard"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 19a8 8 0 1 1 14 0"/><path d="M12 15l4-5"/></svg></span><span class="lt"><b>Stress</b><span id="homeStressSub">No data</span></span><span class="lv" id="homeStress">–</span><span class="chev">›</span></button>
   <button class="lrow" id="homeSteps"><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 16h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 20h4"/></svg></span><span class="lt"><b>Steps</b><span id="homeStepsSub">Sync to count</span></span><span class="lv" id="homeStepsV">–</span><span class="chev">›</span></button>
+  <button class="lrow hidden" id="homePreg"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.5A3.8 3.8 0 0 1 12 8.3a3.8 3.8 0 0 1 7 2.2C19 15.7 12 20 12 20Z"/></svg></span><span class="lt"><b>Pregnancy</b><span id="homePregSub"></span></span><span class="lv" id="homePregV"></span><span class="chev">›</span></button>
   <button class="lrow" id="homeCycle"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="lt"><b>Cycle</b><span id="homeCycleSub">Add your last period</span></span><span class="lv" id="homeCycleV">–</span><span class="chev">›</span></button>
 </div>
 <span class="hidden"><b id="homeHr"></b><span id="homeHrSub"></span><b id="homeHrv"></b><span id="homeHrvSub"></span></span>
@@ -947,7 +983,7 @@ body.noscroll{overflow:hidden}
     <circle id="stressFill" cx="10" cy="62" r="5.5" class="sgknob"/></svg>
     <div class="sgin"><b id="stressVal">–</b><span id="stressLbl">connect to see it</span></div></div>
   </div>
-  <div class="hx-mini" id="cycleMini" role="button"><div class="hx-mh"><h2>Cycle</h2><span class="chev">›</span></div>
+  <div class="hx-mini" id="cycleMini" role="button"><div class="hx-mh"><h2 id="cyMiniT">Cycle</h2><span class="chev">›</span></div>
     <div class="hx-cyring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#1d2124" stroke-width="6"/><circle id="cyArc" cx="32" cy="32" r="26" fill="none" stroke="#ff7eb6" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 32 32)"/></svg><b id="cyMiniDay">–</b></div>
     <b class="hx-mv" id="cyMiniPhase">Not set up</b><span class="hx-ms" id="cyMiniNext">Tap to add a period</span>
   </div>
@@ -981,6 +1017,24 @@ body.noscroll{overflow:hidden}
     <div id="trends"></div></div>
   <div id="jPage" class="card"><small class="sub" id="jSub">What did you do today? It is matched to tonight's sleep and tomorrow's recovery.</small>
     <div id="journal" class="journal"></div></div>
+  <div class="pg" id="pregPage">
+    <div class="card hidden" id="pgForm" style="margin-top:0"><h2>Your dates</h2><p class="pg-note" style="margin-top:4px!important">Stays on this phone and in your backups. Never shown to friends.</p>
+      <div class="pg-two"><button id="pgDue">Due date</button><button id="pgLmp">Last period</button></div>
+      <label><span id="pgLab">Your due date</span><input type="date" id="pgDate"></label><p id="pgMsg" role="status"></p>
+      <button id="pgSave">Show my week</button><button class="pg-q" id="pgSkip">Just look around</button><button class="pg-q hidden" id="pgOff">Turn off pregnancy</button></div>
+    <div id="pgMain">
+      <div class="pg-top"><div><b id="pgWhen"></b><span id="pgLeft"></span></div><button class="pg-q" id="pgDates">My dates</button></div>
+      <div class="pg-deck" id="pgDeck" tabindex="0" aria-label="This week"><section class="pg-c1"><div class="pg-stage" id="pgStage"><svg id="pgLine"></svg><span class="pg-tag" id="pgTag"></span><p class="hidden" id="pgNo3d" style="padding:44% 24px 0;text-align:center">3D does not work on this phone.</p></div>
+        <div class="pg-row"><h2 id="pgGrow"></h2><button class="pg-next" id="pgNext" aria-label="Next: size"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><p id="pgText"></p></section>
+        <section class="pg-c2" id="pgSize"></section><section class="pg-c3" id="pgYou"></section><section class="pg-c4" id="pgFood"></section></div>
+      <div class="pg-dots" id="pgDots"><button aria-label="Baby" aria-current="true"></button><button aria-label="Size"></button><button aria-label="You"></button><button aria-label="Food"></button></div>
+      <input type="range" id="pgWk" min="4" max="41" step="1" aria-label="Week"><div class="pg-ends"><span>Week 4</span><span id="pgHint">Slide to see any week</span><button class="pg-q hidden" id="pgBack">Back to my week</button><span>41</span></div>
+      <details class="pg-warn"><summary>When to call right away</summary><div id="pgCall"></div></details>
+      <details><summary>Foods to avoid</summary><div id="pgAvoid"></div></details>
+      <details><summary>What your strap may show</summary><div id="pgStrap"></div></details>
+      <details><summary>Where this comes from</summary><div id="pgSrc"></div></details>
+    </div>
+  </div>
   <div class="card" id="cycleCard">
   <small class="sub">Stored only on this phone</small>
   <div class="cyhead"><b id="cyDay">–</b><span id="cyPhase">Add your last period to begin</span></div>
@@ -993,6 +1047,7 @@ body.noscroll{overflow:hidden}
   <div id="cyPhaseStats"></div>
   <canvas id="cyChart" class="dchart hidden"></canvas>
   <div class="fine">Predictions are estimates from your logged periods. This is not medical advice and should not be used for birth control.</div>
+  <button class="link" id="cyPreg" style="padding:12px 0 0">Pregnant? Follow it week by week ›</button>
 </div>
 </div>
 </section>
@@ -1042,6 +1097,7 @@ body.noscroll{overflow:hidden}
   <button class="mr" id="mLearn"><span class="mi" style="background:#9b8cff"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><div class="mt"><b>What it's learned</b><small id="mLearnSub"></small></div><span class="chev">›</span></button>
   <button class="mr" id="exportToday"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export today</b><small>Today's heart rate as a spreadsheet (CSV)</small></div><span class="chev">›</span></button>
   <button class="mr" id="exportAll"><span class="mi" style="background:#2ea0ff"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><div class="mt"><b>Export all</b><small>Every saved day</small></div><span class="chev">›</span></button>
+  <button class="mr" id="mPreg"><span class="mi" style="background:#e2654f"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.5A3.8 3.8 0 0 1 12 8.3a3.8 3.8 0 0 1 7 2.2C19 15.7 12 20 12 20Z"/></svg></span><div class="mt"><b>Pregnancy</b><small id="mPregSub">Follow your baby week by week</small></div><span class="chev">›</span></button>
   <button class="mr" id="mBackup"><span class="mi" style="background:#8a99a6"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span><div class="mt"><b>Back up and restore</b><small>Settings, nights, friends and your account</small></div><span class="chev">›</span></button>
   <button class="mr" id="mSpace"><span class="mi" style="background:#5b7cfa"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><div class="mt"><b>Storage</b><small>What takes up space on this phone</small></div><span class="chev">›</span></button>
 </div>
@@ -5798,7 +5854,7 @@ const SwipeBack = {
     let x0 = 0, y0 = 0, dx = 0, lx = 0, lt = 0, v = 0, mode = 'v', t = null;   // mode: null = not decided yet, 'h' = sliding, 'v' = leave it alone
     document.addEventListener('touchstart', e => {
       mode = 'v'; t = null;
-      if (e.touches.length !== 1 || e.target.closest('input, select, textarea, .tabbar, .log')) return;
+      if (e.touches.length !== 1 || e.target.closest('input, select, textarea, .tabbar, .log, .pg-deck')) return;
       t = this.target(); if (!t || !t.el.contains(e.target)) return;
       mode = null;
       const p = e.touches[0]; x0 = lx = p.clientX; y0 = p.clientY; lt = e.timeStamp; dx = v = 0;
@@ -6156,6 +6212,455 @@ Home.chart = function () {
   el.innerHTML = out.join('');
 };
 
+// ---- Pregnancy: week by week, with a 3D baby. Facts and sizes come from the sources listed on the page itself ----
+const Preg = (() => {
+  // week: [thing it is the size of, drawing, cm, grams (WHO study), part that glows, what is growing, baby, you, common this week, food card, food line, visit]
+  const WEEKS = {
+    2: ['a tiny dot', 'dot', 0, 0, '', 'Getting ready', 'Weeks are counted from the first day of your last period, so in weeks 1 to 3 there is only an egg, and then a tiny ball of cells.', 'You probably will not feel any different yet.', ['No signs yet'], 'folate', 'Start folic acid as early as you can, ideally before you are pregnant.'],
+    4: ['a poppy seed', 'poppy', .2, 0, '', 'First cells', 'The ball of cells settles into the wall of your womb and starts to grow there.', 'Your period may be late. Light spotting and mild cramps can happen as the egg settles in. Tell your doctor about any bleeding.', ['Late period', 'Sore breasts', 'Metallic taste'], 'folate', 'The brain and spine form in the next few weeks, which is what folic acid is for.'],
+    5: ['a sesame seed', 'sesame', .2, 0, 'heart', 'Heart, brain and spine', 'The heart is just a simple tube, but it is starting to beat. The brain and spine are being laid down.', 'Tiredness and feeling sick may start. Going off some foods and craving others is common.', ['Tiredness', 'Feeling sick', 'Cravings'], 'folate', 'The most important time for folic acid. Keep taking it every day until week 12.', 'Tell your doctor or midwife you are pregnant'],
+    6: ['a pea', 'pea', .6, 0, 'arms', 'Arm and leg buds', 'Small bumps are growing that will become arms and legs. Little dents mark where the ears will be.', 'Sickness can come at any time of day, not only the morning.', ['Feeling sick', 'Mood swings', 'Headaches'], 'gentle', 'Eat little and often. Plain foods and ginger help some people.'],
+    7: ['a grape', 'grape', 1, 0, 'brain', 'Brain', 'The brain is growing faster than the rest of the body, so the head looks big. Soft cartilage forms in the arms and legs.', 'Your womb is already the size of a lemon, so you may need to pee more.', ['Peeing more', 'Tiredness', 'Sore breasts'], 'folate', 'Fortified cereal and beans are easy ways to get more folate.'],
+    8: ['a raspberry', 'raspberry', 1.6, 0, 'arms', 'Arms and hands', 'Arms are getting longer, and the hands look like little paddles. The legs are a little behind.', 'Your hormones are climbing fast, and that can swing your mood.', ['Mood swings', 'Feeling sick', 'Bloating'], 'brain', 'Iodine and choline both help the brain grow.', 'First full check-up, weeks 8 to 12'],
+    9: ['a strawberry', 'strawberry', 2.7, 0, 'eyes', 'Eyes and organs', 'The main organs are taking shape. Eyelids are forming, and so are the first taste buds.', 'The pregnancy hormone hCG is around its highest, so sickness is often at its worst about now.', ['Feeling sick', 'Tiredness', 'Sore breasts'], 'gentle', 'If big meals put you off, have small snacks and keep sipping water.'],
+    10: ['a small apricot', 'apricot', 3.6, 0, 'face', 'Face', 'Lips and nostrils are there. The baby makes small jerky moves, and the heart beats about 170 to 180 times a minute.', 'Bloating and wind are common because your gut slows down.', ['Bloating', 'Dizziness', 'Heartburn'], 'fibre', 'Eat slowly. A short walk after meals can ease bloating.'],
+    11: ['a fig', 'fig', 4.9, 0, 'hands', 'Fingers and toes', 'Fingers and toes come apart, and tiny nails start to grow.', 'You may feel more tired than you expected. Rest when you can.', ['Tiredness', 'Stronger smells', 'Headaches'], 'protein', 'Protein is what new cells are built from.', 'Dating scan, weeks 8 to 14'],
+    12: ['a plum', 'plum', 6.1, 0, 'legs', 'Bones', 'Everything is in place now. The soft skeleton starts turning into bone.', 'The end of the first three months. Many people start to feel better soon.', ['Sickness easing', 'Bloating', 'Skin changes'], 'calcium', 'Bones are starting to harden, and calcium is what they use.'],
+    13: ['a peach', 'peach', 7.3, 0, 'mouth', 'Thumb sucking', 'The baby may find a thumb and suck it. Ovaries or testes have formed inside.', 'Your energy may start to come back. Gums can bleed more easily.', ['Bleeding gums', 'More energy', 'Food cravings'], 'iron', 'You are making more blood, and that takes iron.'],
+    14: ['a kiwi', 'kiwi', 8.5, 90, 'tummy', 'Kidneys', 'The baby swallows a little of the water around it and starts to pee.', 'Sickness often fades about now and your appetite comes back.', ['Appetite back', 'Small bump', 'Side aches'], 'protein', 'Now food tastes good again, aim for a proper mix on the plate.'],
+    15: ['an apple', 'apple', 10.1, 114, 'ears', 'Hearing', 'Hearing is starting. The baby may hear your heart and your voice, muffled. Soft fine hair covers the skin.', 'Sharp pulls low on your side are often the ligaments stretching.', ['Side pulls', 'Stuffy nose', 'Headaches'], 'vitd', 'Your body needs vitamin D to use calcium.'],
+    16: ['an avocado', 'avocado', 11.6, 144, 'face', 'Face muscles', 'The baby can pull faces and make a fist, but not on purpose yet.', 'You might feel the first flutters any time from now to week 24.', ['Constipation', 'First flutters', 'Bleeding gums'], 'fibre', 'Fibre and water are the best fix for constipation.', 'Check-up. Whooping cough vaccine from week 16'],
+    17: ['a pomegranate', 'pomegranate', 12, 179, 'hands', 'Fingerprints', 'Fingerprints are forming, and a loud noise can make the baby move.', 'You may feel hotter than usual. Your bump is starting to show.', ['Feeling hot', 'Nosebleeds', 'Stretch marks'], 'brain', 'Iodine helps the brain. Dairy, eggs and white fish have it.'],
+    18: ['a bell pepper', 'pepper', 14.2, 222, 'mouth', 'Reflexes', 'Yawning, sucking and swallowing are being practised.', 'A dark line may appear down your tummy. Blood pressure can run a little low, so stand up slowly.', ['Dizziness', 'Dark tummy line', 'Backache'], 'iron', 'Your body holds much more blood now, so iron matters.', 'Anatomy scan, weeks 18 to 21'],
+    19: ['a beefsteak tomato', 'tomato', 15.3, 272, 'mouth', 'Teeth', 'Adult teeth are lining up behind the baby teeth, deep in the gums.', 'Start getting used to sleeping on your side.', ['Trouble sleeping', 'Leg cramps', 'Tiredness'], 'calcium', 'Bones and teeth are both drawing on calcium.'],
+    20: ['a banana', 'banana', 25.6, 330, 'skin', 'Skin coating', 'A white, creamy coating protects the skin from the water. You are halfway.', 'Night leg cramps can start. Stretching your calves before bed can help.', ['Leg cramps', 'Swollen feet', 'Heartburn'], 'vitd', 'Halfway: a good time to check you are still taking vitamin D.'],
+    21: ['a carrot', 'carrot', 26.7, 398, 'ears', 'Sleep and sounds', 'The baby has sleeping and waking times and can hear you talking.', 'Your balance is changing with your bump, so take care on stairs.', ['Less balance', 'Backache', 'Swollen feet'], 'rainbow', 'Different colours of fruit and veg give you different vitamins.'],
+    22: ['a sweet potato', 'sweetpotato', 27.8, 476, 'lungs', 'Lungs', 'The lungs practise breathing, though there is no air in them yet. Taste buds are working.', 'Stretch marks may show on your bump, breasts or thighs.', ['Stretch marks', 'Piles', 'Backache'], 'brain', 'Eggs are one of the best foods for choline. Cook them right through.'],
+    23: ['a large mango', 'mango', 28.9, 565, 'legs', 'Arms and legs', 'Arms and legs have caught up, so the baby has the shape of a newborn, just thinner.', 'Your ribs may ache as they widen, and you may get out of breath sooner.', ['Rib ache', 'Breathlessness', 'Early milk'], 'fish', 'Fish fats help the brain and eyes.'],
+    24: ['an ear of corn', 'corn', 30, 665, 'lungs', 'Lungs and strength', 'With expert hospital care, a baby born now has a chance of living.', 'You may feel really hungry, but you do not need extra food yet.', ['Hunger', 'Round bump', 'Tiredness'], 'protein', 'Hungry? Protein and fibre keep you full for longer.', 'No movements felt yet? Tell your midwife now'],
+    25: ['a zucchini', 'zucchini', 34.6, 778, 'arms', 'Moving about', 'The baby may jump at loud noises, and you may feel tiny, regular hiccups.', 'Some puffiness is normal. Get sudden swelling of your face or hands checked the same day.', ['Heartburn', 'Swollen feet', 'Tiredness'], 'gentle', 'Smaller meals, eaten sitting up, can calm heartburn.', 'Check-up, if this is your first baby'],
+    26: ['a cucumber', 'cucumber', 35.6, 902, 'eyes', 'Eyes open', 'The eyelids open for the first time, and soon the baby starts to blink.', 'Cramps at night are common. Pull your toes up towards you to ease them.', ['Leg cramps', 'Forgetfulness', 'Backache'], 'iron', 'Eat something with vitamin C alongside to take in more iron.'],
+    27: ['a cauliflower', 'cauliflower', 36.6, 1039, 'lungs', 'Lungs and fat', 'The lungs could work with help. Fat is starting to fill out the skin.', 'Your stomach is being squeezed, so bloating and constipation are common.', ['Constipation', 'Bloating', 'Breathlessness'], 'fibre', 'Pick brown bread and pasta, and drink plenty of water.'],
+    28: ['an eggplant', 'eggplant', 37.6, 1189, 'heart', 'Heart rhythm', 'The heart has slowed to about 140 beats a minute. The baby is getting plumper.', 'The last three months start here. Get to know your baby’s usual pattern of movement.', ['Heartburn', 'Backache', 'Swollen ankles'], 'extra', 'From now you need about 200 more calories a day.', 'Check-up and blood tests. RSV vaccine is usually offered about now'],
+    29: ['a butternut squash', 'butternut', 38.6, 1350, 'skin', 'Filling out', 'The organs are maturing, and the baby is packing on fat under the skin.', 'You may be up in the night to pee, just as the baby wants to play.', ['Broken sleep', 'Leg cramps', 'Breathlessness'], 'calcium', 'Bones take in the most calcium in these last months.'],
+    30: ['a cabbage', 'cabbage', 39.9, 1523, 'eyes', 'Eyes focus', 'The eyes can start to focus, and the baby is still getting stronger.', 'Vivid dreams are common. If you are feeling low or worried, tell your midwife.', ['Vivid dreams', 'Breathlessness', 'Poor sleep'], 'iron', 'The baby stores iron now, to use after birth.'],
+    31: ['a coconut', 'coconut', 41.1, 1707, 'ears', 'Knowing your voice', 'The baby knows familiar voices now, yours most of all.', 'Your midwife will measure your bump and feel which way up the baby is.', ['Backache', 'Peeing more', 'Tiredness'], 'brain', 'The brain is growing fast again, so eggs, fish and dairy help.', 'Check-up, if this is your first baby'],
+    32: ['a head of celery', 'celery', 42.4, 1901, 'skin', 'Gaining weight', 'Most of the growing now is fat, which keeps a newborn warm.', 'You may gain about 1 lb (450 g) a week for the next month.', ['Tiredness', 'Pelvic ache', 'Heartburn'], 'extra', 'A yogurt with nuts, or egg on toast, is about the extra you need.'],
+    33: ['a pineapple', 'pineapple', 43.7, 2103, 'head', 'Brain and skull', 'The brain and nerves are fully formed. The skull bones stay soft so they can squeeze through at birth.', 'Your bump may tighten for 20 to 30 seconds. These practice contractions should not hurt.', ['Practice contractions', 'Backache', 'Poor sleep'], 'fish', 'Two portions of fish a week is a good target.'],
+    34: ['a cantaloupe', 'cantaloupe', 45, 2312, 'legs', 'Curling up', 'Space is tight, so the baby curls up with the legs bent to the chest.', 'If the baby drops lower, breathing gets easier, but you may pee more.', ['Easier breathing', 'Peeing more', 'Leaking breasts'], 'gentle', 'There is less room for food, so keep meals small.', 'Check-up'],
+    35: ['a honeydew melon', 'honeydew', 46.2, 2527, 'arms', 'Chubby arms', 'The baby is rounder and chubbier. Kicks may feel more like rolls, but they should not get fewer.', 'Yellow stains in your bra are early milk.', ['Early milk', 'Practice contractions', 'Backache'], 'calcium', 'Milk, yogurt or calcium-set tofu are easy ways to get it.'],
+    36: ['a head of romaine lettuce', 'romaine', 47.4, 2745, 'lungs', 'Ready to breathe', 'The lungs are probably ready for a first breath. The baby can suck and digest milk.', 'You may leak a little pee when you laugh or cough.', ['Small leaks', 'Pelvic pressure', 'Poor sleep'], 'fibre', 'Fibre keeps you regular and helps avoid piles.', 'Check-up to check which way the baby is lying'],
+    37: ['a leek', 'leek', 48.6, 2966, 'face', 'Expressions', 'The baby can frown, grimace and maybe smile. Most babies are head down now.', 'More discharge and practice contractions are normal. Your bump may look lower.', ['More discharge', 'Bump drops', 'Practice contractions'], 'iron', 'Good iron levels help you recover after birth.'],
+    38: ['a long stick of rhubarb', 'rhubarb', 49.8, 3186, 'tummy', 'Tummy', 'The soft hair has mostly gone. The first poo is already waiting in the gut.', 'Feeling bored or fed up with waiting is very common.', ['Fed up', 'Swollen feet', 'Poor sleep'], 'protein', 'Cook a few extra meals and freeze them for after the birth.', 'Check-up'],
+    39: ['a small watermelon', 'watermelon', 50.7, 3403, 'skin', 'Tougher skin', 'New, thicker skin is forming underneath the old layer.', 'A blob of mucus, called a “show”, can be an early sign that labour is coming.', ['Backache', 'Pressure low down', 'Urge to tidy'], 'extra', 'Keep easy snacks around. Labour takes a lot of energy.'],
+    40: ['a pumpkin', 'pumpkin', 51.2, 3617, 'skin', 'Ready to meet you', 'Fully grown and ready. Only a few babies arrive exactly on their due date.', 'Real contractions hurt, keep coming back and get closer together.', ['Contractions', 'Backache', 'Waters breaking'], 'gentle', 'Eat light and drink often.', 'Check-up, if this is your first baby'],
+    41: ['a big pumpkin', 'pumpkin', 0, '7 to 9 lb', 'skin', 'Any day now', 'Still growing a little. It is common to go past your due date.', 'Your midwife will talk about starting labour if it does not begin by itself.', ['Contractions', 'Tiredness', 'Waiting'], 'gentle', 'Light meals, water and rest.', 'Check-up to talk about next steps'],
+  };
+  const FOOD = {
+    folate: ['Folate', 'Helps form the brain and spine', ['Spinach', 'Beans and lentils', 'Oranges', 'Fortified cereal'], 'Food is not enough by itself: also take 400 mcg of folic acid a day until week 12.'],
+    gentle: ['Easy on the stomach', 'Small meals sit better than big ones', ['Toast or crackers', 'Ginger tea', 'Bananas', 'Plain yogurt'], 'If you cannot keep food or water down, call your doctor.'],
+    brain: ['Iodine and choline', 'Help the brain grow', ['Eggs, cooked through', 'Milk and yogurt', 'White fish', 'Beans'], 'Not every pregnancy vitamin has iodine and choline, so check the label.'],
+    fibre: ['Fibre and water', 'Keeps your gut moving', ['Oats', 'Brown bread', 'Pears and berries', 'Lentils'], 'Add fibre slowly and drink more water with it.'],
+    protein: ['Protein', 'What new cells are built from', ['Chicken, cooked through', 'Eggs', 'Beans and tofu', 'Nuts'], 'No pink meat, and wash your hands after touching raw meat.'],
+    calcium: ['Calcium', 'Builds bones and teeth', ['Milk and yogurt', 'Hard cheese', 'Kale and broccoli', 'Calcium-set tofu'], 'You need about 1,000 mg a day. A glass of milk has about 300 mg.'],
+    iron: ['Iron', 'Makes blood for you both', ['Lean beef, cooked through', 'Lentils', 'Spinach', 'Fortified cereal'], 'Have it with orange juice or peppers. Vitamin C helps you take it in.'],
+    vitd: ['Vitamin D', 'Lets the body use calcium', ['Salmon, cooked', 'Fortified milk', 'Eggs', 'Fortified cereal'], 'Food rarely gives enough, so a daily 10 to 15 mcg vitamin is usually advised.'],
+    rainbow: ['Fruit and veg', 'A mix of vitamins', ['Carrots', 'Red peppers', 'Berries', 'Dark greens'], 'Wash all fruit, veg and salad well.'],
+    fish: ['Omega-3 fish', 'Good fats for brain and eyes', ['Salmon', 'Sardines', 'Trout', 'Shrimp, cooked'], 'No more than 2 portions of oily fish a week. Avoid shark, swordfish and marlin.'],
+    extra: ['A little extra', 'About 200 calories more a day', ['Yogurt with nuts', 'Egg on toast', 'Hummus and veg', 'Fruit with cheese'], 'That is a snack, not a second dinner.'],
+  };
+  const AVOID = ['Alcohol', 'Raw or pink meat', 'Liver', 'Raw fish and raw shellfish', 'Unpasteurised milk and cheese', 'Brie, Camembert and soft blue cheese, unless cooked until steaming', 'Runny eggs', 'Shark, swordfish and marlin', 'Over 200 mg of caffeine a day, about two mugs of instant coffee'];
+  const CALL = ['Baby moving less than usual, or not at all', 'Bleeding, or fluid leaking', 'A bad headache that will not go away', 'Blurred sight or flashing lights', 'Sudden swelling of your face or hands', 'A fever of 100.4°F (38°C) or more', 'Pain just below your ribs', 'Fainting, or one leg swollen and sore', 'Thoughts of harming yourself'];
+  const SOURCES = [['Weight, weeks 14 to 40', 'WHO Fetal Growth Charts. Kiserud et al., PLOS Medicine, 2017', 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002220'], ['Length, weeks 9 to 13', 'INTERGROWTH-21st. Papageorghiou et al., Ultrasound in Obstetrics & Gynecology, 2014', 'https://media.tghn.org/articles/CRL_standards.pdf'], ['Other lengths, growth, symptoms and visits', 'NHS week-by-week guide to pregnancy', 'https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/'], ['Vitamins and minerals', 'NIH Office of Dietary Supplements', 'https://ods.od.nih.gov/factsheets/pregnancy-HealthProfessional/'], ['Foods to avoid', 'NHS', 'https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/'], ['Warning signs', 'CDC Hear Her and NHS', 'https://www.cdc.gov/hearher/maternal-warning-signs/'], ['Heart rate and HRV in pregnancy', 'Rowan et al., BMC Pregnancy and Childbirth, 2022', 'https://link.springer.com/doi/10.1186/s12884-022-05183-z']];
+  // Little drawings of the things the baby is the size of (100 by 100).
+  const Fruit = (() => {
+    let n = 0;
+    const g = (a, b, c) => { const id = 'fg' + (++n); return [`<radialGradient id="${id}" cx=".35" cy=".28" r=".85"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`, `url(#${id})`]; };
+    const e = (x, y, rx, ry, f, t = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${t}/>`, p = (d, f, t = '') => `<path d="${d}" fill="${f}" ${t}/>`, l = (d, c, w = 2, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
+    const leaf = (x, y, r = 0, s = 1, c = '#5fa04a') => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C6-12 20-14 28-8 22 2 8 6 0 0Z" fill="${c}"/>`, stem = (d = 'M50 24C50 18 52 14 55 10') => l(d, '#6b4a2c', 3.5), shine = (x = 36, y = 38, r = -30) => e(x, y, 5, 10, '#fff', `opacity=".28" transform="rotate(${r} ${x} ${y})"`), tilt = (a, s) => `<g transform="rotate(${a} 50 50)">${s}</g>`;
+    const R = (c, f) => { const [d, u] = g(...c); return d + f(u); };
+    const D = {
+      dot: () => e(50, 50, 2.5, 2.5, '#d9dde2'),
+      poppy: () => R(['#8d97b5', '#454d68', '#1f2436'], u => e(50, 50, 7, 5.5, u)),
+      sesame: () => R(['#fff3d6', '#ecd5a4', '#b8955b'], u => p('M50 38C57 46 58 60 50 62 42 60 43 46 50 38Z', u)),
+      pea: () => R(['#c9ec8f', '#7cbd45', '#3f7a22'], u => e(50, 50, 17, 17, u) + shine(44, 43)),
+      grape: () => R(['#c79be0', '#7a3f9d', '#3b1a55'], u => e(50, 53, 21, 25, u) + stem('M50 29C50 24 51 20 54 17') + shine(42, 44)),
+      raspberry: () => R(['#ff8fa8', '#d9335c', '#8a1236'], u => [[50, 74], [41, 66], [59, 66], [34, 55], [50, 57], [66, 55], [40, 44], [60, 44], [50, 40]].map(q => e(q[0], q[1], 10.5, 10.5, u)).join('') + leaf(50, 34, 10, .8) + leaf(50, 34, 200, .8) + stem('M50 34C50 28 51 24 53 20')),
+      strawberry: () => R(['#ff7a6b', '#e02d35', '#99101f'], u => p('M50 84C32 74 22 52 28 40 34 30 66 30 72 40 78 52 68 74 50 84Z', u) + [[40, 48], [56, 46], [48, 58], [62, 57], [37, 60], [54, 70], [45, 71]].map(q => e(q[0], q[1], 1.6, 2.4, '#ffd98a')).join('') + leaf(50, 34, 12, .85) + leaf(50, 34, 195, .85) + leaf(50, 34, 60, .6) + stem('M50 32C50 26 52 22 55 19')),
+      apricot: () => R(['#ffd08a', '#f59a3a', '#c2601a'], u => e(50, 54, 26, 26, u) + l('M50 28C42 42 43 64 51 80', '#b9561a', 2, .5) + stem('M50 29C50 24 51 21 53 18') + leaf(52, 24, 0, .7) + shine(38, 45)),
+      fig: () => R(['#a97bb8', '#5d3568', '#2c1636'], u => p('M52 14C54 30 76 42 76 62 76 78 64 86 50 86 36 86 24 78 24 62 24 42 47 32 48 14Z', u) + l('M50 26C40 44 36 60 40 80M51 26C60 44 65 60 60 80', '#c9a4d4', 1.3, .4) + shine(37, 56, -20)),
+      plum: () => R(['#b48ad8', '#6b3a92', '#33144f'], u => e(50, 54, 29, 31, u) + l('M51 24C44 40 45 66 52 84', '#2c1144', 2, .55) + stem() + shine(36, 45)),
+      peach: () => R(['#ffd9a0', '#ff9a68', '#d9543f'], u => e(50, 55, 32, 30, u) + l('M51 26C42 42 44 66 53 84', '#c4472f', 2.2, .5) + stem('M50 27C50 22 51 18 53 15') + leaf(52, 22, 5, .9) + shine(35, 46)),
+      kiwi: () => R(['#b98a55', '#8a5f34', '#55371b'], u => e(50, 52, 34, 31, u) + e(50, 52, 30, 27, '#8fc93f') + e(50, 52, 24, 21, '#a9dc55') + e(50, 52, 9, 7.5, '#f3f6d8') + Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9; return e(50 + Math.cos(a) * 15, 52 + Math.sin(a) * 13, 1.3, 2.4, '#23230f', `transform="rotate(${i * 20 + 90} ${50 + Math.cos(a) * 15} ${52 + Math.sin(a) * 13})"`); }).join('')),
+      apple: () => R(['#ff8d78', '#dd3336', '#8f0f1d'], u => p('M50 32C62 22 84 28 82 52 80 74 66 88 56 85 52 84 48 84 44 85 34 88 20 74 18 52 16 28 38 22 50 32Z', u) + stem('M50 33C50 25 52 20 56 15') + leaf(52, 24, 0) + shine(32, 44)),
+      avocado: () => R(['#6f9b46', '#3f6a29', '#1f3a14'], u => p('M50 10C62 10 66 26 72 42 82 66 70 90 50 90 30 90 18 66 28 42 34 26 38 10 50 10Z', u) + p('M50 17C58 17 61 30 66 44 74 65 66 83 50 83 34 83 26 65 34 44 39 30 42 17 50 17Z', '#dfe79a') + e(50, 64, 14, 14.5, '#7a4a26') + e(46, 59, 4, 5, '#a8713f')),
+      pomegranate: () => R(['#ff8b7a', '#cf2f3d', '#7d1022'], u => p('M42 22L38 10 46 15 50 8 54 15 62 10 58 22Z', '#b52a34') + e(50, 54, 33, 33, u) + shine(35, 43)),
+      pepper: () => R(['#ff8a5e', '#e23a2a', '#9a1512'], u => p('M50 28C60 20 82 26 80 46 79 64 72 88 62 86 56 85 54 82 50 82 46 82 44 85 38 86 28 88 21 64 20 46 18 26 40 20 50 28Z', u) + l('M42 30C36 46 38 66 44 80M58 30C64 46 62 66 56 80', '#8d120f', 2, .4) + p('M38 27C44 22 56 22 62 27 56 31 44 31 38 27Z', '#4f8f3c') + l('M50 25C50 18 53 14 56 11', '#4f8f3c', 5) + shine(29, 44, -12)),
+      tomato: () => R(['#ff9076', '#e53a2c', '#9c1614'], u => e(50, 56, 36, 30, u) + [0, 72, 144, 216, 288].map(a => `<path transform="rotate(${a} 50 30)" d="M50 30C52 24 54 20 50 14 47 20 47 25 50 30Z" fill="#4f8f3c"/>`).join('') + shine(32, 48)),
+      banana: () => R(['#fff0a0', '#f7cf3d', '#c8952a'], u => p('M18 24C22 60 48 82 82 78 86 77 88 82 84 85 50 98 10 70 12 26 12 20 18 18 18 24Z', u) + l('M15 28C20 62 46 86 82 81', '#b98320', 1.6, .55) + p('M11 27C11 20 14 14 18 14L20 25Z', '#6b4a20') + e(84, 81, 3, 4, '#6b4a20')),
+      carrot: () => tilt(40, R(['#ffc07a', '#f5822a', '#b9500f'], u => p('M38 30C44 24 56 24 62 30 62 54 56 82 50 94 44 82 38 54 38 30Z', u) + l('M40 42L48 43M60 52L53 53M43 62L50 63', '#b9500f', 1.6, .6) + leaf(50, 28, -95, 1) + leaf(50, 28, -60, .8) + leaf(50, 28, -130, .8, '#77b85e'))),
+      sweetpotato: () => tilt(-28, R(['#e8a183', '#b8593f', '#74301f'], u => p('M6 52C16 32 36 26 56 30 74 32 88 42 95 50 86 62 70 74 48 72 28 72 14 64 6 52Z', u) + l('M30 42L38 41M58 60L68 58M50 40L55 40M34 60L39 61', '#6b2a1a', 1.6, .6))),
+      mango: () => tilt(-20, R(['#ffd86b', '#f79a35', '#c9412f'], u => p('M14 58C14 36 36 22 60 26 80 30 90 46 84 60 78 76 56 82 38 80 24 78 14 70 14 58Z', u) + leaf(80, 36, -40, .8) + shine(34, 42, 50))),
+      corn: () => tilt(35, R(['#fff0a6', '#f8cf45', '#c98f1f'], u => p('M50 6C62 10 66 40 62 74L38 74C34 40 38 10 50 6Z', u) + [16, 24, 32, 40, 48, 56, 64].map(y => l(`M39 ${y}L61 ${y}`, '#c68c1e', 1.2, .6)).join('') + l('M46 9L45 72M54 9L55 72', '#c68c1e', 1.2, .6) + p('M50 96C32 88 26 60 32 40 40 56 46 74 50 96Z', '#74b04e') + p('M50 96C68 88 74 60 68 40 60 56 54 74 50 96Z', '#5a963b'))),
+      zucchini: () => tilt(-30, R(['#7fb45a', '#3d7a34', '#1d4419'], u => p('M8 50C8 40 18 37 40 38 64 39 84 36 90 44 96 52 92 62 82 62 60 62 40 64 24 63 13 62 8 58 8 50Z', u) + l('M16 46C40 44 64 47 86 44M16 54C40 53 64 56 88 53', '#b6d88f', 1.4, .5) + p('M88 44L98 42 99 56 91 60Z', '#8aa84f'))),
+      cucumber: () => tilt(-30, R(['#6fb26a', '#2d7040', '#123d22'], u => `<rect x="5" y="37" width="90" height="26" rx="13" fill="${u}"/>` + [[18, 45], [34, 50], [50, 44], [66, 52], [80, 46], [26, 56], [58, 57]].map(q => e(q[0], q[1], 1.6, 1.2, '#bfe3ae')).join('') + l('M14 42C40 40 64 40 86 42', '#d4efc4', 1.4, .4))),
+      cauliflower: () => R(['#fffdf2', '#f0e8cf', '#c3b68e'], u => leaf(50, 86, 200, 1.7, '#5c9444') + leaf(50, 86, -30, 1.7, '#6ba852') + p('M16 60C18 84 40 92 50 92 60 92 82 84 84 60Z', '#7cb560') + [[30, 54], [70, 54], [50, 60], [38, 38], [62, 38], [50, 44], [24, 42], [76, 42], [50, 28]].map(q => e(q[0], q[1], 14, 13, u)).join('')),
+      eggplant: () => tilt(28, R(['#9a6cc0', '#4b2467', '#1f0b30'], u => p('M42 24C46 18 56 18 60 24 66 40 80 52 78 70 76 88 60 95 48 94 32 92 22 82 24 68 26 52 40 40 42 24Z', u) + p('M38 28C42 16 60 16 64 28 58 26 56 34 51 28 46 34 44 26 38 28Z', '#5fa04a') + l('M51 20C51 13 53 9 56 6', '#5fa04a', 5) + shine(36, 62, 15))),
+      butternut: () => tilt(-24, R(['#ffe0ad', '#ecb068', '#b87632'], u => p('M42 14C48 10 56 12 58 18 60 34 62 44 70 54 82 72 72 92 50 92 28 92 18 72 30 54 38 44 40 32 42 14Z', u) + l('M50 14C50 9 52 7 54 5', '#8c6a35', 5) + shine(36, 66, 10))),
+      cabbage: () => R(['#d8f0a8', '#8fc460', '#4b8238'], u => e(50, 53, 38, 36, u) + l('M50 88C48 60 50 40 52 18M50 60C38 52 28 46 20 46M51 50C62 42 72 38 80 38M50 74C38 70 28 66 18 64M51 68C64 62 74 58 84 58', '#e9f8cd', 2, .7) + p('M14 60C12 80 34 92 50 90 32 84 22 74 14 60Z', '#5d9945')),
+      coconut: () => R(['#a87a4e', '#6d4526', '#381f0d'], u => e(50, 52, 37, 36, u) + l('M20 40C30 34 40 36 48 30M60 80C70 74 76 66 82 60M24 66C34 70 38 78 46 82M58 24C66 28 74 32 78 40M28 52C40 50 50 56 60 52', '#c89c6c', 1.4, .5) + e(42, 40, 3.6, 4.4, '#1d0e05') + e(57, 39, 3.6, 4.4, '#1d0e05') + e(50, 51, 4, 4.6, '#1d0e05')),
+      celery: () => R(['#e6f5bd', '#a5d06b', '#5f9440'], u => leaf(36, 26, -110, 1, '#5fa04a') + leaf(50, 20, -70, 1.1, '#70b358') + leaf(64, 26, -50, 1, '#5fa04a') + p('M30 26L42 26 48 92 34 92Z', u) + p('M58 26L70 26 66 92 52 92Z', u) + p('M44 20L56 20 57 94 43 94Z', u) + l('M48 24L48 90M53 24L53 90M37 30L41 88M63 30L60 88', '#6fa348', 1.2, .7)),
+      pineapple: () => R(['#ffdc7a', '#eea52f', '#a8651a'], u => [[-60, 1], [-120, 1], [-90, 1.25], [-40, .8], [-140, .8]].map(q => `<path transform="translate(50 34) rotate(${q[0]}) scale(${q[1]})" d="M0-5C10-6 20-3 27 0 20 3 10 6 0 5Z" fill="${q[1] > 1 ? '#6db054' : '#4d9040'}"/>`).join('') + e(50, 64, 23, 31, u) + l('M30 50L62 92M36 40L70 80M48 34L73 64M70 50L38 92M64 40L30 80M52 34L27 64', '#9a5a14', 1.6, .6)),
+      cantaloupe: () => R(['#f3e2b0', '#d3b878', '#8f7440'], u => e(50, 54, 37, 35, u) + l('M50 19C34 34 34 74 50 89M50 19C66 34 66 74 50 89M22 34C36 42 64 42 78 34M14 54C36 60 64 60 86 54M22 74C36 68 64 68 78 74', '#f9efcf', 1.8, .75) + stem('M50 20C50 15 51 12 53 9')),
+      honeydew: () => R(['#f3fbd0', '#cfe39a', '#87a856'], u => e(50, 54, 38, 34, u) + stem('M50 21C50 16 51 13 54 10') + shine(34, 44)),
+      romaine: () => R(['#d9f2a0', '#77b84c', '#34762f'], u => p('M50 94C26 84 14 50 26 22 30 14 38 18 40 12 46 6 54 6 60 12 62 18 70 14 74 22 86 50 74 84 50 94Z', u) + p('M50 94C38 78 36 48 44 22 50 16 54 18 57 24 64 50 62 78 50 94Z', '#c9ea96') + l('M50 92C49 64 50 40 51 26M50 70C42 62 36 58 28 56M50 56C58 48 66 44 74 44', '#f2fbdc', 2.4, .85)),
+      leek: () => tilt(38, R(['#ffffff', '#e8efd2', '#b9cc90'], u => p('M43 46L57 46 58 90C56 95 44 95 42 90Z', u) + p('M43 48C40 30 30 14 22 6 40 10 50 30 52 48Z', '#4f8f48') + p('M57 48C60 30 70 14 78 6 60 10 50 30 48 48Z', '#3f7a3b') + p('M45 48C46 28 48 14 50 4 53 14 55 28 55 48Z', '#74b05e') + l('M46 94L44 98M50 95L50 99M54 94L56 98', '#d8cfae', 1.4))),
+      rhubarb: () => tilt(24, R(['#ff9aa6', '#d63a55', '#8a1a34'], u => p('M44 40L56 40 57 94 43 94Z', u) + l('M48 42L48 92M52.5 42L52.5 92', '#ffc4cb', 1.2, .6) + p('M50 44C28 46 14 32 22 18 28 8 40 12 50 4 60 12 72 8 78 18 86 32 72 46 50 44Z', '#549a45') + l('M50 44L50 14M50 34L34 24M50 34L66 24', '#f08a98', 2, .8))),
+      watermelon: () => R(['#9fd873', '#4d9b45', '#1c5526'], u => e(50, 53, 40, 34, u) + l('M50 19C40 34 40 70 50 87M32 23C18 40 20 68 32 83M68 23C82 40 80 68 68 83', '#1d5a28', 5, .7) + shine(28, 42)),
+      pumpkin: () => R(['#ffc06b', '#f0812a', '#ab4a10'], u => e(24, 58, 20, 28, u) + e(76, 58, 20, 28, u) + e(37, 57, 20, 31, u) + e(63, 57, 20, 31, u) + e(50, 57, 17, 32, u) + l('M50 28C49 20 53 15 58 12', '#5f8a3c', 6)),
+    };
+    return (k, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${(D[k] || D.dot)()}</svg>`;
+  })();
+  // The baby in 3D. Its shape for any week is blended from a few hand-set poses, turned into a surface on the
+  // phone, and drawn with plain WebGL. An illustration of typical growth, not a scan.
+  const BabyShape = () => {
+    // Points are [forward, up, sideways, thickness]; sideways ones exist on both sides.
+    const P = {
+      5: { hd: [.12, .5, .3, .27, .23], fh: [.3, .42, .2], jaw: [.3, .26, .1], ck: [.24, .3, .08, .09], ns: [.46, .4, .03], ey: [.3, .44, .17, .045], er: [.02, .4, .19, .02], nk: [-.12, .3, .2], ch: [-.3, .02, .22], bl: [-.22, -.28, .19], hp: [0, -.55, .15], tl: [.34, -.6, .05], ht: [.02, .06, .17],
+        sh: [-.2, .06, .16, .07], el: [-.14, .04, .2, .07], hn: [-.08, .02, .22, .06], hj: [-.04, -.44, .1, .06], kn: [0, -.42, .14, .06], an: [.04, -.4, .16, .05], to: [.07, -.4, .16, .04], fg: 0, k: .13, lid: 0, tube: .06 },
+      7: { hd: [.12, .46, .42, .38, .33], fh: [.38, .4, .27], jaw: [.33, .12, .13], ck: [.3, .2, .12, .1], ns: [.55, .27, .04], ey: [.4, .3, .25, .055], er: [.05, .22, .27, .03], nk: [-.16, .16, .22], ch: [-.3, -.1, .25], bl: [-.2, -.38, .24], hp: [-.04, -.62, .17], tl: [.24, -.72, .05], ht: [.03, -.14, .16],
+        sh: [-.16, -.06, .2, .08], el: [.02, -.16, .28, .075], hn: [.16, -.14, .27, .085], hj: [-.02, -.55, .13, .075], kn: [.12, -.5, .2, .07], an: [.22, -.52, .2, .065], to: [.29, -.53, .2, .06], fg: 0, k: .11, lid: .1, tube: .07 },
+      9: { hd: [.08, .45, .45, .42, .37], fh: [.34, .46, .28], jaw: [.33, .1, .13], ck: [.31, .22, .15, .11], ns: [.54, .29, .045], ey: [.42, .33, .23, .06], er: [.02, .22, .33, .04], nk: [-.12, .06, .2], ch: [-.2, -.14, .25], bl: [-.1, -.4, .26], hp: [-.08, -.66, .18], tl: [.02, -.8, .06], ht: [-.05, -.2, .15],
+        sh: [-.1, -.08, .22, .075], el: [.1, -.3, .33, .065], hn: [.33, -.16, .22, .07], hj: [0, -.62, .14, .085], kn: [.26, -.52, .24, .075], an: [.3, -.74, .17, .055], to: [.42, -.76, .15, .05], fg: .45, k: .085, lid: .5, tube: .055 },
+      12: { hd: [.05, .48, .43, .4, .36], fh: [.27, .53, .27], jaw: [.3, .17, .12], ck: [.28, .28, .16, .115], ns: [.475, .35, .038], ey: [.385, .4, .19, .055], er: [-.01, .3, .345, .05], nk: [-.1, .12, .17], ch: [-.16, -.1, .235], bl: [-.08, -.37, .245], hp: [-.12, -.63, .19], tl: [-.14, -.74, .1], ht: [-.05, -.2, .15],
+        sh: [-.12, -.02, .215, .07], el: [.04, -.3, .33, .06], hn: [.37, -.04, .19, .066], hj: [-.03, -.64, .15, .09], kn: [.36, -.42, .24, .07], an: [.27, -.76, .15, .05], to: [.42, -.8, .13, .042], fg: 1, k: .07, lid: 1, tube: .045 },
+      18: { hd: [.03, .54, .385, .355, .32], fh: [.22, .6, .24], jaw: [.29, .28, .105], ck: [.27, .38, .145, .11], ns: [.415, .455, .036], ey: [.325, .5, .145, .052], er: [-.02, .43, .305, .058], nk: [-.1, .2, .145], ch: [-.15, -.02, .23], bl: [-.08, -.31, .24], hp: [-.14, -.6, .2], tl: [-.18, -.7, .12], ht: [-.05, -.15, .14],
+        sh: [-.12, .07, .22, .068], el: [.04, -.26, .34, .057], hn: [.35, .06, .175, .064], hj: [-.04, -.62, .15, .1], kn: [.43, -.32, .23, .074], an: [.31, -.74, .14, .05], to: [.48, -.79, .12, .042], fg: 1, k: .06, lid: 1, tube: .045 },
+      26: { hd: [.02, .57, .36, .335, .3], fh: [.2, .62, .225], jaw: [.28, .335, .1], ck: [.255, .43, .145, .12], ns: [.385, .505, .036], ey: [.303, .55, .137, .052], er: [-.03, .48, .287, .06], nk: [-.1, .25, .145], ch: [-.14, .03, .245], bl: [-.06, -.27, .26], hp: [-.13, -.57, .23], tl: [-.18, -.66, .15], ht: [-.05, -.1, .14],
+        sh: [-.12, .13, .23, .078], el: [.05, -.2, .35, .066], hn: [.35, .12, .165, .068], hj: [-.03, -.6, .16, .125], kn: [.44, -.26, .23, .09], an: [.32, -.69, .14, .06], to: [.49, -.75, .12, .05], fg: 1, k: .06, lid: 1, tube: .045 },
+      40: { hd: [.01, .58, .345, .325, .295], fh: [.18, .63, .215], jaw: [.265, .355, .105], ck: [.245, .44, .15, .137], ns: [.368, .515, .038], ey: [.29, .562, .134, .052], er: [-.03, .5, .283, .062], nk: [-.09, .27, .165], ch: [-.12, .05, .275], bl: [-.02, -.25, .3], hp: [-.11, -.55, .27], tl: [-.17, -.62, .19], ht: [-.05, -.1, .14],
+        sh: [-.11, .15, .245, .096], el: [.08, -.17, .37, .083], hn: [.36, .13, .175, .079], hj: [0, -.57, .17, .155], kn: [.46, -.22, .235, .115], an: [.35, -.65, .15, .077], to: [.51, -.71, .13, .06], fg: 1, k: .06, lid: 1, tube: .045 },
+    }, KS = Object.keys(P).map(Number);
+    const mix = (a, b, t) => a + (b - a) * t;
+    function pose(w) {
+      w = Math.max(5, Math.min(40, w)); let i = 0; while (i < KS.length - 2 && w > KS[i + 1]) i++;
+      const a = P[KS[i]], b = P[KS[i + 1]], t = (w - KS[i]) / (KS[i + 1] - KS[i]), o = {};
+      for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v, j) => mix(v, b[k][j], t)) : mix(a[k], b[k], t);
+      return o;
+    }
+    // ---- the shape, as a distance to its surface ----
+    const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+    const smax = (a, b, k) => -smin(-a, -b, k);
+    const sph = (x, y, z, c, r) => Math.hypot(x - c[0], y - c[1], z) - r;
+    function cone(x, y, z, ax, ay, az, ra, bx, by, bz, rb) {   // a rounded limb, thicker at one end
+      const px = x - ax, py = y - ay, pz = z - az, dx = bx - ax, dy = by - ay, dz = bz - az;
+      const t = Math.max(0, Math.min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz + 1e-9)));
+      return Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - mix(ra, rb, t);
+    }
+    const ell = (x, y, z, rx, ry, rz) => { const k = Math.hypot(x / rx, y / ry, z / rz), g = Math.hypot(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return g < 1e-6 ? -Math.min(rx, ry, rz) : k * (k - 1) / g; };
+    function shape(o) {
+      const { hd, fh, jaw, ck, ns, ey, er, nk, ch, bl, hp, tl, ht, sh, el, hn, hj, kn, an, to, fg, k, lid, tube } = o;
+      const fd = (() => { const x = hn[0] - el[0], y = hn[1] - el[1], z = hn[2] - el[2], l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; })();
+      const td = (() => { const x = to[0] - an[0], y = to[1] - an[1], l = Math.hypot(x, y); return [x / l, y / l]; })();
+      const K = [nk, ch, bl, hp, tl].map(v => [v[0], v[1], v[2]]), body = [], seat = Math.max(0, Math.min(1, (fg - .4) / .6));
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const t = j / 6, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], e = K[Math.min(4, i + 2)]; body.push([0, 1, 2].map(n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - e[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + e[n]) * t * t * t))); } body.push(K[4]);
+      const ball = L => { const c = [0, 1, 2].map(n => (Math.min(...L.map(p => p[n])) + Math.max(...L.map(p => p[n]))) / 2); return [...c, Math.max(...L.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) + p[3] * 2.3))]; }, LB = ball([hj, kn, an, to]), AB = ball([sh, el, hn]);
+      return (x, y, zz) => {
+        const z = Math.abs(zz);
+        let h = ell(x - hd[0], y - hd[1], z, hd[2], hd[3], hd[4]);
+        h = smin(h, sph(x, y, z, fh, fh[2]), .12);
+        h = smin(h, sph(x, y, z, jaw, jaw[2]), .13);
+        h = smin(h, Math.hypot(x - ck[0], y - ck[1], z - ck[2] * .72) - ck[3], .09);
+        const fx = jaw[0] + jaw[2], my = mix(jaw[1], ns[1], .52);
+        if (h < .12) {
+          // nose, lips, closed eyelids, ears
+          h = smin(h, cone(x, y, z, ns[0] - .055, ns[1] + .075, 0, ns[2] * .55, ns[0], ns[1], 0, ns[2]), .05);
+          h = smin(h, Math.hypot(x - ns[0] + .02, y - ns[1] + .006, z - ns[2] * .75) - ns[2] * .55, .025);
+          if (lid > .05) {
+            const lx = mix(fx, ns[0], .5) - .016;
+            h = smin(h, ell(x - lx, y - my - .013, z, .034, .016, .05), .03);
+            h = smin(h, ell(x - lx + .004, y - my + .016, z, .034, .017, .042), .03);
+            h = smin(h, ell(x - ey[0], y - ey[1], z - ey[2], ey[3] * .9, ey[3] * .8, ey[3] * 1.1), .06);
+          }
+          const ex = x - er[0], ye = y - er[1], ze = z - er[2] * .97, s = er[3];
+          h = smin(h, smax(ell(ex, ye, ze, s * .62, s, s * .5), -(ell(ex - s * .12, ye - s * .08, ze - s * .5, s * .34, s * .6, s * .4)), .02), .03);
+        }
+        // The body is one smooth curve from the neck to the tail, so there are no seams from behind.
+        let m = 9, q = 0; const zf = z * .93; for (let i = 0; i < body.length; i++) { const b = body[i], g = Math.hypot(x - b[0], y - b[1], zf) - b[2]; if (g < m) { m = g; q = i; } }
+        let d = m;
+        if (fg < .1) { if (m < .3) for (let i = Math.max(1, q); i <= Math.min(body.length - 1, q + 1); i++) { const a = body[i - 1], b = body[i]; d = Math.min(d, cone(x, y, zf, a[0], a[1], 0, a[2], b[0], b[1], 0, b[2])); } }   // early on, the ridges along the back are real
+        else if (m < .5 && q > 0 && q < body.length - 1) {
+          const a = body[q - 1], b = body[q], c = body[q + 1], ga = Math.hypot(x - a[0], y - a[1], zf) - a[2], gc = Math.hypot(x - c[0], y - c[1], zf) - c[2], t = Math.max(-.6, Math.min(.6, .5 * (ga - gc) / (ga - 2 * m + gc + 1e-9)));
+          const on = n => b[n] + t * (c[n] - a[n]) * .5 + t * t * (a[n] + c[n] - 2 * b[n]) * .5; d = Math.min(m, Math.hypot(x - on(0), y - on(1), zf) - on(2));
+        }
+        if (m < .1 && x < body[q][0]) d += .016 * Math.exp(-zz * zz / .0016) * Math.min(1, (body[q][0] - x) * 6);   // the line of the spine
+        if (seat > 0) d = smin(d, Math.hypot(x - hp[0] + hp[2] * .3, y - hp[1] + hp[2] * .32, z - hp[2] * .44) - hp[2] * .74 * seat, .045);
+        d = smin(d, sph(x, y, z, ht, ht[2]), .1);
+        d = smin(d, cone(x, y, z, hj[0] - .12, hj[1], hj[2] * .8, hj[3] * 1.25, hj[0], hj[1], hj[2], hj[3]), .08);
+        d = smin(h, d, .07 + k * .5);
+        // legs and feet
+        if (Math.hypot(x - LB[0], y - LB[1], z - LB[2]) - LB[3] < d + k) {
+        let l = cone(x, y, z, hj[0], hj[1], hj[2], hj[3], kn[0], kn[1], kn[2], kn[3]);
+        l = smin(l, cone(x, y, z, kn[0], kn[1], kn[2], kn[3] * .95, an[0], an[1], an[2], an[3]), .035);
+        l = smin(l, cone(x, y, z, an[0] - .02 * fg, an[1] - .02, an[2], an[3] * .95, to[0], to[1], to[2], to[3] * .85), .035);
+        if (fg > .1 && Math.hypot(x - to[0], y - to[1], z - to[2]) < .22) for (let i = 0; i < 5; i++) {
+          const zz2 = to[2] + (i - 2) * to[3] * .43, r = to[3] * (i ? .27 : .36), g = to[3] * (.75 - i * .07) * fg;
+          l = smin(l, cone(x, y, z, to[0], to[1], zz2, r, to[0] + td[0] * (g + .012), to[1] + td[1] * g + .012, zz2, r * .92), .012);
+        }
+        d = smin(d, l, k * .55); }
+        // arms, hands and fingers
+        if (Math.hypot(x - AB[0], y - AB[1], z - AB[2]) - AB[3] > d + k) return d;
+        let a = cone(x, y, z, sh[0], sh[1], sh[2], sh[3], el[0], el[1], el[2], el[3]);
+        a = smin(a, cone(x, y, z, el[0], el[1], el[2], el[3] * .95, hn[0], hn[1], hn[2], hn[3] * .72), .03);
+        a = smin(a, ell(x - hn[0], y - hn[1], z - hn[2], hn[3] * .95, hn[3] * .95, hn[3] * .8), .03);
+        if (fg > .1 && Math.hypot(x - hn[0], y - hn[1], z - hn[2]) < .26) {
+          const R = hn[3], bx = hn[0] + fd[0] * R * .5, by = hn[1] + fd[1] * R * .5, bz = hn[2] + fd[2] * R * .5;
+          for (let i = 0; i < 4; i++) {
+            const s = (i - 1.5) * R * .5, L = R * (i === 0 || i === 3 ? 1.15 : 1.4) * fg, r = R * .27, mx = bx + fd[0] * L * .75 + R * .1, m2 = by + fd[1] * L * .75, mz = bz + s * 1.05;
+            a = smin(a, cone(x, y, z, bx, by, bz + s, r, mx, m2, mz, r * .95), .01);
+            a = smin(a, cone(x, y, z, mx, m2, mz, r * .95, mx - R * .5 * fg, m2 + R * .5 * fg, mz - R * .1, r * .85), .008);
+          }
+          a = smin(a, cone(x, y, z, hn[0] - R * .2, hn[1] + R * .2, hn[2] - R * .55, R * .3, hn[0] - R * .35, hn[1] + R * 1.15 * fg, hn[2] - R * .85, R * .22), .015);
+        }
+        return smin(d, a, k * .5);
+      };
+    }
+    // The cord: from the tummy, curling away behind the feet.
+    function cordPath(o) {
+      const b = o.bl, s = [b[0] + b[2] * .86, b[1] - .02, 0], pts = [];
+      const C = [s, [s[0] + .2, s[1] - .02, -.1], [.74, -.38, -.3], [.62, -.8, -.4], [.16, -.99, -.38], [-.32, -.95, -.34], [-.6, -.74, -.3]];
+      for (let i = 0; i < C.length - 1; i++) for (let j = 0; j < 14; j++) { const t = j / 14, p0 = C[Math.max(0, i - 1)], p1 = C[i], p2 = C[i + 1], p3 = C[Math.min(C.length - 1, i + 2)];
+        pts.push([0, 1, 2].map(q => .5 * (2 * p1[q] + (p2[q] - p0[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t * t + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * t * t * t))); }
+      return pts;
+    }
+    // Weeks 1 to 4: a tiny cluster of cells, before there is a body to draw.
+    function cells(w) {
+      const n = w <= 3 ? 14 : 30, c = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; c.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+      const R = w <= 3 ? .32 : .37, q = w <= 3 ? .21 : .145;
+      return (x, y, z) => { let d = 9; for (const p of c) d = smin(d, Math.hypot(x - p[0] * R, y - p[1] * R, z - p[2] * R) - q, .035); return d; };
+    }
+    // ---- surface: only the cells near the skin are worked out ----
+    function mesh(f, N) {
+      const lo = [-.78, -1.0, -.56], size = [1.5, 2.0, 1.12], s = 2 / N, nx = Math.ceil(size[0] / s), ny = N, nz = Math.ceil(size[2] / s), B = 6;
+      const pos = [], idx = [], X = nx + 1, Y = ny + 1, Z = nz + 1, val = new Float32Array(X * Y * Z).fill(9), id = new Int32Array(X * Y * Z).fill(-1), diag = B * s * .9, at = (i, j, k) => i + X * (j + Y * k), live = [];
+      for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B)
+        if (Math.abs(f(lo[0] + (i + B / 2) * s, lo[1] + (j + B / 2) * s, lo[2] + (k + B / 2) * s)) < diag * 1.7) live.push([i, j, k]);
+      for (const [a, b, c] of live) for (let k = c; k <= Math.min(nz, c + B); k++) for (let j = b; j <= Math.min(ny, b + B); j++) for (let i = a; i <= Math.min(nx, a + B); i++) { const q = at(i, j, k); if (val[q] === 9) val[q] = f(lo[0] + i * s, lo[1] + j * s, lo[2] + k * s); }
+      const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8);
+      for (const [a, b, c] of live) for (let k = c; k < Math.min(nz, c + B); k++) for (let j = b; j < Math.min(ny, b + B); j++) for (let i = a; i < Math.min(nx, a + B); i++) {
+        let m = 0; for (let q = 0; q < 8; q++) { v[q] = val[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; if (v[q] < 0) m |= 1 << q; }
+        if (!m || m === 255) continue;
+        let x = 0, y = 0, z = 0, n = 0;
+        for (const [p, q] of E) if ((v[p] < 0) !== (v[q] < 0)) { const t = v[p] / (v[p] - v[q]); x += mix(p & 1, q & 1, t); y += mix(p >> 1 & 1, q >> 1 & 1, t); z += mix(p >> 2, q >> 2, t); n++; }
+        id[at(i, j, k)] = pos.length / 3; pos.push(lo[0] + (i + x / n) * s, lo[1] + (j + y / n) * s, lo[2] + (k + z / n) * s);
+      }
+      const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? idx.push(a, b, c, a, c, d) : idx.push(a, c, b, a, d, c); };
+      for (const [a, b, c] of live) for (let k = Math.max(1, c); k < Math.min(nz, c + B); k++) for (let j = Math.max(1, b); j < Math.min(ny, b + B); j++) for (let i = Math.max(1, a); i < Math.min(nx, a + B); i++) {
+        const o = val[at(i, j, k)] < 0; 
+        if (o !== val[at(i + 1, j, k)] < 0) quad(id[at(i, j, k)], id[at(i, j - 1, k)], id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], !o);
+        if (o !== val[at(i, j + 1, k)] < 0) quad(id[at(i, j, k)], id[at(i, j, k - 1)], id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], !o);
+        if (o !== val[at(i, j, k + 1)] < 0) quad(id[at(i, j, k)], id[at(i - 1, j, k)], id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], !o);
+      }
+      return { pos, idx };
+    }
+    function build(w, N) {
+      const o = pose(w), f = w < 4.6 ? cells(w) : shape(o), { pos, idx } = mesh(f, N), out = [], e = .004, n0 = pos.length / 3, sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      const near = (x, y, z, c, r) => 1 - sm(r * .4, r, Math.hypot(x - c[0], y - c[1], Math.abs(z) - (c[2] || 0)));
+      for (let i = 0; i < n0; i++) {
+        const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
+        const g1 = f(x + e, y - e, z - e), g2 = f(x - e, y - e, z + e), g3 = f(x - e, y + e, z - e), g4 = f(x + e, y + e, z + e); let a = g1 - g2 - g3 + g4, b = g3 + g4 - g1 - g2, c = g2 + g4 - g1 - g3; const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l;
+        let ao = 0; for (const [h, q] of N < 80 ? [[.08, 1]] : [[.03, .45], [.08, .35], [.17, .2]]) ao += q * Math.max(0, Math.min(1, f(x + a * h, y + b * h, z + c * h) / h));
+        const thin = N < 80 ? .25 : 1 - sm(.02, .2, -f(x - a * .1, y - b * .1, z - c * .1) + .1 - .02);   // light shines through thin parts
+        let red = 0; if (w >= 4.6) { red = Math.max(.55 * near(x, y, z, [o.ck[0] + .05, o.ck[1], o.ck[2] * .8], .15), .5 * near(x, y, z, [o.ns[0], o.ns[1], 0], .08), .75 * near(x, y, z, [mix(o.jaw[0] + o.jaw[2], o.ns[0], .62), mix(o.jaw[1], o.ns[1], .52), 0], .07) * o.lid,
+          .6 * near(x, y, z, o.hn, .16), .55 * near(x, y, z, o.to, .13), .45 * near(x, y, z, o.kn, .13), .4 * near(x, y, z, o.el, .1), .7 * near(x, y, z, o.er, .08)); }
+        const dark = w >= 4.6 && w < 11 ? near(x, y, z, o.ey, o.ey[3] * 1.35) * (1 - sm(9, 11, w)) : 0;   // before the lids close, the eye shows
+        out.push(x, y, z, a, b, c, ao, thin, red, dark);
+      }
+      if (w >= 4.6) {   // the cord: two vessels twisted round a third
+        const path = cordPath(o), T = o.tube, S = 7, th = i => Math.sqrt(Math.min(1, (path.length - 1 - i) / 12));
+        for (let s = 0; s < 3; s++) { const b0 = out.length / 10, ring = path.map((p, i) => { const g = i * .55 + s * 2.094; return [p[0] + Math.cos(g) * T * .42 * th(i), p[1] + Math.sin(g) * T * .42 * th(i), p[2] + Math.sin(g + 1) * T * .3 * th(i)]; });
+          ring.forEach((p, i) => { const q = ring[Math.min(ring.length - 1, i + 1)], r = ring[Math.max(0, i - 1)], t = [q[0] - r[0], q[1] - r[1], q[2] - r[2]], l = Math.hypot(...t); t.forEach((v, j) => t[j] = v / l);
+            let u = [-t[1], t[0], 0]; const m = Math.hypot(...u) || 1; u = u.map(v => v / m); const v = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
+            for (let j = 0; j < S; j++) { const g = j / S * 6.2832, c = Math.cos(g), d = Math.sin(g), nn = [0, 1, 2].map(q => u[q] * c + v[q] * d); out.push(p[0] + nn[0] * T * .55 * th(i), p[1] + nn[1] * T * .55 * th(i), p[2] + nn[2] * T * .55 * th(i), ...nn, .85, .75, s === 0 ? .9 : .35, 0); }
+            if (i) for (let j = 0; j < S; j++) { const A = b0 + (i - 1) * S + j, B2 = b0 + (i - 1) * S + (j + 1) % S; idx.push(A, B2, A + S, B2, B2 + S, A + S); } }); }
+      }
+      return { v: new Float32Array(out), i: new Uint32Array(idx) };
+    }
+    return { build, pose, mix };
+  };
+  const Baby = (() => {
+    const { build, pose, mix } = BabyShape();
+    // Where each growing part sits: forward, up, sideways, glow size.
+    const spots = o => ({ brain: [o.hd[0], o.hd[1] + o.hd[3] * .55, 0, o.hd[3] * .8], heart: [o.ch[0] + o.ch[2] * .75, o.ch[1] - .02, .02, .13], lungs: [o.ch[0] + o.ch[2] * .7, o.ch[1] - .02, .1, .16], spine: [o.ch[0] - o.ch[2] * .8, o.ch[1] - .12, 0, .26], hands: [o.hn[0], o.hn[1] + .03, o.hn[2], .13], arms: [o.el[0], o.el[1], o.el[2], .17], legs: [o.kn[0], o.kn[1], o.kn[2], .19], feet: [o.to[0], o.to[1], o.to[2], .13], eyes: [o.ey[0] + .03, o.ey[1], o.ey[2], .085], ears: [o.er[0], o.er[1], o.er[2], .1], mouth: [o.jaw[0] + o.jaw[2], mix(o.jaw[1], o.ns[1], .5), 0, .085], face: [o.ey[0] + .02, mix(o.ey[1], o.jaw[1], .5), .06, .2], tummy: [o.bl[0] + o.bl[2] * .8, o.bl[1], .04, .19], hips: [o.hp[0] + .05, o.hp[1], .1, .2], skin: [o.bl[0] + .05, o.bl[1] + .12, .12, .62], head: [o.hd[0], o.hd[1] + o.hd[3] * .4, 0, o.hd[3] * 1.05] });
+    const VS = 'attribute vec3 p,n;attribute vec4 a;uniform mat3 R;uniform float S,A;uniform vec2 O;varying vec3 N,V,P;varying vec4 C;void main(){P=p;vec3 q=R*p*S;N=R*n;C=a;float w=3.4-q.z;V=vec3(q.xy,-w);gl_Position=vec4((q.x+O.x*S)*2.9/A,(q.y+O.y*S)*2.9,(w-3.4)*.5*w/2.,w);}';
+    const FS = `precision highp float;varying vec3 N,V,P;varying vec4 C;uniform float G,L,H;uniform vec4 E,M,Q,F;
+  void main(){vec3 n=normalize(N),v=normalize(-V);float ao=C.x,th=C.y;
+  vec3 base=mix(vec3(.96,.67,.53),vec3(.90,.42,.35),C.z);base=mix(base,vec3(.95,.50,.40),G*.6);
+  float z=abs(P.z),fr=smoothstep(.02,.10,P.x-M.w)*L,ln=0.;
+  float q=(z-E.z)/(E.w*1.06),ly=E.y-E.w*.30+q*q*.016,ed=1.-smoothstep(.72,1.08,abs(q));
+  ln=max(ln,ed*(1.-smoothstep(.0016,.0052,abs(P.y-ly))));
+  float la=fract((q+1.)*5.5)-.5;ln=max(ln,H*.75*step(abs(q),.95)*(1.-smoothstep(.05,.22,abs(la+(ly-P.y)*6.*q)))*smoothstep(.017,.004,ly-P.y)*step(P.y,ly));
+  float cr=E.y+E.w*.62-q*q*.016;ln=max(ln,.26*(1.-smoothstep(.55,1.05,abs(q)))*(1.-smoothstep(.001,.006,abs(P.y-cr))));
+  float br=E.y+E.w*1.35-q*q*.016;ln=max(ln,H*.20*(1.-smoothstep(.7,1.25,abs(q)))*(1.-smoothstep(.002,.011,abs(P.y-br))));
+  float mz=z/.05,ml=M.y+.004*cos(mz*3.1)-.002+mz*mz*.003;float lip=(1.-smoothstep(.55,1.08,mz))*(1.-smoothstep(.008,.026,abs(P.y-M.y+.002)));
+  base=mix(base,vec3(.80,.27,.25),lip*fr*.62);ln=max(ln,.85*(1.-smoothstep(.75,1.05,mz))*(1.-smoothstep(.001,.0045,abs(P.y-ml))));
+  ln=max(ln,.7*(1.-smoothstep(.004,.011,length(vec2((z-Q.z*.52)*.8,P.y-Q.y+Q.z*.62)))));ln*=fr;
+  vec3 K=normalize(vec3(.55,.75,.65)),B=normalize(vec3(-.75,.35,-.75)),W=normalize(vec3(.2,-.9,.3));
+  float k=clamp(dot(n,K)*.62+.38,0.,1.),b=clamp(dot(n,B)*.7+.3,0.,1.),f=pow(1.-clamp(dot(n,v),0.,1.),2.6);
+  vec3 c=base*(vec3(1.,.93,.86)*k*k*1.12+vec3(.32,.13,.12)*mix(.45,1.,ao));
+  c+=base*vec3(1.,.38,.24)*b*b*.55;c+=vec3(1.,.42,.26)*(th*.20+G*.10)*(.4+.6*b);
+  c+=vec3(1.,.62,.45)*f*(.34+.30*G)*mix(.35,1.,ao);
+  c*=mix(vec3(.42,.20,.19),vec3(1.),smoothstep(.0,.95,ao));
+  float s=pow(clamp(dot(n,normalize(K+v)),0.,1.),38.);c+=vec3(1.,.85,.75)*s*.13*ao;
+  c+=vec3(.5,.12,.1)*max(0.,dot(n,W))*.12;
+  c=mix(c,vec3(.10,.05,.07)+s*.7,C.w*.92);c=mix(c,c*vec3(.30,.17,.16),ln);
+  float gl=F.w>0.?exp(-dot(vec3(P.xy-F.xy,z-F.z),vec3(P.xy-F.xy,z-F.z))/(F.w*F.w)):0.;c=mix(c,c*vec3(1.25,1.05,.75)+vec3(1.,.62,.22)*.42,gl);
+  c=c/(1.+c*.22);gl_FragColor=vec4(pow(c,vec3(.94)),1.);}`;
+    function view(cv, { week = 20, spin = true } = {}) {
+      const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); if (!gl || !gl.getExtension('OES_element_index_uint')) return null;
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); ['p', 'n', 'a'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); gl.useProgram(pr);
+      const U = n => gl.getUniformLocation(pr, n), u = { R: U('R'), S: U('S'), A: U('A'), O: U('O'), G: U('G'), L: U('L'), H: U('H'), E: U('E'), M: U('M'), Q: U('Q'), F: U('F') }, vb = gl.createBuffer(), ib = gl.createBuffer(); let count = 0;
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); gl.enable(gl.DEPTH_TEST);
+      const HOME = [-.72, .06], me = { week, yaw: HOME[0], pitch: HOME[1], zoom: 1, pan: [0, 0], t: 0, tris: 0 }; const held = new Map(); let fine = 0, raf = 0, last = 0, dirty = true;
+      let wk = null, busy = null, next = null;
+      try { wk = new Worker(URL.createObjectURL(new Blob(['const S=(' + BabyShape + ')();onmessage=e=>{const m=S.build(e.data[0],e.data[1]);postMessage({v:m.v,i:m.i},[m.v.buffer,m.i.buffer])}'], { type: 'text/javascript' }))); wk.onmessage = e => { const b = busy; busy = null; if (b && (!next || next[1] < 80) && (b[1] < 80 || b[0] === me.week)) { put(e.data, b[0]); me.kick(); } if (next) { busy = next; next = null; wk.postMessage(busy); } }; wk.onerror = () => { wk = null; busy = next = null; put(build(me.week, 100), me.week); me.kick(); }; } catch (e) { wk = null; }
+      const load = (w, N) => { if (!wk) { put(build(w, Math.min(N, 100)), w); me.kick(); } else if (busy) next = [w, N]; else wk.postMessage(busy = [w, N]); };
+      const put = (m, w) => { me.shownWeek = w; gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); count = m.i.length; me.tris = count / 3; dirty = true; };
+      me.set = (w, quick) => { if (sway <= 0 && !quick && me.week !== w && !calm && spin) { sway = SWAY; base = me.yaw; } me.week = w; clearTimeout(fine); if (quick || !count) load(w, 52); fine = setTimeout(() => load(w, 132), quick ? 220 : 0); me.kick(); };
+      me.draw = () => { const r = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (!W || !H || !count) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const a = me.yaw, b = me.pitch, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b);
+        gl.uniformMatrix3fv(u.R, false, [c, e * s, -d * s, 0, d, e, s, -e * c, d * c]); gl.uniform1f(u.S, (me.scale || 1) * me.zoom); gl.uniform1f(u.A, W / H); gl.uniform2f(u.O, ...(me.off ? [me.off[0] + me.pan[0], me.off[1] + me.pan[1]] : [-.03, .04])); gl.uniform1f(u.G, Math.max(0, Math.min(1, (13 - me.shownWeek) / 7))); const o = pose(me.shownWeek), my = mix(o.jaw[1], o.ns[1], .52); gl.uniform1f(u.L, me.shownWeek < 9.5 ? 0 : Math.min(1, (me.shownWeek - 9.5) / 2)); gl.uniform1f(u.H, Math.max(0, Math.min(1, (me.shownWeek - 20) / 6)));
+        gl.uniform4f(u.E, ...o.ey); gl.uniform4f(u.M, 0, my, 0, o.hd[0] + .06); const m = me.shownWeek >= 4.6 && spots(o)[me.part], S = (me.scale || 1) * me.zoom, O = me.off ? [me.off[0] + me.pan[0], me.off[1] + me.pan[1]] : [-.03, .04];
+        gl.uniform4f(u.F, ...(m || [0, 0, 0]).slice(0, 3), m ? m[3] * (1 + .12 * Math.sin(me.t / 420)) : 0);
+        if (me.mark) { const p = m && [m[0], m[1], (c * m[2] - s * m[0] > 0 ? 1 : -1) * m[2]]; if (!p) me.mark(null); else { const x = (c * p[0] + s * p[2]) * S, y = (e * s * p[0] + d * p[1] - e * c * p[2]) * S, z = (-d * s * p[0] + e * p[1] + d * c * p[2]) * S, w = 3.4 - z; me.mark([((x + O[0] * S) * 2.9 / (W / H) / w + 1) / 2 * cv.clientWidth, (1 - (y + O[1] * S) * 2.9 / w) / 2 * cv.clientHeight, z / S]); } }
+        gl.uniform4f(u.Q, o.ns[0], o.ns[1], o.ns[2], 0); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0); dirty = false; };
+      // It sways once when a week opens, then rests, so it costs no battery while you read.
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SWAY = 9000, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      let sway = calm || !spin ? 0 : SWAY, glow = 0, vx = 0, vy = 0, back = 0, base = me.yaw;
+      const shown = () => cv.isConnected && cv.clientWidth > 0 && !document.hidden;
+      const step = t => {
+        raf = 0; const dt = clamp(t - last, 1, 40); last = t; if (!shown() || gl.isContextLost()) return;
+        let go = held.size > 0; me.t += dt;
+        if (sway > 0 && !go) { sway -= dt; me.yaw = base + Math.sin((1 - Math.max(0, sway) / SWAY) * 6.2832) * .7; go = true; }
+        if (!held.size && Math.abs(vx) + Math.abs(vy) > .00004) { me.yaw += vx * dt; me.pitch = clamp(me.pitch + vy * dt, -1.45, 1.45); const f = Math.exp(-dt / 320); vx *= f; vy *= f; go = true; }
+        if (back) { const f = 1 - Math.exp(-dt / 110), y = Math.round((me.yaw - HOME[0]) / 6.2832) * 6.2832 + HOME[0]; me.yaw += (y - me.yaw) * f; me.pitch += (HOME[1] - me.pitch) * f; me.zoom += (1 - me.zoom) * f; me.pan = me.pan.map(v => v * (1 - f)); go = true; if (Math.abs(y - me.yaw) + Math.abs(me.pitch - HOME[1]) + Math.abs(me.zoom - 1) + Math.abs(me.pan[0]) + Math.abs(me.pan[1]) < .004) back = 0; }
+        if (glow > 0 && !calm) { glow -= dt; go = true; }
+        if (go || dirty) me.draw(); if (go) raf = requestAnimationFrame(step);
+      };
+      me.kick = () => { dirty = true; glow = SWAY; if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+      me.home = () => { sway = vx = vy = 0; back = 1; me.kick(); };
+      me.stop = () => { cancelAnimationFrame(raf); raf = 0; clearTimeout(fine); if (wk) wk.terminate(); };
+      // One finger turns it any way round, two fingers zoom, a double tap puts it back.
+      cv.style.touchAction = 'none'; cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+      let gap = 0, mid = null, tap = 0, moved = 0, tm = 0;
+      const spread = () => { const [a, b] = [...held.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+      const middle = () => { const [a, b] = [...held.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+      cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (x) {} held.set(e.pointerId, [e.clientX, e.clientY]); sway = vx = vy = back = 0; tm = e.timeStamp; if (held.size === 1) moved = 0; if (held.size === 2) { gap = spread(); mid = middle(); } me.kick(); });
+      cv.addEventListener('pointermove', e => {
+        const p = held.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+        if (held.size > 1) { const g = spread(); me.zoom = clamp(me.zoom * g / gap, 1, 2.6); gap = g; const m = middle(), q = 2 * 3.4 / 2.9 / cv.clientHeight / ((me.scale || 1) * me.zoom), far = .75 * (1 - 1 / me.zoom); me.pan = [clamp(me.pan[0] + (m[0] - mid[0]) * q, -far, far), clamp(me.pan[1] - (m[1] - mid[1]) * q, -far, far)]; mid = m; vx = vy = 0; me.kick(); return; }
+        const k = .0098 / Math.sqrt(me.zoom), dt = Math.max(4, e.timeStamp - tm); tm = e.timeStamp;
+        me.yaw += dx * k; me.pitch = clamp(me.pitch + dy * k, -1.45, 1.45); vx = vx * .5 + dx * k / dt * .5; vy = vy * .5 + dy * k / dt * .5; me.kick();
+      });
+      const up = e => { if (!held.delete(e.pointerId)) return; if (held.size) { vx = vy = 0; moved = 99; return; } if (e.timeStamp - tm > 90 || calm) vx = vy = 0; if (e.type === 'pointerup' && moved < 8) { if (e.timeStamp - tap < 320) { tap = 0; me.home(); } else tap = e.timeStamp; } me.kick(); };
+      ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, up)); cv.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.zoom = clamp(me.zoom * Math.exp(-e.deltaY / 200), 1, 2.6); me.kick(); }, { passive: false });
+      document.addEventListener('visibilitychange', () => me.kick());
+      me.set(week); return me;
+    }
+    return { view, build, pose };
+  })();
+  const MAX = 41, clampW = w => Math.max(4, Math.min(MAX, w));
+  const inch = c => c < 1 ? (c * 10).toFixed(0) + ' mm' : (c / 2.54).toFixed(1) + ' in', kg = g => isNaN(g) ? '3 to 4 kg' : g < 1000 ? g + ' g' : (g / 1000).toFixed(1) + ' kg';
+  const lb = g => { if (isNaN(g)) return g; const o = Math.round(g / 28.35); return o < 16 ? o + ' oz' : Math.floor(o / 16) + ' lb' + (o % 16 ? ' ' + o % 16 + ' oz' : ''); };
+  const nums = d => `<div class="pg-nums">${d[2] ? `<div><b>${inch(d[2])}</b><span>${d[2] < 1 ? 'long' : d[2].toFixed(1) + ' cm long'}</span></div>` : ''}${d[3] ? `<div><b>${lb(d[3])}</b><span>about ${kg(d[3])}</span></div>` : ''}</div>`;
+  const how = w => w < 9 || w > 40 ? '' : w < 20 ? 'Measured from head to bottom.' : w === 20 ? 'From now on, measured from head to heel, so the number jumps.' : 'Measured from head to heel.';
+  const list = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const left = w => w >= 40 ? 'due any day' : 40 - w === 1 ? '1 week to go' : 40 - w + ' weeks to go';
+  return {
+    w: 4, baby: null, mode: 'due',
+    // How far along on a day (weeks and days), from the due date. Weeks count from the first day of the last period, 280 days before it.
+    at(due, day = Cycle.ymd(new Date())) { const n = 280 - Cycle.days(day, due); return { n, w: Math.floor(n / 7), d: ((n % 7) + 7) % 7 }; },
+    data() { const p = store.get('preg', null); return p && p.due ? p : null; },
+    // On from the day it is set until four weeks past the due date, or until it is turned off.
+    now() { const p = this.data(); if (!p) return null; const a = this.at(p.due); return a.n >= 0 && a.w < 44 ? a : null; },
+    init() {
+      const go = () => this.open(); $('homePreg').onclick = go; $('mPreg').onclick = go; $('cyPreg').onclick = go;
+      $('pgDates').onclick = () => this.form(true); $('pgSkip').onclick = () => { this.form(false); this.fill(); };
+      $('pgDue').onclick = () => this.setMode('due'); $('pgLmp').onclick = () => this.setMode('lmp'); $('pgDate').oninput = () => this.check();
+      $('pgSave').onclick = () => { const due = this.check(); if (!due) { if (!$('pgDate').value) $('pgMsg').textContent = 'Pick a date first.'; return; } store.set('preg', { due, by: this.mode }); this.w = clampW(this.at(due).w); this.form(false); this.fill(); this.tiles(); Cycle.render(); };
+      $('pgOff').onclick = () => { if (!confirm('Turn off the pregnancy section? Your date is removed from this phone.')) return; store.set('preg', null); Detail.close(); this.tiles(); Cycle.render(); };
+      $('pgWk').oninput = e => { const w = +e.target.value; if (w !== this.w) { this.w = w; this.fill(true); } };
+      $('pgBack').onclick = () => { this.w = clampW(this.now().w); this.fill(); };
+      const k = $('pgDeck'), dots = [...$('pgDots').children], step = () => k.children[1].offsetLeft - k.children[0].offsetLeft || 1, page = () => Math.round(k.scrollLeft / step());
+      const go2 = i => k.scrollTo({ left: Math.max(0, Math.min(3, i)) * step(), behavior: 'smooth' });
+      k.addEventListener('scroll', () => { const i = page(); dots.forEach((b, j) => b.setAttribute('aria-current', i === j)); }, { passive: true });
+      dots.forEach((b, i) => b.onclick = () => go2(i)); $('pgNext').onclick = () => go2(1);
+      k.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go2(page() + (e.key === 'ArrowRight' ? 1 : -1)); } });
+      $('pgAvoid').innerHTML = list(AVOID);
+      $('pgSrc').innerHTML = list(SOURCES.map(s => `<b>${s[0]}</b><br><a href="${s[2]}" target="_blank" rel="noopener">${s[1]}</a>`)) + '<p class="pg-note">Sizes are averages, and every baby is different. The 3D baby is a drawing, not a scan. This does not replace your doctor or midwife.</p>';
+      this.tiles();
+    },
+    open() {
+      const a = this.now(); this.w = a ? clampW(a.w) : 4;
+      Detail.openNode('Pregnancy', $('pregPage'), () => { this.form(!this.data()); requestAnimationFrame(() => { $('pgDeck').scrollLeft = 0; this.fill(); }); });
+    },
+    form(on) { $('pgForm').classList.toggle('hidden', !on); $('pgMain').classList.toggle('hidden', on); if (!on) return; const p = this.data(); $('pgOff').classList.toggle('hidden', !p); $('pgSkip').textContent = p ? 'Cancel' : 'Just look around'; this.setMode(p?.by || 'due'); },
+    setMode(m) {
+      const p = this.data(); this.mode = m; $('pgDue').setAttribute('aria-pressed', m === 'due'); $('pgLmp').setAttribute('aria-pressed', m === 'lmp');
+      $('pgLab').textContent = m === 'due' ? 'Your due date' : 'First day of your last period';
+      const last = store.get('cycle', { periods: [] }).periods.map(x => x.start).sort().pop();
+      $('pgDate').value = p ? (m === 'due' ? p.due : Cycle.plus(p.due, -280)) : m === 'lmp' && last ? last : ''; this.check();
+    },
+    // The due date for what is typed, or null, with a line saying what it means.
+    check() {
+      const v = $('pgDate').value, m = $('pgMsg'); if (!v) { m.textContent = ''; return null; }
+      const due = this.mode === 'due' ? v : Cycle.plus(v, 280), a = this.at(due), ok = a.n >= 0 && a.w < 44, s = (n, x) => `${n} ${x}${n === 1 ? '' : 's'}`;
+      m.textContent = ok ? `You are ${s(a.w, 'week')} and ${s(a.d, 'day')}.` + (this.mode === 'lmp' ? ` Due around ${Cycle.parse(due).toLocaleDateString([], { month: 'long', day: 'numeric' })}.` : '') : 'That date does not fit a pregnancy today. Please check it.';
+      return ok ? due : null;
+    },
+    fill(quick) {
+      const w = this.w, a = this.now(), mine = a && clampW(a.w) === w, d = mine && a.w < 4 ? WEEKS[2] : WEEKS[w], f = FOOD[d[9]];
+      $('pgWhen').textContent = mine ? `Week ${a.w}, day ${a.d}` : `Week ${w}`; $('pgLeft').textContent = left(mine ? a.w : w);
+      $('pgBack').classList.toggle('hidden', !a || !!mine); $('pgHint').classList.toggle('hidden', !!a && !mine);
+      $('pgGrow').textContent = d[5]; $('pgText').textContent = d[6]; $('pgTag').textContent = d[5];
+      $('pgSize').innerHTML = `<p class="pg-k">About the size of</p><h2>${d[0]}</h2>${Fruit(d[1])}${nums(d)}<p class="pg-how">${how(w)}</p>`;
+      $('pgYou').innerHTML = `<p class="pg-k">You this week</p><h2>What to expect</h2><p class="pg-body">${d[7]}</p><div class="pg-chips">${d[8].map(s => `<span>${s}</span>`).join('')}</div>${d[11] ? `<div class="pg-push"><b>Coming up</b><br>${d[11]}</div>` : ''}`;
+      $('pgFood').innerHTML = `<p class="pg-k">Eat this week</p><h2>${f[0]}</h2><p class="pg-body">${d[10]}</p>${list(f[2])}<p class="pg-note">${f[3]}</p>`;
+      $('pgCall').innerHTML = list(CALL.filter((c, i) => i || w >= 16)) + '<p class="pg-note">Call your doctor, midwife or maternity unit, day or night. If it feels like an emergency, call 911 or your local emergency number.</p>';
+      $('pgStrap').textContent = (w < 33 ? 'Your resting heart rate slowly climbs and your HRV slowly drops in pregnancy. That can lower your recovery score even when you are fine.' : 'About 7 weeks before birth this often turns around: resting heart rate starts to fall and HRV starts to rise.') + ' This comes from a small study of 18 women. It cannot tell you if something is wrong.';
+      const s = $('pgWk'); s.value = w; s.style.setProperty('--f', (w - 4) / (MAX - 4) * 100 + '%'); s.setAttribute('aria-valuetext', 'Week ' + w);
+      if (!$('pgMain').classList.contains('hidden')) this.show(d[4], quick);
+    },
+    show(part, quick) {
+      const box = $('pgStage');
+      if (!this.baby && !this.no3d) {
+        const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); box.prepend(cv);
+        try { this.baby = Baby.view(cv, { week: this.w }); } catch (e) { log('3D baby could not start: ' + e.message); }
+        if (!this.baby) { this.no3d = true; cv.remove(); $('pgTag').style.opacity = 0; $('pgNo3d').classList.remove('hidden'); return; }
+        this.baby.cv = cv; this.baby.scale = .96; this.baby.off = [-.02, .05]; this.baby.mark = p => this.mark(p); this.baby.drawn = this.w;
+        // The phone can take the 3D away while the app is in the background: start it again.
+        cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.baby?.stop(); this.baby = null; cv.remove(); if (Detail.moved === $('pregPage')) setTimeout(() => this.fill(), 400); });
+      }
+      const b = this.baby; b.part = part; b.cv.setAttribute('aria-label', `3D drawing of a baby at week ${this.w}. Drag to turn it.`);
+      if (b.drawn !== this.w) { b.drawn = this.w; b.set(this.w, quick); } else b.kick();
+    },
+    // The label for the part that is growing, with a line to it. It fades when that part is round the back.
+    mark(p) {
+      const t = $('pgTag'), l = $('pgLine'), cv = this.baby?.cv; if (!cv) return; if (!p) { t.style.opacity = 0; l.innerHTML = ''; return; }
+      const o = this.baby.zoom > 1.15 ? 0 : p[2] < -.12 ? .28 : 1, x = cv.clientWidth - t.offsetWidth - 18, y = 6; t.style.opacity = o; t.style.transform = `translate(${x}px,${y}px)`;
+      l.innerHTML = `<g opacity="${o}"><path d="M${x + t.offsetWidth / 2} ${y + 29}L${p[0]} ${p[1]}" stroke="#ffd9a0" stroke-width="1.3" opacity=".65"/><circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#ffe2b4"/></g>`;
+    },
+    // Home, Health and More.
+    tiles() {
+      const a = this.now(), on = !!a, d = on && (a.w < 4 ? WEEKS[2] : WEEKS[clampW(a.w)]);
+      $('homePreg').classList.toggle('hidden', !on); $('mPregSub').textContent = on ? `Week ${a.w}, ${left(a.w)}` : 'Follow your baby week by week';
+      if (!on) return;
+      $('homePregSub').textContent = `Size of ${d[0]}`; $('homePregV').textContent = `Week ${a.w}`;
+    },
+  };
+})();
+
 // ---- Cycle tracker: period log, predictions, phase, and the cycle against skin temperature and recovery ----
 const Cycle = {
   ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
@@ -6181,8 +6686,8 @@ const Cycle = {
     return { day, phase, len, ov };
   },
   info(c) {
-    if (!c.periods.length) return null;
-    const st = this.stats(c), last = c.periods[c.periods.length - 1], today = this.ymd(new Date());
+    const last = c.periods[c.periods.length - 1], today = this.ymd(new Date()); if (!last || this.days(last.start, today) > 90) return null;   // months old: nothing to predict from
+    const st = this.stats(c);
     const ph = this.phaseAt(c, st, today) || { day: this.days(last.start, today) + 1, phase: 'Luteal', len: st.len, ov: st.len - 14 };
     const open = !last.end && ph.day <= 10;
     const next = this.plus(last.start, st.len);
@@ -6202,7 +6707,7 @@ const Cycle = {
       store.set('cycle', c); $('cyPS').value = ''; $('cyPE').value = ''; this.render();
     };
     const openCycle = () => Detail.openNode('Cycle', $('cycleCard'), () => requestAnimationFrame(() => this.render()));
-    $('homeCycle').onclick = openCycle; $('cycleMini').onclick = openCycle;
+    $('homeCycle').onclick = openCycle; $('cycleMini').onclick = () => Preg.now() ? Preg.open() : openCycle();
     $('stressMini').onclick = () => Detail.stress();
     this.render();
   },
@@ -6222,6 +6727,14 @@ const Cycle = {
       $('cyArc').setAttribute('stroke-dasharray', `${Math.min(100, i.day / i.len * 100).toFixed(1)} 100`);
       $('cyNext').textContent = `${nxt}. Average cycle ${i.len} days, period ${i.plen} days${i.cycles ? '' : ' (default until you log two periods)'}.`
         + (i.phase === 'Luteal' || i.phase === 'Follicular' ? ` Ovulation is expected around day ${i.ov}.` : '');
+    }
+    // No period predictions during a pregnancy; the Health tile shows the week instead.
+    const pg = Preg.now(); Preg.tiles(); $('cyMiniT').textContent = pg ? 'Pregnancy' : 'Cycle'; $('cyArc').setAttribute('stroke', pg ? '#ffb08f' : '#ff7eb6');
+    if (pg) {
+      $('homeCycleV').textContent = '–'; $('homeCycleSub').textContent = 'Paused during pregnancy';
+      $('cyDay').textContent = '–'; $('cyPhase').textContent = 'Paused during pregnancy'; $('cyNext').textContent = '';
+      $('cyMiniDay').textContent = pg.w; $('cyMiniPhase').textContent = `Week ${pg.w}`; $('cyMiniNext').textContent = pg.w >= 40 ? 'Due any day' : `${40 - pg.w} to go`;
+      $('cyArc').setAttribute('stroke-dasharray', `${Math.min(100, pg.n / 2.8).toFixed(1)} 100`);
     }
     $('cyToggle').textContent = i && i.open ? 'Period ended today' : 'Period started today';
     $('cyList').innerHTML = [...c.periods].reverse().slice(0, 6).map(p => `<div class="cyrow"><span>${fm(p.start)}${p.end ? ' – ' + fm(p.end) + ` · ${this.days(p.start, p.end) + 1} days` : ' · ongoing'}</span><button data-s="${p.start}" aria-label="Delete period">×</button></div>`).join('');
@@ -6302,7 +6815,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
@@ -6409,6 +6922,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Detail.init();
   SwipeBack.init();
   Cycle.init();
+  Preg.init();
   Friends.init();
   TopBar.init();
   NewDay.init();
