@@ -730,6 +730,13 @@ body.noscroll{overflow:hidden}
   .sexseg button[aria-pressed=true] { background: #2a2f35; color: #eef0f2; }
   #obForm .sexseg { margin-top: 6px; } #obForm .sexseg button { min-height: 44px; }
   .mr .sexseg { flex: none; }
+  .sexask { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.72); display: grid; place-items: center; padding: 20px; }
+  .sexask > div { width: 100%; max-width: 350px; background: linear-gradient(180deg, #181b1e, #101214); border: 1px solid var(--line); border-radius: 26px; padding: 24px 20px 20px; text-align: center; }
+  .sexask h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: #eef0f2; } .sexask p { margin: 6px 0 18px; font-size: 14px; line-height: 1.45; color: var(--muted); } .sexask p + div + p { margin: 14px 0 0; font-size: 13px; }
+  .sexask div div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sexask button { margin: 0; padding: 18px 8px 16px; display: grid; justify-items: center; gap: 8px; background: #1c2024; border: 1.5px solid #2a2f35; border-radius: 18px; color: #eef0f2; font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+  .sexask button svg { width: 34px; height: 34px; fill: none; stroke: #6e8fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .sexask button + button svg { stroke: #ff7eb6; }
+  .sexask button[aria-pressed=true] { background: #eef0f2; border-color: #eef0f2; color: #0a0b0c; }
   .hx-duo.one { grid-template-columns: 1fr; }
   /* Pregnancy: four cards to swipe through for each week */
   .pg h2 { margin: 0; letter-spacing: -.015em; text-transform: none; color: inherit; font-weight: 700; } .pg p { margin: 0; } .pg ul { list-style: none; margin: 0; padding: 0; }
@@ -5817,7 +5824,7 @@ const Onboard = {
     $('obMsg').textContent = ''; this.draw();
     $('onboard').classList.remove('hidden'); document.body.classList.add('noscroll');
   },
-  close() { $('onboard').classList.add('hidden'); document.body.classList.remove('noscroll'); store.set('obSeen', 1); },
+  close() { $('onboard').classList.add('hidden'); document.body.classList.remove('noscroll'); store.set('obSeen', 1); Sex.ask(); },
   draw() {
     const n = $('obName').value.trim();
     $('obAv').innerHTML = Friends.avatar({ name: n || '?', col: this.col, photo: this.photo }, 84);
@@ -6561,17 +6568,18 @@ const Preg = (() => {
       me.stop = () => { cancelAnimationFrame(raf); raf = 0; clearTimeout(fine); if (wk) wk.terminate(); };
       // One finger turns it any way round, two fingers zoom, a double tap puts it back.
       cv.style.touchAction = 'none'; cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-      let gap = 0, mid = null, tap = 0, moved = 0, tm = 0;
+      let gap = 0, mid = null, tap = 0, moved = 0, tm = 0, beat = 16;
       const spread = () => { const [a, b] = [...held.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
       const middle = () => { const [a, b] = [...held.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
       cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (x) {} held.set(e.pointerId, [e.clientX, e.clientY]); sway = vx = vy = back = 0; tm = e.timeStamp; if (held.size === 1) moved = 0; if (held.size === 2) { gap = spread(); mid = middle(); } me.kick(); });
       cv.addEventListener('pointermove', e => {
         const p = held.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
         if (held.size > 1) { const g = spread(); me.zoom = clamp(me.zoom * g / gap, 1, 2.6); gap = g; const m = middle(), q = 2 * 3.4 / 2.9 / cv.clientHeight / ((me.scale || 1) * me.zoom), far = .75 * (1 - 1 / me.zoom); me.pan = [clamp(me.pan[0] + (m[0] - mid[0]) * q, -far, far), clamp(me.pan[1] - (m[1] - mid[1]) * q, -far, far)]; mid = m; vx = vy = 0; me.kick(); return; }
-        const k = .0098 / Math.sqrt(me.zoom), dt = Math.max(4, e.timeStamp - tm); tm = e.timeStamp;
+        const k = .0098 / Math.sqrt(me.zoom), dt = Math.max(4, e.timeStamp - tm); tm = e.timeStamp; beat = Math.min(200, dt);
         me.yaw += dx * k; me.pitch = clamp(me.pitch + dy * k, -1.45, 1.45); vx = vx * .5 + dx * k / dt * .5; vy = vy * .5 + dy * k / dt * .5; me.kick();
       });
-      const up = e => { if (!held.delete(e.pointerId)) return; if (held.size) { vx = vy = 0; moved = 99; return; } if (e.timeStamp - tm > 90 || calm) vx = vy = 0; if (e.type === 'pointerup' && moved < 8) { if (e.timeStamp - tap < 320) { tap = 0; me.home(); } else tap = e.timeStamp; } me.kick(); };
+      const up = e => { if (!held.delete(e.pointerId)) return; if (held.size) { vx = vy = 0; moved = 99; return; } if (e.timeStamp - tm > Math.max(90, beat * 1.8) || calm) vx = vy = 0;   // held still before letting go: no glide (slow phones report less often)
+      if (e.type === 'pointerup' && moved < 8) { if (e.timeStamp - tap < 320) { tap = 0; me.home(); } else tap = e.timeStamp; } me.kick(); };
       ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, up)); cv.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.zoom = clamp(me.zoom * Math.exp(-e.deltaY / 200), 1, 2.6); me.kick(); }, { passive: false });
       document.addEventListener('visibilitychange', () => me.kick());
       me.set(week); return me;
@@ -6672,7 +6680,14 @@ const Preg = (() => {
 // ---- Male or female: Cycle and Pregnancy show for a female (or when not chosen) and hide for a male. Nothing saved in them is removed. ----
 const Sex = {
   get() { return store.get('sex', null); },
-  init() { document.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { const v = b.dataset.sex; store.set('sex', this.get() === v ? null : v); Cycle.render(); this.render(); }); this.render(); },
+  init() { 
+    document.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { store.set('sex', b.dataset.sex); Cycle.render(); this.render(); if ($('sexAsk').contains(b)) setTimeout(() => this.shut(), 260); });
+    for (const n of ['touchstart', 'touchmove']) $('sexAsk').addEventListener(n, e => e.stopPropagation(), { passive: true });   // no pull-to-refresh or swipe-back behind it
+    this.render(); setTimeout(() => this.ask(), 1100);
+  },
+  // Anyone who hasn't chosen is asked when the app opens, and has to pick one. New people are asked on the profile screen first.
+  ask() { if (this.get() || !$('onboard').classList.contains('hidden')) return; $('sexAsk').classList.remove('hidden'); document.body.classList.add('noscroll'); },
+  shut() { $('sexAsk').classList.add('hidden'); if ($('detail').classList.contains('hidden')) document.body.classList.remove('noscroll'); },
   render() {
     const v = this.get(), male = v === 'm';
     document.querySelectorAll('[data-sex]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sex === v));
@@ -6978,7 +6993,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
     <input type="file" id="obPhoto" accept="image/*" class="hidden">
     <label class="flabel">Your name<input id="obName" maxlength="24" autocomplete="given-name" placeholder="First name"></label>
     <div class="flabel">Colour</div><div class="ob-cols" id="obCols"></div>
-    <div class="flabel">Male or female (optional)</div><div class="sexseg" role="group" aria-label="Male or female"><button type="button" data-sex="m">Male</button><button type="button" data-sex="f">Female</button></div><div class="fine" style="margin-top:6px">Female shows Cycle and Pregnancy. Friends never see this.</div>
+    <div class="flabel">Male or female</div><div class="sexseg" role="group" aria-label="Male or female"><button type="button" data-sex="m">Male</button><button type="button" data-sex="f">Female</button></div><div class="fine" style="margin-top:6px">Female shows Cycle and Pregnancy. Friends never see this.</div>
     <button id="obCreate" style="margin-top:16px">Create account</button><div class="fine" id="obMsg"></div>
   </div>
   <div class="card hidden" id="obRestore"><div class="fine">Type the 30-character recovery code from your old phone. Spaces don't matter.</div>
@@ -6987,6 +7002,9 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   <p class="fine ob-c" id="obAlt">Moving from another phone? <button class="link" id="obUseCode">Use a recovery code</button></p>
   <p class="ob-c"><button class="link" id="obSkip">Not now</button></p>
 </div></div>
+<div class="sexask hidden" id="sexAsk" role="dialog" aria-modal="true" aria-labelledby="sexAskT"><div><h2 id="sexAskT">Are you male or female?</h2><p>This sets if Cycle and Pregnancy show in the app.</p>
+  <div><button type="button" data-sex="m"><svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>Male</button><button type="button" data-sex="f"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></svg>Female</button></div>
+  <p>Friends never see this. You can change it later in More.</p></div></div>
 <div id="detail" class="detail hidden"><div class="dhead"><button id="detailBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b id="detailTitle"></b><span></span></div><div id="detailBody"></div></div>
 </body>
 </html>
