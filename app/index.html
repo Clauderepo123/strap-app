@@ -729,6 +729,8 @@ body.noscroll{overflow:hidden}
   #detailBody #strapPage .card:first-child, #detailBody #stepCard, #detailBody #backupPage, #detailBody #dbgPage { margin-top: 0; }
   .ob-cols button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
   /* Male or female: shows or hides Cycle and Pregnancy */
+  .fpc .fnn { display: block; margin: -3px 0 6px; font-size: 11.5px; color: var(--muted); }
+  .sexseg.fper { grid-template-columns: repeat(3, 1fr); margin: 0 0 10px; background: #ffffff0d; }
   .sexseg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #0c0e10; border-radius: 12px; padding: 3px; }
   .sexseg button { margin: 0; padding: 0 12px; min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
   .sexseg button[aria-pressed=true] { background: #2a2f35; color: #eef0f2; }
@@ -1078,6 +1080,7 @@ body.noscroll{overflow:hidden}
   <button id="fMake">Create your profile</button></div>
 <div class="hidden" id="fMain">
   <div id="fAsks"></div>
+  <div class="sexseg fper" id="fPer"></div>
   <div class="fseg" id="fChips"></div>
   <div class="card fcard">
     <div class="fpod" id="fPod"></div>
@@ -5577,6 +5580,13 @@ const Friends = {
   saveList(l) { store.set('fFriends', l); },
   metric: store.get('fMetric', 'rec'),
   M: { rec: ['Recovery', 1], strain: ['Strain', 1], sleep: ['Sleep', 1], hrv: ['HRV', 1], steps: ['Steps', 1] },
+  // Today's numbers, or the average of the last 7 or 30 days.
+  per: store.get('fPer', 'd'),
+  PER: { d: 'Daily', w: 'Weekly', m: 'Monthly' },
+  perSeg(el, then) {
+    el.innerHTML = Object.entries(this.PER).map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === this.per}">${l}</button>`).join('');
+    el.querySelectorAll('button').forEach(b => b.onclick = () => { this.per = b.dataset.p; store.set('fPer', this.per); this.render(); then?.(); });
+  },
   fmtCode(c) { return c ? `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}` : '–'; },
   fmtRec(s) { return s.match(/.{1,5}/g).join(' '); },
   // ---- what gets shared ----
@@ -5595,6 +5605,11 @@ const Friends = {
     if (p.sleep) { out.sleep = hrs(n); out.sleepWeek = k.map(x => hrs(nights[x])); }
     if (p.hrv) { out.hrv = n?.hrv ?? null; out.rhr = n?.rhr ?? null; }
     if (p.steps) out.steps = st[k[6]]?.n ?? null;
+    // Averages for the weekly and monthly view, each with how many days it's made of. Strain and steps stop at
+    // yesterday, as today's are still going up.
+    const mean = (days, f, from) => { const v = []; for (let i = from; i < from + days; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = f(d.toDateString()); if (x != null && isFinite(x)) v.push(+x); } return v.length ? [+(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2), v.length] : null; };
+    const get = { ...(p.rec && { rec: [x => rec(nights[x]), 0] }), ...(p.strain && { strain: [x => sd[x], 1] }), ...(p.sleep && { sleep: [x => hrs(nights[x]), 0] }), ...(p.hrv && { hrv: [x => nights[x]?.hrv, 0], rhr: [x => nights[x]?.rhr, 0] }), ...(p.steps && { steps: [x => st[x]?.n, 1] }) };
+    out.avg = {}; for (const [q, n] of [['w', 7], ['m', 30]]) out.avg[q] = Object.fromEntries(Object.entries(get).map(([m, [f, from]]) => [m, mean(n, f, from)]));
     return out;
   },
   // ---- account ----
@@ -5704,6 +5719,7 @@ const Friends = {
     const num = v => typeof v === 'number' && isFinite(v) ? v : null, out = { day: /^\d{4}-\d\d-\d\d$/.test(s?.day) ? s.day : null };
     for (const k of ['rec', 'strain', 'sleep', 'hrv', 'rhr', 'steps']) if (s && k in s) out[k] = num(s[k]);
     if (Number.isInteger(s?.tz) && Math.abs(s.tz) <= 840) out.tz = s.tz; if (Number.isInteger(s?.own) && s.own >= 0 && s.own <= 4) out.own = s.own;
+    if (s?.avg && typeof s.avg === 'object') { out.avg = {}; for (const [q, max] of [['w', 7], ['m', 30]]) { out.avg[q] = {}; for (const k of ['rec', 'strain', 'sleep', 'hrv', 'rhr', 'steps']) { const x = s.avg[q]?.[k]; if (Array.isArray(x) && num(x[0]) != null && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= max) out.avg[q][k] = [x[0], x[1]]; } } }
     for (const k of ['recWeek', 'strainWeek', 'sleepWeek']) if (Array.isArray(s?.[k])) out[k] = [...Array(7)].map((_, i) => num(s[k][i]));
     return out;
   },
@@ -5793,7 +5809,14 @@ const Friends = {
     for (let i = at.length - 1; i >= 0; i--) if (at[i] != null) { const t = day - (at.length - 1 - i) * 86400e3, n = Math.round((now - t) / 86400e3); return n < 1 || n > 6 ? null : { v: at[i], when: n === 1 ? 'Yesterday' : new Date(t).toLocaleDateString([], { weekday: 'long' }) }; }
     return null;
   },
-  val(p, m) { return this.today(p) ? p.stats?.[m] ?? null : null; },
+  val(p, m) { return this.per === 'd' ? this.today(p) ? p.stats?.[m] ?? null : null : this.avg(p, m)?.[0] ?? null; },
+  // [average, days in it] for the week or month. An update older than that week or month doesn't count any more.
+  avg(p, m) {
+    const s = p.stats, n = this.per === 'w' ? 7 : 30; if (!s || !p.at || Date.now() - p.at > n * 86400e3) return null;
+    if (s.avg) return s.avg[this.per]?.[m] || null;
+    const v = this.per === 'w' ? (s[m + 'Week'] || []).slice(0, m === 'strain' ? 6 : 7).filter(x => x != null) : [];   // sent by a Wake from before averages
+    return v.length ? [v.reduce((a, b) => a + b, 0) / v.length, v.length] : null;
+  },
   fmt(m, v) { if (v == null) return '–';
     return m === 'rec' ? `${Math.round(v)}%` : m === 'strain' ? (+v).toFixed(1) : m === 'sleep' ? `${Math.floor(v)}h ${String(Math.round(v % 1 * 60)).padStart(2, '0')}m`
       : m === 'hrv' ? `${Math.round(v)} ms` : m === 'rhr' ? `${Math.round(v)}` : Math.round(v).toLocaleString(); },
@@ -5811,21 +5834,24 @@ const Friends = {
     $('fCode').textContent = this.fmtCode(a.c); this.badge();
     $('fAsks').innerHTML = this.asks().map(q => `<div class="fask" data-c="${q.code}"><div class="faskt">${this.avatar(q, 40)}<div class="fln"><b>${this.esc(q.name)} wants to connect</b><small>Code ${this.fmtCode(q.code)}. You'd see each other's numbers.</small></div></div><div class="faskb"><button data-no>Decline</button><button data-yes>Accept</button></div></div>`).join('');
     $('fAsks').querySelectorAll('.fask').forEach(el => { el.querySelector('[data-yes]').onclick = () => this.accept(el.dataset.c); el.querySelector('[data-no]').onclick = () => this.decline(el.dataset.c); });
+    this.perSeg($('fPer'));
     $('fChips').innerHTML = Object.entries(this.M).map(([k, [l]]) => `<button data-m="${k}" class="${k === this.metric ? 'on' : ''}">${l}</button>`).join('');
     $('fChips').querySelectorAll('button').forEach(b => b.onclick = () => { this.metric = b.dataset.m; store.set('fMetric', this.metric); this.render(); });
     const m = this.metric, list = this.ranked(), solo = list.length < 2;
     const word = m === 'hrv' ? 'HRV' : this.M[m][0].toLowerCase();
+    const D = this.per === 'd', span = this.per === 'w' ? '7 days' : '30 days', unit = n => `${n} ${m === 'strain' || m === 'steps' ? 'day' : 'night'}${n === 1 ? '' : 's'}`;
+    const avgOf = p => { const x = this.avg(p, m); return x ? `Average of ${unit(x[1])}` : p.stats && !(m in p.stats) ? `Doesn't share ${word}` : p.stats && !p.me && !p.stats.avg ? 'Shows after they open Wake again' : m === 'rec' && p.stats?.own < 4 ? `Needs 4 nights · ${p.stats.own} so far` : `No ${word} in the last ${span}`; };
     const none = p => { const L = this.last(p, m); return p.stats && !(m in p.stats) ? `Doesn't share ${word}` : L ? `${L.when} · none yet today` : m === 'rec' && p.stats?.own < 4 ? `Needs 4 nights · ${p.stats.own} so far` : this.today(p) ? `No ${word} yet today` : `No numbers today · ${this.ago(p.at)}`; };
-    const sub = p => p.me ? (!solo && this.val(p, m) == null ? `You · ${none(p).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}` : 'You') : !p.pk ? 'Waiting for them to accept' : !p.at ? 'Connected · waiting for their first update' : this.val(p, m) == null ? none(p) : `Updated ${this.ago(p.at)}`;
+    const sub = p => !D && (p.me || p.at) ? `${p.me ? 'You · ' : ''}${p.me ? avgOf(p).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : avgOf(p)}` : p.me ? (!solo && this.val(p, m) == null ? `You · ${none(p).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}` : 'You') : !p.pk ? 'Waiting for them to accept' : !p.at ? 'Connected · waiting for their first update' : this.val(p, m) == null ? none(p) : `Updated ${this.ago(p.at)}`;
     const nm = p => p.me ? 'You' : this.esc(p.name), mx = Math.max(...list.map(p => this.val(p, m) ?? 0)) || 1;
     const have = list.filter(p => this.val(p, m) != null), top = have.slice(0, 3), order = [top[1], top[0], top[2]], hts = [74, 104, 56], ranks = [2, 1, 3], medal = ['#c9d1d9', '#ffd60a', '#d08a4f'];
     $('fPod').innerHTML = solo || !have.length ? '' : order.map((p, i) => p ? `<div class="fpc" data-id="${p.id}">${this.ring(p, m, i === 1 ? 72 : 58)}<span class="fmed" style="background:${medal[i]}">${ranks[i]}</span><b>${nm(p)}</b>
-      <em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em><div class="fstep" style="height:${hts[i]}px;--c:${this.COLS.includes(p.col) ? p.col : '#ff9f0a'}"></div></div>` : '<div></div>').join('');
+      <em style="color:${this.vcol(m, this.val(p, m))}">${this.fmt(m, this.val(p, m))}</em>${D ? '' : `<small class="fnn">${unit(this.avg(p, m)[1])}</small>`}<div class="fstep" style="height:${hts[i]}px;--c:${this.COLS.includes(p.col) ? p.col : '#ff9f0a'}"></div></div>` : '<div></div>').join('');
     const rest = solo ? list : list.filter(p => !top.includes(p));
-    $('fList').innerHTML = rest.map((p, i) => { const v = this.val(p, m), old = v == null ? this.last(p, m) : null;
+    $('fList').innerHTML = rest.map((p, i) => { const v = this.val(p, m), old = v == null && D ? this.last(p, m) : null;
       return `<div class="flr${p.me ? ' me' : ''}" data-id="${p.id}"><span class="frk">${solo || v == null ? '' : i + 4}</span>${this.avatar(p)}<div class="fln"><b>${p.me ? this.esc(a.name) : nm(p)}</b>${solo ? '' : `<div class="fbar"><i style="width:${v == null ? 0 : Math.max(3, v / mx * 100)}%;background:${this.vcol(m, v)}"></i></div>`}<small>${sub(p)}</small></div><span class="flv" style="color:${this.vcol(m, v)}">${this.fmt(m, v ?? old?.v)}</span></div>`; }).join('')
       + (solo ? '<div class="fine" style="margin-top:10px">No friends yet. Tap + Add, or share your code below with friends who use Wake.</div>' : '');
-    $('fKey').textContent = solo ? '' : !have.length ? 'Nobody has a number for this yet today. It fills in after a sync.' : `Ring = today's ${m === 'hrv' ? 'HRV' : this.M[m][0].toLowerCase()}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
+    $('fKey').textContent = solo ? '' : !have.length ? D ? 'Nobody has a number for this yet today. It fills in after a sync.' : `Nobody has a number for this in the last ${span}.` : `Ring = ${D ? `today's ${word}` : `average ${word}${m === 'steps' ? ' a day' : ''} over the last ${span}${m === 'strain' || m === 'steps' ? ', up to yesterday' : ''}`}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
     document.querySelectorAll('#fPod .fpc, #fList .flr').forEach(el => el.onclick = () => { const p = list.find(x => x.id === el.dataset.id); if (p && !p.me) this.compare(p); else if (p) this.addPage(); });
   },
   compare(f) {
@@ -5848,10 +5874,11 @@ const Friends = {
     const fc = this.COLS.includes(f.col) && f.col !== '#ffffff' ? f.col : '#ff9f0a', days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return i === 6 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' }); });
     const week = f.stats?.recWeek && mine.stats.recWeek ? `<div class="card"><h2>Recovery, last 7 days</h2><svg viewBox="0 0 300 70" class="fwk">${line(mine.stats.recWeek, '#fff')}${line(f.stats.recWeek, fc)}</svg>
       <div class="fwkl">${days.map(d => `<span>${d}</span>`).join('')}</div><div class="hx-key"><span><i class="k-ndl"></i>You</span><span><i class="k-ndl" style="background:${fc}"></i>${F}</span></div></div>` : '';
-    Detail.open(`You vs ${f.name}`, `<div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
-      <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
+    Detail.open(`You vs ${f.name}`, `<div class="sexseg fper" id="fPer2"></div><div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
+      <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.per === 'w' ? '7-day avg' : this.per === 'm' ? '30-day avg' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
       <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
       ${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
+      this.perSeg($('fPer2'), () => this.compare(f));
       $('fRemove').onclick = async () => { if (!confirm(f.pk ? `Remove ${f.name}? You'll both stop seeing each other's numbers. To reconnect later, add their code again.` : 'Cancel this request?')) return;
         await this.remove(f.code); Detail.close(); this.render(); Account.render(); };
     });
@@ -5871,7 +5898,7 @@ const Friends = {
       <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XX"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div>
       ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${f.pk ? this.esc(f.name) : this.fmtCode(f.code)}</b><small>${f.pk ? 'Connected · waiting for their first update' : 'Waiting for them to accept'}</small></div><span class="fdot"></span></div>`).join('')}</div>
       <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone, separately for each friend, and posts them to several free public relays (Nostr). Only that friend's app can unscramble them. The relays can't read them, and there's no server of ours to keep running.</div></div>
-      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers and your last 7 days of recovery, strain and sleep. Only friends you've accepted see these.</div>
+      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers, your last 7 days of recovery, strain and sleep, and your 7-day and 30-day averages. Only friends you've accepted see these.</div>
       ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}</div>`, () => {
       $('fShare').onclick = () => this.share();
       $('fAddGo').onclick = async () => { $('fAddMsg').textContent = 'Adding…'; $('fAddGo').disabled = true;
@@ -6995,7 +7022,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'sleepEdits', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'sleepEdits', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo', 'fPer'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
