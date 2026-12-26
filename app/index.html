@@ -730,6 +730,24 @@ body.noscroll{overflow:hidden}
   .ob-cols button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
   /* Male or female: shows or hides Cycle and Pregnancy */
   .fpc .fnn { display: block; margin: -3px 0 6px; font-size: 11.5px; color: var(--muted); }
+  .chrow { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 11px 0; background: none; border: 0; border-top: 1px solid #1c2024; border-radius: 0; text-align: left; color: var(--text); letter-spacing: 0; text-transform: none; font-weight: 500; }
+  .chrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px !important; margin-top: 2px; } .chrow.new .fln small { color: #eef0f2; font-weight: 600; }
+  .chr { flex: none; display: grid; justify-items: end; gap: 5px; } .chr small { font-size: 11.5px !important; margin: 0; color: var(--muted); } .chr i { min-width: 20px; padding: 0 6px; height: 20px; border-radius: 10px; background: #2ee6c8; color: #06110f; font: 800 12px/20px Manrope, sans-serif; text-align: center; }
+  #fChats { padding-bottom: 6px; } #fChats h2 { margin-bottom: 8px; }
+  .detail.chatting { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; } .chatting .dhead { flex: none; margin-bottom: 0; } .chatting .dhead b { letter-spacing: 0; text-transform: none; font-size: 17px; }
+  .chatting #detailBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .chlog { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 8px 0 10px; } .chfill { flex: 1; }
+  .chday { align-self: center; margin: 14px 0 6px; font-size: 12px; color: var(--muted); } .chday b { color: #c3cad0; font-weight: 700; }
+  .chm { align-self: flex-start; max-width: 80%; margin-top: 2px; padding: 9px 14px; border-radius: 6px 19px 19px 6px; background: #252a2e; background: color-mix(in srgb, var(--fc, #8a99a6) 20%, #14181b); font-size: 16px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  .chm.f { margin-top: 7px; border-top-left-radius: 19px; } .chm.l { border-bottom-left-radius: 19px; }
+  .chm.me { align-self: flex-end; background: #e6e9ec; color: #0c0e10; border-radius: 19px 6px 6px 19px; } .chm.me.f { border-top-right-radius: 19px; } .chm.me.l { border-bottom-right-radius: 19px; }
+  .chst { align-self: flex-end; margin: 4px 4px 0; font-size: 11.5px; color: var(--muted); }
+  .chin { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 8px 0 calc(env(safe-area-inset-bottom) + 10px); } .kb .chin { padding-bottom: 8px; }
+  .chin textarea { flex: 1; min-width: 0; margin: 0; padding: 11px 16px; min-height: 44px; max-height: 120px; box-sizing: border-box; resize: none; border: 1px solid #2a2f35; border-radius: 22px; background: #14181b; color: var(--text); font: 500 16px/1.3 Manrope, sans-serif; outline: none; } .chin textarea:focus { border-color: #4a545c; }
+  .chin button { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #e6e9ec; display: grid; place-items: center; } .chin button svg { width: 22px; height: 22px; fill: none; stroke: #0c0e10; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .chin button:disabled { background: #22272b; opacity: 1; } .chin button:disabled svg { stroke: #6b7279; }
+  .chempty { margin: auto; display: grid; justify-items: center; gap: 6px; text-align: center; } .chempty b { font-size: 18px; margin-top: 8px; } .chempty small { color: var(--muted); font-size: 13.5px; } .chempty div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+  .chempty button { width: auto; margin: 0; padding: 10px 15px; border-radius: 999px; border: 1px solid #2a2f35; background: #14181b; color: #eef0f2; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .tabbar button { position: relative; } .tabbar button.msg::after { content: attr(data-n); position: absolute; top: 3px; left: calc(50% + 5px); min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #2ee6c8; color: #06110f; font: 800 10.5px/17px Manrope, sans-serif; text-align: center; }
   .sexseg.fper { grid-template-columns: repeat(3, 1fr); margin: 0 0 10px; background: #ffffff0d; }
   .sexseg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: #0c0e10; border-radius: 12px; padding: 3px; }
   .sexseg button { margin: 0; padding: 0 12px; min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
@@ -1087,6 +1105,7 @@ body.noscroll{overflow:hidden}
     <div id="fList"></div>
     <div class="hx-key"><span id="fKey"></span></div>
   </div>
+  <div class="card hidden" id="fChats"></div>
   <div class="finv"><div><small>Invite with your friend code</small><b id="fCode">–</b></div><button id="fCodeCard">Share</button></div>
   <div class="fine" id="fMsg"></div>
 </div>
@@ -5465,10 +5484,11 @@ const Week = {
 // Account and Friends, with no server of our own. Your account lives on this phone: a recovery code
 // (30 random characters) that a private key is made from. Your friend code is a fingerprint of the
 // matching public key, so nobody can answer in your name. Messages travel through several free public
-// Nostr relays at once, so one of them going away doesn't matter. Three kinds of message:
+// Nostr relays at once, so one of them going away doesn't matter. The kinds of message:
 //  - link:  "I want to connect" / "I'm out", scrambled with a key made from the receiver's friend code
 //  - stats and photo: one copy per friend, scrambled with a key only the two of you can work out, so
 //    they need both sides' yes, and stop for good when you remove someone
+//  - chat: what you've written to one friend, scrambled with that same key (see Chat)
 //  - your own profile and friend list, scrambled with your recovery code, to bring back on a new phone
 // The relays keep only the newest message of each kind (Nostr "addressable" events, kind 30078).
 const Relay = {
@@ -5491,7 +5511,7 @@ const Relay = {
   inbox(code) { return this.once('b' + code, async () => ({ t: await this.tag('in|' + code), key: await this.aes('in key|' + code) })); },
   linkTag(from, code) { return this.tag(`link|${from}|${code}`); },
   pair(id, pk) { return this.once('p' + id.pk + pk, async () => { const x = this.hex(RelayCrypto.secp256k1.getSharedSecret(id.sk, '02' + pk).slice(1, 33));
-    return { key: await this.aes('pair key|' + x), stats: from => this.tag(`stats|${x}|${from}`), photo: from => this.tag(`photo|${x}|${from}`) }; }); },
+    return { key: await this.aes('pair key|' + x), stats: from => this.tag(`stats|${x}|${from}`), photo: from => this.tag(`photo|${x}|${from}`), chat: from => this.tag(`chat|${x}|${from}`) }; }); },
   b64(u) { let s = ''; u.forEach(x => s += String.fromCharCode(x)); return btoa(s); },
   unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); },
   async seal(key, obj) {
@@ -5528,7 +5548,7 @@ const Relay = {
     const s = this.socks[url] = { subs: new Map(), oks: new Map(), ws: new WebSocket(url) };
     s.close = () => { try { s.ws.close(); } catch {} s.end(); };
     s.end = () => { if (this.socks[url] === s) delete this.socks[url]; for (const f of [...s.subs.values()]) f(null); for (const f of [...s.oks.values()]) f(false); s.subs.clear(); s.oks.clear(); };
-    s.touch = () => { clearTimeout(s.idle); s.idle = setTimeout(s.close, 25000); };
+    s.touch = () => { clearTimeout(s.idle); s.idle = setTimeout(() => s.hold > 0 ? s.touch() : s.close(), 25000); };
     s.ready = new Promise((res, rej) => { const t = setTimeout(() => { rej(new Error('slow')); s.close(); }, 6000);
       s.ws.onopen = () => { clearTimeout(t); s.touch(); res(s); };
       s.ws.onclose = s.ws.onerror = () => { clearTimeout(t); rej(new Error('closed')); s.end(); }; });
@@ -5546,6 +5566,19 @@ const Relay = {
       s.ws.send(JSON.stringify(['REQ', sub, ...filters])); });
     s.subs.delete(sub); try { s.ws.send(JSON.stringify(['CLOSE', sub])); } catch {}
     return ok;
+  },
+  // Keeps listening on every relay, connecting again when one drops. Returns a function that stops it.
+  live(filters, got) {
+    let on = true; const ends = new Set();
+    this.URLS.forEach(async u => { let wait = 3000;
+      while (on) {
+        try { const s = await this.sock(u); if (!on) return; const sub = 'l' + ++this.subN, t0 = Date.now(); s.hold = (s.hold || 0) + 1; let end;
+          await new Promise(res => { end = res; ends.add(end); s.subs.set(sub, x => { if (x === null) res(); else if (x && typeof x.id === 'string') got(x); }); s.ws.send(JSON.stringify(['REQ', sub, ...filters])); });
+          ends.delete(end); s.hold--; s.subs.delete(sub); try { if (s.ws.readyState === 1) s.ws.send(JSON.stringify(['CLOSE', sub])); } catch {}
+          if (Date.now() - t0 > 30000) wait = 3000; } catch {}
+        if (on) { await new Promise(r => setTimeout(r, wait)); wait = Math.min(60000, wait * 2); }
+      } });
+    return () => { on = false; for (const f of [...ends]) f(); };
   },
   async put(url, evs, yes) {
     const s = await this.sock(url); s.touch();
@@ -5570,6 +5603,125 @@ const Relay = {
     await new Promise(res => { let done = 0; setTimeout(res, 9000);
       this.URLS.forEach(async u => { try { await this.put(u, evs, id => { n.set(id, n.get(id) + 1); if (min() >= 2) res(); }); } catch {} if (++done === this.URLS.length) res(); }); });
     if (!min()) throw new Error(this.FAIL);
+  },
+};
+
+// Messages between two friends. Each person keeps one scrambled "outbox" per friend on the relays, holding what the
+// friend hasn't got yet and the last few they have, plus how far they've received and read. So nothing gets lost if
+// the other phone is off for days, and only the two of you can open it.
+const Chat = {
+  code: null, MAX: 1000, KEEP: 300, busy: {}, again: {}, failed: {},
+  all() { return store.get('fChat', {}); },
+  // m: { i, t, x: text, me }. got/seen: their newest message I have/have read. tg/ts: the same for mine, on their side.
+  // ver: my outbox changed; sent: the version the relays have; pub: when; out: my newest message in it.
+  of(c) { return { m: [], got: 0, seen: 0, tg: 0, ts: 0, ver: 0, sent: 0, pub: 0, out: 0, at: 0, ...this.all()[c] }; },
+  save(c, x) { const a = this.all(); a[c] = { ...x, m: x.m.slice(-this.KEEP) }; store.set('fChat', a); },
+  forget(c) { const a = this.all(); delete a[c]; store.set('fChat', a); if (this.code === c) Detail.close(); },
+  friend(c) { const f = Friends.list()[c]; return f?.pk ? f : null; },
+  unread(c) { const x = this.of(c); return x.m.filter(m => !m.me && m.t > x.seen).length; },
+  total() { return Object.values(Friends.list()).reduce((a, f) => a + (f.pk ? this.unread(f.code) : 0), 0); },
+  // ---- sending ----
+  send(c, text) {
+    text = String(text).trim().slice(0, this.MAX); if (!text || !this.friend(c)) return false;
+    const x = this.of(c), mine = x.m.filter(m => m.me);
+    if (mine.filter(m => m.t > x.tg).reduce((a, m) => a + m.x.length + 40, 0) > 14000) { alert('They have a lot of messages waiting already. Wake can send more once they open the app.'); return false; }
+    x.m.push({ i: Relay.rand(10), t: Math.max(Date.now(), (mine[mine.length - 1]?.t || 0) + 1), x: text, me: 1 }); x.ver++;
+    this.save(c, x); this.draw(true); this.flush(c); return true;
+  },
+  async flush(c) {
+    if (this.busy[c]) { this.again[c] = true; return; }
+    const a = Friends.acct(), f = this.friend(c), x = this.of(c); if (!a || !f || (x.ver === x.sent && !(x.pub && Date.now() - x.pub > 7 * 86400e3))) return;
+    this.busy[c] = true;
+    try {
+      const id = await Relay.id(a.s), k = await Relay.pair(id, f.pk), mine = x.m.filter(m => m.me), wait = mine.filter(m => m.t > x.tg), had = mine.filter(m => m.t <= x.tg).slice(-20);
+      const m = [...had, ...wait].map(({ i, t, x }) => [i, t, x]);
+      await Relay.publish([await Relay.event(id, await k.chat(id.pk), await Relay.seal(k.key, { m, got: x.got, seen: x.seen, at: Date.now() }), { days: 30 })]);
+      if (this.friend(c)) { const y = this.of(c); y.sent = x.ver; y.pub = Date.now(); y.out = Math.max(y.out, mine[mine.length - 1]?.t || 0); this.save(c, y); }
+      this.failed[c] = false;
+    } catch (e) { this.failed[c] = true; clearTimeout(this.retry); this.retry = setTimeout(() => this.flushAll(), 15000); }
+    this.busy[c] = false; this.draw();
+    if (this.again[c]) { this.again[c] = false; this.flush(c); }
+  },
+  flushAll() { for (const c of Object.keys(this.all())) this.flush(c); },
+  // ---- receiving ----
+  clean(l) { return (Array.isArray(l) ? l.slice(-400) : []).filter(m => Array.isArray(m) && typeof m[0] === 'string' && m[0].length < 20 && typeof m[1] === 'number' && m[1] > 0 && m[1] < Date.now() + 3600e3 && typeof m[2] === 'string' && m[2].trim()).map(([i, t, x]) => ({ i, t, x: x.slice(0, this.MAX) })); },
+  // o: a friend's outbox, or my own from the relays (own) when this phone has no messages yet.
+  merge(c, o, own) {
+    if (!o || typeof o !== 'object' || !this.friend(c)) return;
+    const x = this.of(c), was = JSON.stringify(x), num = v => typeof v === 'number' && isFinite(v) ? v : 0, have = new Set(x.m.map(m => m.i));
+    if (!own) { if (num(o.at) < x.at) return; x.at = num(o.at); }
+    const add = this.clean(o.m).filter(m => !have.has(m.i)); x.m.push(...add.map(m => own ? { ...m, me: 1 } : m)); x.m.sort((a, b) => a.t - b.t);
+    if (own) { x.got = Math.max(x.got, num(o.got)); x.seen = Math.max(x.seen, num(o.seen)); x.out = Math.max(x.out, ...add.map(m => m.t)); }
+    else {
+      const top = Math.max(0, ...x.m.filter(m => !m.me).map(m => m.t)); if (top > x.got) { x.got = top; x.ver++; }
+      x.tg = Math.max(x.tg, num(o.got)); x.ts = Math.max(x.ts, num(o.seen));
+    }
+    if (JSON.stringify(x) === was) return;
+    this.save(c, x); this.read(); this.draw(add.length > 0); Friends.badge();
+    clearTimeout(this.ack); this.ack = setTimeout(() => this.flushAll(), 1200);
+  },
+  // What's on screen counts as read.
+  read() {
+    if (!this.code || document.hidden) return; const x = this.of(this.code); if (x.got <= x.seen) return;
+    x.seen = x.got; x.ver++; this.save(this.code, x); Friends.badge(); clearTimeout(this.ack); this.ack = setTimeout(() => this.flushAll(), 1200);
+  },
+  // While the app is on screen the relays pass messages on the moment they arrive.
+  async live() {
+    const a = Friends.acct(), fs = a && !document.hidden ? Object.values(Friends.list()).filter(f => f.pk) : [], key = fs.map(f => f.code).sort().join();
+    if (key === this.liveKey) return; this.liveKey = key; this.stop?.(); this.stop = null; if (!fs.length) return;
+    const id = await Relay.id(a.s), by = new Map(); for (const f of fs) { const k = await Relay.pair(id, f.pk); by.set(f.pk + '|' + await k.chat(f.pk), { key: k.key, code: f.code }); }
+    if (this.liveKey !== key) return;
+    this.stop = Relay.live([{ kinds: [Relay.KIND], authors: fs.map(f => f.pk), '#d': [...by.keys()].map(k => k.split('|')[1]) }], async e => {
+      const w = by.get(e.pubkey + '|' + Relay.dOf(e)); if (!w || !await Relay.check(e)) return;
+      const o = await Relay.open(w.key, e.content); if (o) this.merge(w.code, o); });
+  },
+  init() {
+    const wake = () => { this.liveKey = null; this.stop?.(); this.stop = null; if (!document.hidden) { this.live(); this.read(); this.flushAll(); } };
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake); setTimeout(() => this.live(), 1500);
+    if (window.visualViewport) for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, () => this.fit());
+    // Only as a safety net: a phone can leave a dead connection looking open.
+    setInterval(() => { if (this.code && !document.hidden) Friends.tick(); }, 65e3);
+  },
+  // ---- the list on the Friends tab ----
+  when(t) { const d = new Date(t), n = new Date(), days = Math.round((new Date(n).setHours(12, 0, 0, 0) - new Date(t).setHours(12, 0, 0, 0)) / 86400e3); return days < 1 ? fmtTime(t / 1000) : days === 1 ? 'Yesterday' : days < 7 ? d.toLocaleDateString([], { weekday: 'short' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); },
+  list() {
+    const el = $('fChats'), fs = Object.values(Friends.list()).filter(f => f.pk); el.classList.toggle('hidden', !fs.length); if (!fs.length) return;
+    const rows = fs.map(f => { const x = this.of(f.code); return { f, last: x.m[x.m.length - 1], n: this.unread(f.code) }; }).sort((a, b) => (b.last?.t || 0) - (a.last?.t || 0));
+    el.innerHTML = '<h2>Messages</h2>' + rows.map(({ f, last, n }) => `<button class="chrow${n ? ' new' : ''}" data-c="${f.code}">${Friends.avatar(f, 42)}<span class="fln"><b>${Friends.esc(f.name)}</b><small>${last ? (last.me ? 'You: ' : '') + Friends.esc(last.x.slice(0, 90)) : 'Say hi'}</small></span><span class="chr">${last ? `<small>${this.when(last.t)}</small>` : ''}${n ? `<i>${n > 99 ? '99+' : n}</i>` : last ? '' : '<span class="chev">›</span>'}</span></button>`).join('');
+    el.querySelectorAll('.chrow').forEach(b => b.onclick = () => this.open(b.dataset.c));
+  },
+  // ---- the chat page ----
+  open(c) {
+    const f = this.friend(c); if (!f) return;
+    Detail.open(f.name, `<div class="chlog" id="chLog" aria-live="polite"></div><form class="chin" id="chForm"><textarea id="chText" rows="1" maxlength="${this.MAX}" placeholder="Message" enterkeyhint="send" aria-label="Message"></textarea>
+      <button id="chSend" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></form>`);
+    this.code = c; $('detail').classList.add('chatting'); this.fit(); this.read(); this.draw(true); Friends.tick(); this.live();
+    const t = $('chText'), size = () => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; $('chSend').disabled = !t.value.trim(); };
+    const go = () => { if (this.send(c, t.value)) { t.value = ''; size(); } };
+    t.oninput = size; t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } };
+    $('chForm').onsubmit = e => { e.preventDefault(); go(); }; $('chSend').onpointerdown = e => e.preventDefault();   // the keyboard stays up
+  },
+  left() { if (!this.code) return; this.code = null; const d = $('detail'); d.classList.remove('chatting', 'kb'); d.style.top = d.style.height = ''; if (!$('fMain').closest('section').classList.contains('hidden')) Friends.render(); },
+  // Keeps the typing box right above the phone's keyboard.
+  fit() {
+    const v = window.visualViewport; if (!this.code || !v) return; const d = $('detail'), kb = innerHeight - v.height > 120, log = $('chLog'), end = log && log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    d.classList.toggle('kb', kb); d.style.top = kb ? v.offsetTop + 'px' : ''; d.style.height = kb ? v.height + 'px' : ''; if (end) log.scrollTop = 1e9;
+  },
+  draw(down) {
+    if (!$('fMain').closest('section').classList.contains('hidden')) this.list();
+    const c = this.code, log = $('chLog'), f = c && this.friend(c); if (!f || !log) return;
+    const x = this.of(c), E = Friends.esc, end = down || log.scrollHeight - log.scrollTop - log.clientHeight < 80, col = Friends.COLS.includes(f.col) && f.col !== '#ffffff' ? f.col : '#8a99a6';
+    if (!x.m.length) {
+      log.innerHTML = `<div class="chempty">${Friends.avatar(f, 64)}<b>Say hi to ${E(f.name)}</b><small>Only the two of you can read this chat.</small><div>${['Hey 👋', 'How did you sleep?', 'Want to train today?'].map(t => `<button type="button">${t}</button>`).join('')}</div></div>`;
+      log.querySelectorAll('button').forEach(b => b.onclick = () => this.send(c, b.textContent)); return;
+    }
+    const day = t => { const d = new Date(t), n = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(t).setHours(12, 0, 0, 0)) / 86400e3); return n < 1 ? 'Today' : n === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); };
+    const lastMine = x.m.reduce((a, m, i) => m.me ? i : a, -1);
+    log.style.setProperty('--fc', col);
+    log.innerHTML = '<div class="chfill"></div>' + x.m.map((m, i) => { const p = x.m[i - 1], q = x.m[i + 1], nd = !p || day(p.t) !== day(m.t), gap = nd || m.t - p.t > 15 * 60e3, first = gap || !!p.me !== !!m.me, last = !q || !!q.me !== !!m.me || q.t - m.t > 15 * 60e3;
+      const st = i !== lastMine || (q && m.t <= x.tg) ? '' : m.t <= x.ts ? 'Seen' : m.t <= x.tg ? 'Delivered' : m.t <= x.out ? 'Sent' : this.failed[c] ? 'Not sent yet. It tries again by itself.' : 'Sending…';
+      return `${gap ? `<div class="chday">${nd ? `<b>${day(m.t)}</b> ` : ''}${fmtTime(m.t / 1000)}</div>` : ''}<div class="chm${m.me ? ' me' : ''}${first ? ' f' : ''}${last ? ' l' : ''}">${E(m.x)}</div>${st ? `<div class="chst">${st}</div>` : ''}`; }).join('');
+    if (end) log.scrollTop = 1e9;
   },
 };
 
@@ -5613,7 +5765,7 @@ const Friends = {
     return out;
   },
   // ---- account ----
-  KEYS: ['fFriends', 'fLinks', 'fAsks', 'fNo', 'fSent', 'fOwn', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone'],
+  KEYS: ['fFriends', 'fLinks', 'fAsks', 'fNo', 'fSent', 'fOwn', 'fPoll', 'fPushed', 'fPhotoAt', 'fHello', 'fSeen', 'fGone', 'fChat'],
   // Accounts made before the move to Nostr relays get their new friend code (friends could never connect before it).
   async migrate() {
     const a = this.acct(); if (!a || a.v === 2) return;
@@ -5652,7 +5804,7 @@ const Friends = {
   drop(code) {
     const f = this.list()[code], now = Date.now();
     this.put('fFriends', code); this.put('fSent', code); this.put('fAsks', code);
-    this.put('fNo', code, now); this.put('fLinks', code, { on: false, at: now, pk: f?.pk, sent: 0 });
+    this.put('fNo', code, now); this.put('fLinks', code, { on: false, at: now, pk: f?.pk, sent: 0 }); Chat.forget(code);
   },
   async add(code) {
     await this.migrate();
@@ -5696,7 +5848,7 @@ const Friends = {
     for (const [c, l] of Object.entries(this.links())) {
       if (l.sent && !(l.on && now - l.sent > 7 * day)) continue;
       evs.push(await this.linkEvent(id, c, l));
-      if (!l.on && l.pk) { const k = await Relay.pair(id, l.pk); evs.push(await Relay.event(id, await k.stats(id.pk), '', { days: 30 }), await Relay.event(id, await k.photo(id.pk), '', { days: 30 })); }   // nothing of yours stays behind
+      if (!l.on && l.pk) { const k = await Relay.pair(id, l.pk); evs.push(await Relay.event(id, await k.stats(id.pk), '', { days: 30 }), await Relay.event(id, await k.photo(id.pk), '', { days: 30 }), await Relay.event(id, await k.chat(id.pk), '', { days: 30 })); }   // nothing of yours stays behind
       after.push(() => { const n = this.links()[c]; if (n && n.at === l.at) this.put('fLinks', c, { ...n, sent: now }); });
     }
     for (const f of Object.values(this.list())) {
@@ -5727,18 +5879,19 @@ const Friends = {
   async pull() {
     const a = this.acct(); if (!a) return false;
     const id = await Relay.id(a.s), box = await Relay.inbox(a.c), want = new Map(), got = [];
-    for (const f of Object.values(this.list())) if (f.pk) { const k = await Relay.pair(id, f.pk); for (const t of ['stats', 'photo']) want.set(f.pk + '|' + await k[t](f.pk), { t, key: k.key, code: f.code }); }
+    for (const f of Object.values(this.list())) if (f.pk) { const k = await Relay.pair(id, f.pk); for (const t of ['stats', 'photo', 'chat']) want.set(f.pk + '|' + await k[t](f.pk), { t, key: k.key, code: f.code });
+      if (!Chat.all()[f.code]) want.set(id.pk + '|' + await k.chat(id.pk), { t: 'mychat', key: k.key, code: f.code }); }   // a phone you restored your account on
     const pks = [...new Set([...want.keys()].map(k => k.split('|')[0]))], ds = [...want.keys()].map(k => k.split('|')[1]);
     const evs = await Relay.query([{ kinds: [Relay.KIND], '#t': [box.t], limit: 300 }, ...(ds.length ? [{ kinds: [Relay.KIND], authors: pks, '#d': ds }] : [])]);
     for (const e of evs) {
-      if (e.pubkey === id.pk) continue;
       const d = Relay.dOf(e), w = want.get(e.pubkey + '|' + d);
+      if (e.pubkey === id.pk && !w) continue;
       if (w) { const o = await Relay.open(w.key, e.content); if (o) got.push([w.t, w.code, e.pubkey, o]); }
       else if (d === await Relay.linkTag(e.pubkey, a.c)) { const o = await Relay.open(box.key, e.content); if (o) got.push(['link', await Relay.codeOf(e.pubkey), e.pubkey, o]); }
     }
     if (this.acct()?.c !== a.c) return false;
     // Nothing below waits, so adding or removing someone meanwhile isn't undone.
-    const list = this.list(), asks = store.get('fAsks', {}), no = store.get('fNo', {}), links = this.links(), sent = store.get('fSent', {}), now = Date.now(); let fresh = false;
+    const list = this.list(), asks = store.get('fAsks', {}), no = store.get('fNo', {}), links = this.links(), sent = store.get('fSent', {}), now = Date.now(), chats = [], gone = []; let fresh = false;
     const name = (n, or) => typeof n === 'string' && n.trim() ? n.trim().slice(0, 24) : or, col = c => this.COLS.includes(c) ? c : '#ff9f0a';
     for (const [t, code, pk, o] of got) {
       const f = list[code];
@@ -5749,15 +5902,17 @@ const Friends = {
           else if (at > (no[code] || 0) && (asks[code] || Object.keys(asks).length < 20)) asks[code] = { code, pk, name: name(o.n, 'Someone'), col: col(o.c), at };
         } else {
           delete asks[code];
-          if (f && at > f.added) { delete list[code]; delete sent[code]; links[code] = { on: false, at: now, pk, sent: 0 }; }
+          if (f && at > f.added) { delete list[code]; delete sent[code]; links[code] = { on: false, at: now, pk, sent: 0 }; gone.push(code); }
           if (!list[code]) no[code] = Math.max(no[code] || 0, at);
         }
-      } else if (!f || f.pk !== pk) continue;
+      } else if (t === 'mychat' || t === 'chat') chats.push([code, pk, o, t === 'mychat']);
+      else if (!f || f.pk !== pk) continue;
       else if (t === 'stats') { if (typeof o.at === 'number' && o.at >= (f.at || 0) && o.at < now + 3600e3) Object.assign(f, { stats: this.cleanStats(o.s), at: o.at, name: name(o.n, f.name), col: col(o.c) }); }
       else if (o.p === null) f.photo = null;
       else if (typeof o.p === 'string' && o.p.startsWith('data:image/jpeg;base64,') && o.p.length < 8000) f.photo = o.p;
     }
     this.saveList(list); store.set('fAsks', asks); store.set('fNo', no); store.set('fLinks', links); store.set('fSent', sent);
+    gone.forEach(c => Chat.forget(c)); chats.sort((a, b) => b[3] - a[3]).forEach(([c, pk, o, own]) => { if (own || list[c]?.pk === pk) Chat.merge(c, o, own); });
     return fresh;
   },
   // Fetch friends' numbers and send ours, one run at a time; shown on the page if it's open.
@@ -5771,9 +5926,9 @@ const Friends = {
     try { await this.migrate(); if (await this.pull()) await this.pull(); await this.push(force); $('fMsg').textContent = ''; }
     catch (e) { log('Friends: ' + e.message); $('fMsg').textContent = navigator.onLine === false ? 'Offline. Showing the last numbers you got.' : 'Couldn\'t reach friends just now. It tries again by itself.'; }
     if (!document.querySelector('section[data-page="friends"]').classList.contains('hidden')) this.render();
-    this.badge(); Account.render();
+    this.badge(); Account.render(); Chat.live(); Chat.flushAll();
   },
-  badge() { document.querySelector('.tabbar [data-tab="friends"]').classList.toggle('ask', !!this.acct() && this.asks().length > 0); },
+  badge() { const b = document.querySelector('.tabbar [data-tab="friends"]'), n = this.acct() ? Chat.total() : 0; b.classList.toggle('ask', !!this.acct() && this.asks().length > 0); b.classList.toggle('msg', n > 0); b.dataset.n = n > 9 ? '9+' : n; },
   init() {
     $('fAddBtn').onclick = () => this.addPage();
     $('fCodeCard').onclick = () => this.share();
@@ -5831,7 +5986,7 @@ const Friends = {
     const a = this.acct();
     $('fStart').classList.toggle('hidden', !!a); $('fMain').classList.toggle('hidden', !a); $('fAddBtn').classList.toggle('hidden', !a);
     if (!a) return;
-    $('fCode').textContent = this.fmtCode(a.c); this.badge();
+    $('fCode').textContent = this.fmtCode(a.c); this.badge(); Chat.list();
     $('fAsks').innerHTML = this.asks().map(q => `<div class="fask" data-c="${q.code}"><div class="faskt">${this.avatar(q, 40)}<div class="fln"><b>${this.esc(q.name)} wants to connect</b><small>Code ${this.fmtCode(q.code)}. You'd see each other's numbers.</small></div></div><div class="faskb"><button data-no>Decline</button><button data-yes>Accept</button></div></div>`).join('');
     $('fAsks').querySelectorAll('.fask').forEach(el => { el.querySelector('[data-yes]').onclick = () => this.accept(el.dataset.c); el.querySelector('[data-no]').onclick = () => this.decline(el.dataset.c); });
     this.perSeg($('fPer'));
@@ -5877,9 +6032,9 @@ const Friends = {
     Detail.open(`You vs ${f.name}`, `<div class="sexseg fper" id="fPer2"></div><div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
       <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.per === 'w' ? '7-day avg' : this.per === 'm' ? '30-day avg' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
       <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
-      ${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
-      this.perSeg($('fPer2'), () => this.compare(f));
-      $('fRemove').onclick = async () => { if (!confirm(f.pk ? `Remove ${f.name}? You'll both stop seeing each other's numbers. To reconnect later, add their code again.` : 'Cancel this request?')) return;
+      ${f.pk ? `<button id="fMsgGo">Message ${F}</button>` : ''}${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
+      this.perSeg($('fPer2'), () => this.compare(f)); if ($('fMsgGo')) $('fMsgGo').onclick = () => Chat.open(f.code);
+      $('fRemove').onclick = async () => { if (!confirm(f.pk ? `Remove ${f.name}? You'll both stop seeing each other's numbers, and your chat is deleted. To reconnect later, add their code again.` : 'Cancel this request?')) return;
         await this.remove(f.code); Detail.close(); this.render(); Account.render(); };
     });
   },
@@ -5897,7 +6052,7 @@ const Friends = {
       <div class="fine">Send it to a friend who uses Wake. When one of you adds the other's code, the other gets a request. Nothing is shared until they accept.</div></div>
       <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XX"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div>
       ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${f.pk ? this.esc(f.name) : this.fmtCode(f.code)}</b><small>${f.pk ? 'Connected · waiting for their first update' : 'Waiting for them to accept'}</small></div><span class="fdot"></span></div>`).join('')}</div>
-      <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone, separately for each friend, and posts them to several free public relays (Nostr). Only that friend's app can unscramble them. The relays can't read them, and there's no server of ours to keep running.</div></div>
+      <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone, separately for each friend, and posts them to several free public relays (Nostr). Only that friend's app can unscramble them. Messages travel the same way. The relays can't read any of it, and there's no server of ours to keep running.</div></div>
       <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers, your last 7 days of recovery, strain and sleep, and your 7-day and 30-day averages. Only friends you've accepted see these.</div>
       ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}</div>`, () => {
       $('fShare').onclick = () => this.share();
@@ -6101,12 +6256,12 @@ const Detail = {
     $('dash').querySelectorAll('button').forEach(b => b.onclick = () => this.trend(b.dataset.k));
   },
   open(title, html, after) {
-    this.restore();
+    this.restore(); Chat.left();
     $('detailTitle').textContent = title; $('detailBody').innerHTML = html;
     $('detail').classList.remove('hidden'); $('detail').scrollTop = 0; document.body.classList.add('noscroll');
     if (after) after();
   },
-  close() { this.restore(); $('detail').classList.add('hidden'); document.body.classList.remove('noscroll'); },
+  close() { this.restore(); Chat.left(); $('detail').classList.add('hidden'); document.body.classList.remove('noscroll'); },
   // Show a part of the page (the journal questions, cycle form, full trend charts) as this page,
   // keeping its elements and handlers; it goes back to its hidden holder when the page closes.
   moved: null,
@@ -7022,7 +7177,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'sleepEdits', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo', 'fPer'];
+const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'sleepEdits', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo', 'fPer', 'fChat'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
@@ -7131,7 +7286,7 @@ window.addEventListener('unhandledrejection', e => log(`Error: ${e.reason?.messa
   Cycle.init();
   Preg.init();
   Sex.init();
-  Friends.init();
+  Friends.init(); Chat.init();
   TopBar.init();
   NewDay.init();
   More.init();
