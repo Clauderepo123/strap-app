@@ -246,6 +246,10 @@ body.noscroll{overflow:hidden}
 .bigstrain{margin:6px 2px 8px}.bigstrain b{display:block;font-size:54px;color:var(--blue);line-height:1.05}
 .bigstrain span{font-size:13px;letter-spacing:.12em;font-weight:800;color:var(--muted)}
 .dchart{width:100%;height:210px;display:block;margin:8px 0}
+.setimes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.setimes label{margin:10px 0 6px;min-width:0;letter-spacing:0;text-transform:none;font-weight:600}.setimes input{min-width:0;height:50px;font-size:18px;font-weight:700;text-align:center;-webkit-appearance:none;appearance:none;color-scheme:dark}
+.setimes+.link{display:block;padding:8px 0;margin:4px 0}#seSave{margin-top:14px}
+.sleep-head{display:flex!important;flex-wrap:nowrap!important;align-items:flex-start;justify-content:space-between;gap:10px}#sleepEdit{flex:none;white-space:nowrap}
+.sekey{display:flex;align-items:center;gap:7px;margin:0 0 10px}.sekey i{width:14px;height:3px;border-radius:2px;background:#4a545c}.sekey i.on{height:12px;border-radius:4px;background:rgba(123,161,187,.45);margin-left:12px}
 .dur{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 10px;font-size:13px;letter-spacing:.1em;color:var(--muted);font-weight:800}
 .dur b{color:var(--text);font-size:17px;letter-spacing:0}
 .zr{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
@@ -932,7 +936,7 @@ body.noscroll{overflow:hidden}
 <div class="card"><div class="fine" style="margin:0 0 8px;font-weight:700;letter-spacing:.08em">SLEEP PERFORMANCE</div><div id="sTrend" class="strend"></div></div>
 <div class="card" id="sleepCard">
     <div class="sleep-head">
-    <div><h2>Sleep</h2><small id="sleepSub">From the strap's stored history</small></div>
+    <div><h2>Sleep</h2><small id="sleepSub">From the strap's stored history</small></div><button class="link" id="sleepEdit">Edit times</button>
   </div>
   <div id="sleepSummary" class="sleep-grid hidden"></div>
   <div id="sleepNeed" class="fine" style="margin-bottom:12px"></div>
@@ -2564,7 +2568,7 @@ const Naps = {
       if (cur && r.t - cur.e <= 20 * 60) cur.e = r.t; else blocks.push(cur = { s: r.t, e: r.t, n: 0, a: 0, f: 0, b: 0, hr: 0, low: 999 });
       cur.n++; if (a) cur.a++; if (f) cur.f++; if (r.bpm > 0) { cur.b++; cur.hr += r.bpm; cur.low = Math.min(cur.low, r.bpm); }
     }
-    const main = night && { s: night.main.start - 60, e: night.main.end + 60 }, clash = n => main && n.s < main.e && n.e > main.s;
+    const main = night && { s: Math.min(night.main.start, night.auto?.start ?? Infinity) - 60, e: Math.max(night.main.end, night.auto?.end ?? 0) + 60 }, clash = n => main && n.s < main.e && n.e > main.s;
     const found = blocks.filter(b => b.n >= 20 * 60 && b.e - b.s < 3 * 3600 && b.b > b.n * .7 && !clash(b)
       && b.e < newest - 180 && b.s > first + 600)   // still asleep, or cut off by where the data starts: not known yet
       .map(b => ({ s: b.s, e: b.e, asleep: b.n, hr: Math.round(b.hr / b.b), low: b.low, sure: b.a >= b.n * .5 && b.f >= b.n * .5 }));
@@ -2653,6 +2657,7 @@ const Sleep = {
   // Dashes on today's rings and the Sleep page's top when there's no sleep for today yet.
   showToday() {
     const got = !!this.today();
+    $('sleepEdit').textContent = this.night ? 'Edit times' : 'Add sleep'; $('sleepEdit').onclick = () => this.edit(this.night ? this.night.main.end * 1000 : Date.now());
     $('sHead').textContent = got || !this.night ? 'Last night\'s sleep' : `Last recorded: ${this.nightLabel}`;
     if (got) return;
     const sub = new Date().getHours() < 6 ? 'after you sleep' : 'sync to update';
@@ -2787,24 +2792,135 @@ const Sleep = {
     return 'Didn\'t look like sleep · tap for details';
   },
 
-  // The latest night's sleep, joining pieces separated by up to 45 minutes.
-  findNight(rows) {
+  // Stretches of 30 minutes or more between 10 PM and 10 AM where the strap itself says asleep and you're lying
+  // still. They count even if your heart rate is high for you (a late night), and can be two parts of one night.
+  nightParts(rows) {
+    const out = []; let c = null;
+    for (const r of rows) {
+      if (!r.asleep && r.sleep !== 2) continue;
+      if (c && r.t - c.e <= 20 * 60) c.e = r.t; else out.push(c = { s: r.t, e: r.t, n: 0, f: 0, still: 0, b: 0 });
+      c.n++; if (r.sleep === 2) c.f++; if (r.move <= .026) c.still++; if (r.bpm > 0) c.b++;
+    }
+    return out.filter(p => { const h = new Date(p.s * 1000).getHours(); return (h >= 22 || h < 10) && p.e - p.s >= 30 * 60 && p.f >= p.n * .5 && p.still >= p.n * .6 && p.b > p.n * .7; });
+  },
+  // Sleep times you corrected, by the day you woke up: { s, e, w: [from, to] awake in between, was: the night as Wake had it }.
+  edits() { return store.get('sleepEdits', {}); },
+  editFor(main, rows) {
+    if (!rows.length) return null;
+    return Object.values(this.edits()).filter(x => x.e > rows[0].t && (!main || x.e >= main.start)).sort((a, b) => b.e - a.e)[0] || null;
+  },
+  // Inside your times you count as asleep unless your wrist was clearly moving, or you said you were awake.
+  useEdit(rows, ed) {
+    const mins = new Map();
+    for (const r of rows) if (r.t >= ed.s && r.t <= ed.e) { const k = Math.floor(r.t / 60); let m = mins.get(k); if (!m) mins.set(k, m = { mv: 0, n: 0, rows: [] }); if (Number.isFinite(r.move)) { m.mv += r.move; m.n++; } m.rows.push(r); }
+    const still = k => { const m = mins.get(k); return !m ? null : !m.n || m.mv / m.n <= .04; };
+    for (const [k, m] of mins) {
+      let y = 0, n = 0; for (let i = k - 7; i <= k + 7; i++) { const v = still(i); if (v != null) { n++; if (v) y++; } }
+      for (const r of m.rows) r.asleep = ed.w && r.t >= ed.w[0] && r.t < ed.w[1] ? false : r.asleep || y >= n * .5;
+    }
+  },
+  // Works a night out again with your times (or Wake's own, with null) and saves it. Returns what's wrong, or nothing.
+  async setTimes(day, ed) {
+    const key = day.toDateString(), edits = this.edits(), nights = store.get('nights', {}), old = edits[key];
+    const was = old ? old.was : nights[key] || null;
+    if (!ed) {
+      if (!old) return;
+      delete edits[key]; store.set('sleepEdits', edits);
+      if (was) nights[key] = was; else delete nights[key];
+      store.set('nights', nights);
+    } else {
+      const rows = (await Store.since('history', ed.e - 34 * 3600, ed.e + 2 * 3600)).filter(r => r.t && r.sleep != null).sort((a, b) => a.t - b.t);
+      if (rows.filter(r => r.t >= ed.s && r.t <= ed.e && r.bpm > 0).length < 20 * 60) return 'The strap has almost nothing saved between those times, so Wake can\'t work out that sleep.';
+      this.estimate(rows);
+      const n = this.findNight(rows, ed);
+      if (!n || !n.resting || !(n.recHrv || n.hrv)) return 'There aren\'t enough heartbeats saved between those times to work out that sleep.';
+      if (n.asleep < 20 * 60) return 'It looks like you were awake for almost all of that. Check the times.';
+      store.set('naps', Naps.all().filter(x => !(x.s < ed.e && x.e > ed.s)));   // a nap inside it was part of the night
+      const need = this.need(n).total, eff = Math.round(n.asleep / Math.max(1, ed.e - ed.s) * 100), hrv = n.recHrv || n.hrv;
+      const perf = this.score(n.asleep, need, eff, this.consistency(n)), before = Object.values(nights).filter(v => v.end < ed.s && !v.fromWhoop).sort((a, b) => b.end - a.end);
+      nights[key] = { end: ed.e, hrv, rhr: n.resting, asleep: n.asleep, need, eff, onset: ed.s, wake: ed.e, resp: n.resp, temp: n.temp && +n.temp, perf, deep: n.stageMin.deep, rem: n.stageMin.rem, light: n.stageMin.light,
+        ...(before.length >= 3 && { rec: Recovery.score(hrv, before, perf) }) };
+      store.set('nights', Object.fromEntries(Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90)));
+      edits[key] = { ...ed, was };
+      store.set('sleepEdits', Object.fromEntries(Object.entries(edits).sort((a, b) => b[1].e - a[1].e).slice(0, 90)));
+      log(`Sleep times set by you for ${key}: ${fmtTime(ed.s)} to ${fmtTime(ed.e)}${ed.w ? `, awake ${fmtTime(ed.w[0])} to ${fmtTime(ed.w[1])}` : ''}.`);
+    }
+    await this.refresh(); View.render(); Alarm.render();
+  },
+  // The page where you put a night's times right. day: the day you woke up.
+  async edit(day) {
+    day = new Date(day); day.setHours(0, 0, 0, 0);
+    const D = day / 1000, key = day.toDateString(), ed = this.edits()[key], v = store.get('nights', {})[key], live = this.night && new Date(this.night.main.end * 1000).toDateString() === key ? this.night.main : null;
+    const s0 = ed?.s ?? live?.start ?? v?.onset ?? D - 3600, e0 = ed?.e ?? live?.end ?? v?.wake ?? v?.end ?? D + 7 * 3600, had = !!(ed || live || v?.asleep);
+    const hh = t => { const d = new Date(t * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const at = x => { const [h, m] = x.split(':').map(Number), d = new Date(day); d.setHours(h, m, 0, 0); return d / 1000; }, back = t => { const d = new Date(t * 1000); d.setDate(d.getDate() - 1); return d / 1000; };
+    const field = (id, l, x) => `<label>${l}<input id="${id}" type="time" value="${x}"></label>`;
+    Detail.open(had ? 'Edit sleep' : 'Add sleep', `<div class="dsub">${key === new Date().toDateString() ? 'Last night' : 'The night before ' + day.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <div class="bigstrain"><b id="seLen" style="color:var(--sleep)"></b><span>IN BED</span></div>
+      <canvas id="dChart" class="dchart"></canvas><div class="fine sekey"><i></i>Heart rate<i class="on"></i>Your sleep</div>
+      <div class="form setimes">${field('seS', 'Fell asleep', hh(s0))}${field('seE', 'Woke up', hh(e0))}</div>
+      <button class="link" id="seMid">${ed?.w ? '− Remove the time awake' : '+ I was awake for a while in between'}</button>
+      <div class="form setimes${ed?.w ? '' : ' hidden'}" id="seW">${field('seA', 'Awake from', hh(ed?.w?.[0] ?? (s0 + e0) / 2))}${field('seB', 'Back to sleep', hh(ed?.w?.[1] ?? (s0 + e0) / 2 + 1800))}</div>
+      <button id="seSave">Save</button>${ed ? '<button class="secondary" id="seAuto">Go back to Wake\'s own times</button>' : ''}
+      <div class="fine" style="margin-top:12px">Your sleep score, recovery and tonight's sleep need are worked out again with these times.</div>`);
+    const read = () => { if (!$('seS').value || !$('seE').value) return null; let s = at($('seS').value); const e = at($('seE').value); if (s >= e) s = back(s);
+      let w = null; if (!$('seW').classList.contains('hidden') && $('seA').value && $('seB').value) { let b = at($('seB').value), a = at($('seA').value); if (b > e) b = back(b); if (a >= b) a = back(a); w = [a, b]; } return { s, e, w }; };
+    const pts = (await Store.since('history', D - 12 * 3600, D + 24 * 3600)).filter(r => r.t && r.bpm > 0).sort((a, b) => a.t - b.t).filter((r, i) => i % 20 === 0).map(r => ({ t: r.t, bpm: r.bpm }));
+    if (!$('seS')) return;   // closed while it was loading
+    const show = () => { const x = read(); if (!x) return; $('seLen').innerHTML = fmtHM(x.e - x.s); this.editChart($('dChart'), pts, x); };
+    for (const id of ['seS', 'seE', 'seA', 'seB']) $(id).oninput = show;
+    $('seMid').onclick = () => { const off = $('seW').classList.toggle('hidden'); $('seMid').textContent = off ? '+ I was awake for a while in between' : '− Remove the time awake'; show(); };
+    const run = async x => { $('seSave').disabled = true; const bad = await this.setTimes(day, x); if (bad) { $('seSave').disabled = false; alert(bad); } else Detail.close(); };
+    $('seSave').onclick = () => {
+      const x = read(); if (!x) { alert('Fill in both times.'); return; }
+      if (x.e > Date.now() / 1000 + 60) { alert('The time you woke up hasn\'t happened yet.'); return; }
+      if (x.e - x.s < 1800 || x.e - x.s > 16 * 3600) { alert('Check the times: a sleep is between 30 minutes and 16 hours.'); return; }
+      if (x.w && (x.w[0] <= x.s || x.w[1] >= x.e)) { alert('The time awake has to be between falling asleep and waking up.'); return; }
+      run({ s: x.s, e: x.e, ...(x.w && { w: x.w }) });
+    };
+    if ($('seAuto')) $('seAuto').onclick = () => run(null);
+    show();
+  },
+  // The night's heart rate, with the time you say you slept lit up.
+  editChart(c, all, x) {
+    if (!c?.clientWidth) return;
+    const t0 = x.s - 2 * 3600, t1 = x.e + 2 * 3600, pts = all.filter(p => p.t >= t0 && p.t <= t1), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
+    c.width = w * dpr; c.height = h * dpr; g.scale(dpr, dpr);
+    const B = 24, X = t => (t - t0) / (t1 - t0) * w, lit = x.w ? [[x.s, x.w[0]], [x.w[1], x.e]] : [[x.s, x.e]];
+    g.fillStyle = 'rgba(123,161,187,.2)'; for (const [a, b] of lit) g.fillRect(X(a), 4, Math.max(1, X(b) - X(a)), h - B - 4);
+    const lo = Math.min(...pts.map(p => p.bpm)) - 5, hi = Math.max(...pts.map(p => p.bpm)) + 5, Y = v => 10 + (1 - (v - lo) / (hi - lo)) * (h - B - 18), step = Math.max(1, Math.floor(pts.length / 260));
+    if (pts.length < 2) { g.fillStyle = '#8a99a6'; g.font = '13px Manrope, sans-serif'; g.textAlign = 'center'; g.fillText('No heart rate saved around these times', w / 2, h / 2 - 8); }
+    g.lineWidth = 1.8; g.lineJoin = 'round';
+    for (let i = step; i < pts.length; i += step) { const a = pts[i - step], b = pts[i]; if (b.t - a.t > 1200) continue; g.strokeStyle = lit.some(([p, q]) => b.t >= p && b.t <= q) ? '#a9c9e0' : '#4a545c'; g.beginPath(); g.moveTo(X(a.t), Y(a.bpm)); g.lineTo(X(b.t), Y(b.bpm)); g.stroke(); }
+    g.setLineDash([3, 3]); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1; for (const t of [x.s, x.e]) { g.beginPath(); g.moveTo(X(t), 4); g.lineTo(X(t), h - B); g.stroke(); }
+    g.setLineDash([]); g.fillStyle = '#fff'; g.font = '600 11px Manrope, sans-serif'; g.textAlign = 'center'; g.fillText(fmtTime(x.s), Math.max(28, X(x.s)), h - 7); g.fillText(fmtTime(x.e), Math.min(w - 28, X(x.e)), h - 7);
+  },
+  // The latest night's sleep, joining pieces of the same night.
+  findNight(rows, edit) {
     const blocks = [];
     let cur = null;
     const said = store.get('mainSleep', null);   // a short sleep you said was your night (see Naps)
     if (said) for (const r of rows) if (r.t >= said.s && r.t <= said.e && r.sleep === 2) r.asleep = true;
+    const parts = this.nightParts(rows); let pi = 0;
     for (const r of rows) {
-      if (!r.asleep) continue;
-      // Gaps of up to 45 minutes (a stir, a trip to the bathroom) stay part of the same sleep.
-      if (cur && r.t - cur.end <= 45 * 60) { cur.end = r.t; cur.n++; }
+      while (pi < parts.length && parts[pi].e < r.t) pi++;
+      const part = parts[pi] && r.t >= parts[pi].s ? parts[pi] : null;
+      if (!r.asleep && !(part && r.sleep === 2)) continue;
+      // Gaps of up to 45 minutes (a stir, a trip to the bathroom) stay part of the same sleep. Up to 2 hours
+      // does too when it's clearly the same night: you woke up, then went back to sleep.
+      if (cur && r.t - cur.end <= (part && cur.part ? 120 : 45) * 60) { cur.end = r.t; cur.n++; }
       else blocks.push(cur = { start: r.t, end: r.t, n: 1 });
+      cur.part = part;
     }
     // The most recent proper night (3 h+) beats an older, longer one, so last night shows even when
     // the night before it was longer; a shorter block only counts if there's nothing else, and under 90 minutes it's a nap.
     const real = blocks.filter(b => b.end - b.start >= 20 * 60);
     const long = real.filter(b => b.end - b.start >= 3 * 3600).sort((a, b) => b.end - a.end)[0], mine = said && real.find(b => Naps.hits({ s: b.start, e: b.end }, said));
-    const main = mine && (!long || long.end < mine.end) ? mine : long
+    let main = mine && (!long || long.end < mine.end) ? mine : long
       || real.filter(b => b.end - b.start >= 90 * 60).sort((a, b) => b.n - a.n)[0];
+    if (main) for (const p of parts) if (p.s < main.end && p.e > main.start) for (const r of rows) if (r.t >= p.s && r.t <= p.e && r.sleep === 2) r.asleep = true;
+    const auto = main, ed = edit === undefined ? this.editFor(main, rows) : edit;   // times you put right yourself win
+    if (ed) { main = { start: ed.s, end: ed.e, n: 0 }; this.useEdit(rows, ed); }
     if (!main) return null;
     // Include the settling time before sleep and a little after waking, for the chart.
     const from = main.start - 45 * 60, to = main.end + 30 * 60;
@@ -2835,7 +2951,10 @@ const Sleep = {
         wakeRun = 0;
       } else { awake += dt; wakeRun += dt; }
     }
-    const settle = span.filter(r => r.t < main.start && r.t > main.start - 45 * 60 && r.sleep === 1);
+    // Your own times cover minutes the strap has nothing saved for: those count as asleep, on your word.
+    let gone = 0;
+    if (ed) { const at = [ed.s, ...inBed.map(r => r.t), ed.e]; for (let i = 1; i < at.length; i++) if (at[i] - at[i - 1] > 60) gone += at[i] - at[i - 1] - (ed.w ? Math.max(0, Math.min(at[i], ed.w[1]) - Math.max(at[i - 1], ed.w[0])) : 0); asleep += gone; stageMin.awake = Math.max(0, stageMin.awake - gone / 60); }
+    const settle = ed ? [] : span.filter(r => r.t < main.start && r.t > main.start - 45 * 60 && r.sleep === 1);
     const hr = inBed.filter(r => r.bpm > 0);
     // Resting heart rate: lowest 5-minute average while asleep.
     let resting = null;
@@ -2878,9 +2997,9 @@ const Sleep = {
     const temps = inBed.map(r => r.temp).filter(v => v != null && v > 20 && v < 45);
 
     return {
-      span, main, asleep, awake, wakeups,
+      span, main, auto, edited: !!ed, asleep, awake, wakeups,
       // Sleep that starts right where the downloaded data starts was probably cut off.
-      cutOff: main.start - rows[0].t < 15 * 60 ? rows[0].t : null,
+      cutOff: !ed && main.start - rows[0].t < 15 * 60 ? rows[0].t : null,
       bedtime: settle.length ? settle[0].t : main.start,
       resting: resting && Math.round(resting),
       avgHr: hr.length ? Math.round(hr.reduce((a, r) => a + r.bpm, 0) / hr.length) : null,
@@ -2900,7 +3019,7 @@ const Sleep = {
       : new Date(n.main.start * 1000).toLocaleDateString([], { weekday: 'long' }) + ' sleep';
     $('sleepSub').textContent = n.cutOff
       ? `⚠︎ Only partly recorded: the downloaded data starts at ${fmtDateTime(n.cutOff)}, so sleep before then is missing (the WHOOP app or an earlier download took it). Until ${fmtTime(n.main.end)}.`
-      : `${night} · ${fmtTime(n.bedtime)} – ${fmtTime(n.main.end)} · from ${this.method}`;
+      : `${night} · ${fmtTime(n.bedtime)} – ${fmtTime(n.main.end)} · ${n.edited ? 'times set by you' : 'from ' + this.method}`;
     const cell = (v, l) => `<div><b>${v ?? '–'}</b><span>${l}</span></div>`;
     $('sleepSummary').innerHTML =
       cell(fmtDur(n.asleep), 'Asleep') + cell(fmtTime(n.main.start), 'Fell asleep') + cell(fmtTime(n.main.end), 'Woke up') +
@@ -3201,8 +3320,8 @@ const ICO_ACT = '<svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 
 const ICO_SLEEP = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 const actRow = (strain, name, detail, from, to, key) => `<div class="act"${key ? ` data-act="${key}"` : ''}><span class="aico">${ICO_ACT}</span>
   <div class="what">${name}<small>${from} – ${to} · ${detail}</small></div><span class="aval">${strain.toFixed(1)}</span>${key ? '<span class="chev">›</span>' : ''}</div>`;
-const sleepRow = (h, m, sub, from, to) => `<div class="act"><span class="aico sleep">${ICO_SLEEP}</span>
-  <div class="what">Sleep<small>${[from && to ? `${from} – ${to}` : '', sub].filter(Boolean).join(' · ')}</small></div><span class="aval sleep">${h}:${String(m).padStart(2, '0')}</span></div>`;
+const sleepRow = (h, m, sub, from, to, day) => `<div class="act"${day ? ` data-act="sleep:${+day}"` : ''}><span class="aico sleep">${ICO_SLEEP}</span>
+  <div class="what">Sleep<small>${[from && to ? `${from} – ${to}` : '', sub].filter(Boolean).join(' · ')}</small></div><span class="aval sleep">${h}:${String(m).padStart(2, '0')}</span>${day ? '<span class="chev">›</span>' : ''}</div>`;
 const noSleepRow = (sub, tap) => `<div class="act${tap ? ' nosleep' : ''}"><span class="aico sleep">${ICO_SLEEP}</span>
   <div class="what">${tap ? 'No sleep yet' : 'No sleep'}<small>${sub}</small></div><span class="aval sleep" style="color:var(--muted)">–</span>${tap ? '<span class="chev">›</span>' : ''}</div>`;
 // Name picked for a detected activity, keyed by its exact start time (Learn also matches it when the start moved).
@@ -3222,7 +3341,8 @@ const Recovery = {
     const nights = store.get('nights', {});
     const key = new Date(n.main.end * 1000).toDateString();
     const hrv = n.recHrv || n.hrv;
-    if (hrv && n.resting) nights[key] = { end: n.main.end, hrv, rhr: n.resting, asleep: n.asleep, need: n.need, eff: n.eff, onset: n.main.start, wake: n.main.end,
+    const whole = n.cutOff && nights[key]?.asleep > n.asleep + 600 && nights[key].onset < n.main.start - 600;   // its start is older than the hours read here: keep the full one
+    if (hrv && n.resting && !whole) nights[key] = { end: n.main.end, hrv, rhr: n.resting, asleep: n.asleep, need: n.need, eff: n.eff, onset: n.main.start, wake: n.main.end,
       resp: n.resp, temp: n.temp && +n.temp, perf: n.perf, deep: n.stageMin.deep, rem: n.stageMin.rem, light: n.stageMin.light };
     const keep = Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90);
     store.set('nights', Object.fromEntries(keep));
@@ -3238,7 +3358,7 @@ const Recovery = {
     const score = this.score(hrv, before, n.perf);
     const col = score >= 67 ? 'var(--green)' : score >= 34 ? 'var(--amber)' : 'var(--red)';
     n.recovery = score;
-    if (nights[key]) { nights[key].rec = score; store.set('nights', Object.fromEntries(Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90))); }
+    if (nights[key] && !whole) { nights[key].rec = score; store.set('nights', Object.fromEntries(Object.entries(nights).sort((a, b) => b[1].end - a[1].end).slice(0, 90))); }
     $('rRecVal').innerHTML = `${score}<small>%</small>`;
     $('rRecArc').style.stroke = col; setArc('rRecArc', score / 100);
     $('rRecAvgArc').style.stroke = col; RingAvg.set('Rec', 'rec', score);
@@ -3254,7 +3374,7 @@ const Home = {
     const n = Sleep.today(), today = new Date().toDateString();
     if (n) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
-      rows.push(sleepRow(h, m, `${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of need`, fmtTime(n.main.start), fmtTime(n.main.end)));
+      rows.push(sleepRow(h, m, `${n.perf ?? Math.min(100, Math.round(n.asleep / 288))}% of need`, fmtTime(n.main.start), fmtTime(n.main.end), new Date().setHours(0, 0, 0, 0)));
     } else if (!Naps.of(new Date()).some(x => Naps.counts(x))) rows.push(noSleepRow(Naps.of(new Date()).length ? 'Tap the nap to confirm it' : Sleep.lastNightShort(), true));
     rows.push(...Naps.of(new Date()).map(x => Naps.row(x)));
     (Day.a?.workouts || []).forEach((w, wi) => rows.push(actRow(w.strain, Learn.name(w),
@@ -3482,7 +3602,7 @@ const View = {
     const rows = [];
     if (n && n.asleep) {
       const h = Math.floor(n.asleep / 3600), m = Math.round(n.asleep % 3600 / 60);
-      rows.push(sleepRow(h, m, perf != null ? perf + '% of need' : '', n.onset ? fmtTime(n.onset) : '', fmtTime(n.wake || n.end)));
+      rows.push(sleepRow(h, m, perf != null ? perf + '% of need' : '', n.onset ? fmtTime(n.onset) : '', fmtTime(n.wake || n.end), n.fromWhoop ? null : new Date(d).setHours(0, 0, 0, 0)));
     } else if (!only) rows.push(noSleepRow('Nothing saved for this day', false));
     rows.push(...naps.map(x => Naps.row(x, only)));
     store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === k).forEach(([x, xi]) => {
@@ -5996,6 +6116,7 @@ const Detail = {
   activityByKey(key) {
     const [kind, idx] = key.split(':'), i = +idx;
     if (kind === 'nap') { Naps.open(i); return; }
+    if (kind === 'sleep') { Sleep.edit(i); return; }
     if (kind === 'auto') {
       const w = Day.a?.workouts?.[i]; if (!w) return;
       this.activity({ w, sport: Learn.name(w), start: w.start, end: w.end, auto: true, pts: (Day.points || []).filter(p => p.t >= w.start && p.t <= w.end) });
@@ -6874,7 +6995,7 @@ async function importHistory(text) {
   await Day.refresh();
 }
 // Backup: the small saved settings (nights, strain days, workouts, journal, alarm, max HR). Raw heart-rate history stays in the browser database and has its own export.
-const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
+const BACKUP_KEYS = ['age', 'sex', 'maxHr', 'workouts', 'nights', 'strainDays', 'alarm', 'journal', 'cycle', 'preg', 'zoneDays', 'autoSport', 'dayWorkouts', 'motionExamples', 'stepField', 'stepScale', 'stepCounter', 'stepWalks', 'stepDays', 'naps', 'shortDays', 'mainSleep', 'sleepEdits', 'liftEx', 'liftUnit', 'liftRest', 'learn', 'fAcct', 'fFriends', 'fPrivacy', 'fLinks', 'fNo'];
 $('backupBtn').onclick = async () => {
   const out = {};
   for (const k of BACKUP_KEYS) { const v = store.get(k, null); if (v !== null) out[k] = v; }
