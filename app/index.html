@@ -645,6 +645,10 @@ body.noscroll{overflow:hidden}
   .fvsc b.lo { color: #5c636a; }
   .fvsc em { font-style: normal; color: #3a4047; font-size: 24px; }
   .fvsn { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .12em; color: #6b7279; font-weight: 700; text-transform: uppercase; margin: 4px 6px 8px; }
+  .fwo .act:first-of-type { border-top: 0; } .fwo .aico { background: color-mix(in srgb, var(--fc) 20%, transparent); } .fwo .act svg { stroke: var(--fc); width: 21px; height: 21px; }
+  .fwo1 { display: flex; align-items: baseline; gap: 5px; color: var(--muted); font-size: 13px; margin-bottom: 4px; } .fwo1 b { color: var(--text); font-size: 20px; font-weight: 800; } .fwo1 span { flex: 1; }
+  .fwob { display: block; height: 6px; border-radius: 3px; background: #1c2024; margin-top: 8px; } .fwob i { display: block; height: 100%; border-radius: 3px; background: var(--fc); }
+  .fwon { font-size: 17px; font-weight: 800; text-align: right; min-width: 58px; } .fwon small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); } .fwk1 { font-size: 11.5px; color: #6b7279; margin-top: 8px; }
   .fvsn span { max-width: 33%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .k-tug2 { width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #16ec8c 0 45%, #3a4047 45% 55%, #ff9f0a 55%); }
   .fwk { width: 100%; display: block; margin-top: 12px; overflow: visible; }
@@ -2543,6 +2547,10 @@ const Sync = {
     await step('updating sleep', () => Sleep.refresh());
     await step('learning from your activities', () => Learn.fill());
     await step('updating today', () => Day.refresh());
+    await step('finding workouts on earlier days', async () => { if (!first) return;
+      for (const d = new Date(Math.max(first * 1000, Date.now() - 7 * 86400e3)); d.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1)) {
+        const k = d.toDateString(); if (store.get('dayWorkouts', {})[k]) continue; const a = await dayActivityFor(d); if (a.minutes) store.set('dayWorkouts', { ...store.get('dayWorkouts', {}), [k]: { workouts: a.workouts, minutes: a.minutes } });
+      } });
     await step('redrawing', () => View.render());   // picks up the invalidation above immediately if a past day is on screen right now
     await step('the max heart rate check', async () => Workout.scanPeakHr());   // only looks at the newly downloaded records
     await step('tidying old raw records', () => Store.pruneBefore('recbytes', Math.floor(Date.now() / 1000) - 3 * 86400));
@@ -3374,6 +3382,11 @@ const sleepRow = (h, m, sub, from, to, day) => `<div class="act"${day ? ` data-a
 const noSleepRow = (sub, tap) => `<div class="act${tap ? ' nosleep' : ''}"><span class="aico sleep">${ICO_SLEEP}</span>
   <div class="what">${tap ? 'No sleep yet' : 'No sleep'}<small>${sub}</small></div><span class="aval sleep" style="color:var(--muted)">–</span>${tap ? '<span class="chev">›</span>' : ''}</div>`;
 // Name picked for a detected activity, keyed by its exact start time (Learn also matches it when the start moved).
+// A picture for each kind of workout, for the friends page.
+const WICO = { weight: '<path d="M4 9v6M7 6.5v11M17 6.500v11M20 9v6M7 12h10"/>', cycl: '<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l4-7h5l3 7M10 9l4 7M14 6h2.5"/>', swim: '<path d="M3 13c1.5 0 1.5 1.3 3 1.300S7.5 13 9 13s1.5 1.3 3 1.3 1.5-1.3 3-1.3 1.5 1.3 3 1.3 1.5-1.3 3-1.300M3 18c1.5 0 1.5 1.3 3 1.300S7.5 18 9 18s1.5 1.3 3 1.3 1.5-1.3 3-1.3 1.5 1.3 3 1.3 1.5-1.3 3-1.300M6 10l5-4 4 4"/><circle cx="17.5" cy="7" r="1.6"/>',
+  run: '<circle cx="14.5" cy="4.5" r="1.8"/><path d="M8 9.500l3.5-2 3.5 2 1.5 2.500H19M11.5 7.800L10.5 13l4 3-1 5M10.5 13L9 17H5"/>', walk: '<circle cx="12.5" cy="4.5" r="1.8"/><path d="M12 8v6l3 3 1 4M12 14l-1.5 3.500L8 21M12 8.500L8.5 11v3M12 8.500l2 3 2.5 1"/>', ball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17M3.5 12h17M6 6c3.5 3.5 3.5 8.5 0 12M18 6c-3.5 3.5-3.5 8.5 0 12"/>',
+  yoga: '<circle cx="12" cy="5" r="1.9"/><path d="M12 9v5M12 10l-5 4M12 10l5 4M5 19c3 0 5-1 7-4 2 3 4 4 7 4z"/>', box: '<path d="M7 13V8.500a3 3 0 0 1 3-3h4.500a3.5 3.5 0 0 1 3.5 3.500v3c0 1.5-1 2-1 3.500H8.500M7 13a2.3 2.3 0 0 1 0-4.500h4M8.5 15.500V19H17v-3.5"/>' };
+const workIcon = n => { const k = Object.entries({ weight: /lift|strength|weight/i, cycl: /cycl|bike/i, swim: /swim/i, run: /run/i, walk: /walk|hik/i, ball: /ball/i, yoga: /yoga/i, box: /box/i }).find(([, r]) => r.test(n))?.[0]; return k ? `<svg viewBox="0 0 24 24">${WICO[k]}</svg>` : ICO_ACT; };
 const autoSportName = start => store.get('autoSport', {})[start] || null;
 
 // Recovery, WHOOP-style: last sleep's HRV and resting heart rate against your own baseline (the
@@ -5769,7 +5782,15 @@ const Friends = {
   fmtCode(c) { return c ? `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}` : '–'; },
   fmtRec(s) { return s.match(/.{1,5}/g).join(' '); },
   // ---- what gets shared ----
-  privacy() { return { rec: true, strain: true, sleep: true, hrv: true, steps: true, ...store.get('fPrivacy', {}) }; },
+  // Your workouts of the last 30 days, newest first: [start, minutes, strain, what it was]. Ones you logged and ones
+  // Wake found, without any you or your examples said were nothing.
+  work() {
+    const own = store.get('workouts', []), dw = store.get('dayWorkouts', {}), from = Date.now() / 1000 - 30 * 86400, out = [];
+    for (const w of own) if (w.start / 1000 >= from) out.push([Math.round(w.start / 1000), w.mins, w.strain, w.sport || 'Workout']);
+    for (const d of Object.values(dw)) { const l = (d?.workouts || []).filter(w => w.start >= from); if (l.length) for (const w of Learn.visible(l)) if (!w.hide || Learn.said(w)) out.push([w.start, Math.round((w.end - w.start) / 60), w.strain, Learn.name(w)]); }
+    return out.filter(x => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 60).map(([t, m, s, n]) => [t, m, +(+s || 0).toFixed(1), String(n).replace(/ \(guess\)$/, '').slice(0, 24)]);
+  },
+  privacy() { return { rec: true, strain: true, sleep: true, hrv: true, steps: true, work: true, ...store.get('fPrivacy', {}) }; },
   ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
   stats() {
     const p = this.privacy(), nights = Short.nights(), sd = store.get('strainDays', {}), st = store.get('stepDays', {});
@@ -5784,6 +5805,7 @@ const Friends = {
     if (p.sleep) { out.sleep = hrs(n); out.sleepWeek = k.map(x => hrs(nights[x])); }
     if (p.hrv) { out.hrv = n?.hrv ?? null; out.rhr = n?.rhr ?? null; }
     if (p.steps) out.steps = st[k[6]]?.n ?? null;
+    out.work = p.work ? this.work() : null;   // null: not shared
     // Averages for the weekly and monthly view, each with how many days it's made of. Strain and steps stop at
     // yesterday, as today's are still going up.
     const mean = (days, f, from) => { const v = []; for (let i = from; i < from + days; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = f(d.toDateString()); if (x != null && isFinite(x)) v.push(+x); } return v.length ? [+(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2), v.length] : null; };
@@ -5899,6 +5921,7 @@ const Friends = {
     for (const k of ['rec', 'strain', 'sleep', 'hrv', 'rhr', 'steps']) if (s && k in s) out[k] = num(s[k]);
     if (Number.isInteger(s?.tz) && Math.abs(s.tz) <= 840) out.tz = s.tz; if (Number.isInteger(s?.own) && s.own >= 0 && s.own <= 4) out.own = s.own;
     if (s?.avg && typeof s.avg === 'object') { out.avg = {}; for (const [q, max] of [['w', 7], ['m', 30]]) { out.avg[q] = {}; for (const k of ['rec', 'strain', 'sleep', 'hrv', 'rhr', 'steps']) { const x = s.avg[q]?.[k]; if (Array.isArray(x) && num(x[0]) != null && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= max) out.avg[q][k] = [x[0], x[1]]; } } }
+    if (s && 'work' in s) out.work = Array.isArray(s.work) ? s.work.slice(0, 60).filter(x => Array.isArray(x) && num(x[0]) > 0 && x[0] < Date.now() / 1000 + 86400 && num(x[1]) > 0 && x[1] <= 1440 && num(x[2]) != null && x[2] >= 0 && x[2] <= 21 && typeof x[3] === 'string' && x[3].trim()).map(x => [x[0], Math.round(x[1]), x[2], x[3].slice(0, 24)]) : null;
     for (const k of ['recWeek', 'strainWeek', 'sleepWeek']) if (Array.isArray(s?.[k])) out[k] = [...Array(7)].map((_, i) => num(s[k][i]));
     return out;
   },
@@ -6036,6 +6059,21 @@ const Friends = {
     $('fKey').textContent = solo ? '' : !have.length ? D ? 'Nobody has a number for this yet today. It fills in after a sync.' : `Nobody has a number for this in the last ${span}.` : `Ring = ${D ? `today's ${word}` : `average ${word}${m === 'steps' ? ' a day' : ''} over the last ${span}${m === 'strain' || m === 'steps' ? ', up to yesterday' : ''}`}; a full ring is the top of the scale. Highest first. Tap anyone to compare.`;
     document.querySelectorAll('#fPod .fpc, #fList .flr').forEach(el => el.onclick = () => { const p = list.find(x => x.id === el.dataset.id); if (p && !p.me) this.compare(p); else if (p) this.addPage(); });
   },
+  // What they trained, under the score card: each workout for a day or a week, or how much of each kind for a month.
+  workCard(f, fc) {
+    if (!f.pk || !f.at) return ''; const F = this.esc(f.name), l = f.stats?.work, card = b => `<div class="card fwo" style="--fc:${fc}"><h2>${F}'s workouts</h2>${b}</div>`, say = t => card(`<div class="fine">${t}</div>`);
+    if (l === undefined) return say(`These show after ${F} opens Wake again.`); if (!l) return say(`${F} doesn't share workouts.`);
+    // Days and times as they are where your friend lives.
+    const sh = ((f.stats.tz ?? -new Date().getTimezoneOffset()) + new Date().getTimezoneOffset()) * 60, now = this.theirDay(f), at = x => new Date((x[0] + sh) * 1000), ago = x => Math.round((new Date(now).setHours(12, 0, 0, 0) - at(x).setHours(12, 0, 0, 0)) / 86400e3);
+    const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + m % 60 + 'm' : ''}`, name = x => ago(x) < 1 ? '' : ago(x) === 1 ? 'Yesterday' : ago(x) < 7 ? at(x).toLocaleDateString([], { weekday: 'long' }) : at(x).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const row = x => `<div class="act"><span class="aico">${workIcon(x[3])}</span><div class="what">${this.esc(x[3])}<small>${[name(x), fmtTime(x[0] + sh), dur(x[1])].filter(Boolean).join(' · ')}</small></div><span class="aval">${x[2].toFixed(1)}</span></div>`, key = '<div class="fwk1">Blue number = strain</div>';
+    if (this.per === 'd') { const t = l.filter(x => ago(x) === 0); if (t.length) return card(t.map(row).join('') + key); return card(`<div class="fine">No workouts yet today.${l.length ? ' Their last one:' : ''}</div>${l.length ? row(l[0]) + key : ''}`); }
+    const days = this.per === 'w' ? 7 : 30, r = l.filter(x => ago(x) < days); if (!r.length) return say(`No workouts in the last ${days} days.`);
+    const mins = r.reduce((a, x) => a + x[1], 0), top = `<div class="fwo1"><b>${r.length}</b> workout${r.length > 1 ? 's' : ''}<span></span><b>${dur(mins)}</b> in total</div>`;
+    if (days === 7) return card(top + r.slice(0, 7).map(row).join('') + (r.length > 7 ? `<div class="fine" style="margin-top:8px">and ${r.length - 7} more</div>` : '') + key);
+    const by = {}; for (const x of r) { const o = by[x[3]] ||= { n: 0, m: 0 }; o.n++; o.m += x[1]; } const g = Object.entries(by).sort((a, b) => b[1].m - a[1].m), max = g[0][1].m;
+    return card(top + g.slice(0, 6).map(([n, o]) => `<div class="act"><span class="aico">${workIcon(n)}</span><div class="what">${this.esc(n)}<i class="fwob"><i style="width:${Math.max(4, o.m / max * 100)}%"></i></i></div><span class="fwon">${o.n}×<small>${dur(o.m)}</small></span></div>`).join('') + '<div class="fwk1">Longer bar = more time</div>');
+  },
   compare(f) {
     const mine = this.mine(), F = this.esc(f.name);
     const rows = [['Recovery', 'rec', 1], ['Strain', 'strain', 0], ['Sleep', 'sleep', 1], ['HRV', 'hrv', 1], ['Resting HR', 'rhr', -1], ['Steps', 'steps', 1]];
@@ -6059,7 +6097,7 @@ const Friends = {
     Detail.open(`You vs ${f.name}`, `<div class="sexseg fper" id="fPer2"></div><div class="card"><div class="fvs">${this.avatar(mine, 52)}<div class="fvsc"><b class="${wy < wf ? 'lo' : ''}">${wy}</b><em>–</em><b class="${wf < wy ? 'lo' : ''}">${wf}</b></div>${this.avatar(f, 52)}</div>
       <div class="fvsn"><span>You</span><span>${!f.at ? 'No update yet' : this.per === 'w' ? '7-day avg' : this.per === 'm' ? '30-day avg' : this.today(f) ? 'Today' : 'Not updated today'}</span><span>${F}</span></div>${html}
       <div class="hx-key"><span><i class="k-tug2"></i>Bar points at whoever's ahead. Grey = strain, where neither is better.</span></div></div>
-      ${f.pk ? `<button id="fMsgGo">Message ${F}</button>` : ''}${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
+      ${this.workCard(f, fc)}${f.pk ? `<button id="fMsgGo">Message ${F}</button>` : ''}${week}<button class="danger" id="fRemove">${f.pk ? `Remove ${F} as a friend` : 'Cancel this request'}</button>`, () => {
       this.perSeg($('fPer2'), () => this.compare(f)); if ($('fMsgGo')) $('fMsgGo').onclick = () => Chat.open(f.code);
       $('fRemove').onclick = async () => { if (!confirm(f.pk ? `Remove ${f.name}? You'll both stop seeing each other's numbers, and your chat is deleted. To reconnect later, add their code again.` : 'Cancel this request?')) return;
         await this.remove(f.code); Detail.close(); this.render(); Account.render(); };
@@ -6080,8 +6118,8 @@ const Friends = {
       <div class="card"><h2>Add by code</h2><div class="finp"><input id="fCodeIn" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XX"><button id="fAddGo">Add</button></div><div class="fine" id="fAddMsg"></div>
       ${pend.map(f => `<div class="fpend">${this.avatar(f, 32)}<div class="fln"><b>${f.pk ? this.esc(f.name) : this.fmtCode(f.code)}</b><small>${f.pk ? 'Connected · waiting for their first update' : 'Waiting for them to accept'}</small></div><span class="fdot"></span></div>`).join('')}</div>
       <div class="card"><h2>How updates travel</h2><div class="fine">When your app opens or syncs, it scrambles your numbers on this phone, separately for each friend, and posts them to several free public relays (Nostr). Only that friend's app can unscramble them. Messages travel the same way. The relays can't read any of it, and there's no server of ours to keep running.</div></div>
-      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers, your last 7 days of recovery, strain and sleep, and your 7-day and 30-day averages. Only friends you've accepted see these.</div>
-      ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}</div>`, () => {
+      <div class="card"><h2>What friends can see</h2><div class="fine">Today's summary numbers, your last 7 days of recovery, strain and sleep, your 7-day and 30-day averages, and your workouts of the last 30 days. Only friends you've accepted see these.</div>
+      ${sw('rec', 'Recovery')}${sw('strain', 'Strain')}${sw('sleep', 'Sleep')}${sw('hrv', 'HRV and resting HR')}${sw('steps', 'Steps')}${sw('work', 'Workouts')}</div>`, () => {
       $('fShare').onclick = () => this.share();
       $('fAddGo').onclick = async () => { $('fAddMsg').textContent = 'Adding…'; $('fAddGo').disabled = true;
         try { const on = await this.add($('fCodeIn').value); this.render(); Account.render(); this.addPage(); $('fAddMsg').textContent = on ? 'You\'re connected.' : 'Request sent. They\'ll see it in their Friends tab.'; }
