@@ -1771,19 +1771,38 @@ const Store = (() => {
           d.createObjectStore('recbytes', { keyPath: 't' }).createIndex('t', 't');
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => { const d = open = req.result; d.onclose = () => { if (open === d) { open = null; dbp = null; } }; resolve(d); };
+      req.onerror = () => { dbp = null; reject(req.error); };
     });
     return dbp;
   }
-  async function add(store, value) {
-    try {
-      const d = await db();
-      d.transaction(store, 'readwrite').objectStore(store).add(value);
-    } catch (e) { log('Could not save: ' + e.message); }
+  // Live readings come every second. One save writes about 32 KB of working files however small it is, so they're
+  // saved 30 seconds at a time, and straight away when the app leaves the screen or something wants to read them.
+  // The strap keeps its own copy of every second, so nothing is lost for good if the phone stops the app in between.
+  let queue = [], queuedAt = 0, saving = null, tidied = Date.now();
+  function add(store, value) { if (!queue.length) { queuedAt = Date.now(); setTimeout(flush, 30000); } queue.push([store, value]); if (Date.now() - queuedAt >= 30000) flush(); }
+  async function flush() {
+    if (saving) await saving; if (!queue.length) return; const q = queue; queue = [];
+    await (saving = (async () => {
+      try {
+        const d = await db();
+        await new Promise((resolve, reject) => {
+          const tx = d.transaction([...new Set(q.map(x => x[0]))], 'readwrite'); for (const [n, v] of q) tx.objectStore(n).add(v);
+          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('save aborted'));
+        });
+      } catch (e) { queue = [...q, ...queue].slice(-5000); queuedAt = Date.now(); log('Could not save: ' + e.message); }
+    })()); saving = null;
+    if (Date.now() - tidied > 10 * 60e3) tidy();
   }
+  // Closing the saved data makes the phone fold its working files (the "-wal" file) into the main one and remove them.
+  // They could pile up for as long as the app stayed open. Saves and reads already running finish first, and the next one opens it again.
+  let open = null;
+  function tidy() { tidied = Date.now(); if (!open) return; const d = open; open = null; dbp = null; d.close(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush().then(() => { if (document.hidden) tidy(); }); });
+  setInterval(() => { if (Date.now() - tidied > 10 * 60e3) tidy(); }, 60e3);
+  const live = async store => { if (store === 'samples' || store === 'raw') await flush(); };
   async function since(store, t0, t1 = Infinity) {
-    const d = await db();
+    await live(store); const d = await db();
     return new Promise((resolve, reject) => {
       const range = t1 === Infinity ? IDBKeyRange.lowerBound(t0) : IDBKeyRange.bound(t0, t1);
       const req = d.transaction(store).objectStore(store).index('t').getAll(range);   // in time order; many times faster than stepping a cursor
@@ -1794,7 +1813,7 @@ const Store = (() => {
   // The first record in time order (dir 'next') or the last ('prev'), ignoring rows with no time.
   // One cursor step, so it's instant however much history is stored.
   async function edge(store, dir) {
-    const d = await db();
+    await live(store); const d = await db();
     return new Promise((resolve, reject) => {
       const req = d.transaction(store).objectStore(store).index('t').openCursor(IDBKeyRange.lowerBound(1), dir);
       req.onsuccess = () => resolve(req.result ? req.result.value : null);
@@ -1802,7 +1821,7 @@ const Store = (() => {
     });
   }
   async function clear() {
-    const d = await db();
+    queue = []; if (saving) await saving; const d = await db();
     const tx = d.transaction(['samples', 'raw', 'history', 'recbytes'], 'readwrite');
     tx.objectStore('recbytes').clear();
     tx.objectStore('samples').clear();
@@ -1845,14 +1864,14 @@ const Store = (() => {
   }
   // How many rows, and a few of them spread over the whole time (for working out sizes). Only reads.
   async function count(store, range) {
-    const d = await db(), os = d.transaction(store).objectStore(store);
+    await live(store); const d = await db(), os = d.transaction(store).objectStore(store);
     return new Promise((res, rej) => { const q = range ? os.index('t').count(range) : os.count(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   }
   async function some(store, range, n) {
-    const d = await db(), ix = d.transaction(store).objectStore(store).index('t');
+    await live(store); const d = await db(), ix = d.transaction(store).objectStore(store).index('t');
     return new Promise((res, rej) => { const q = ix.getAll(range, n); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   }
-  return { add, since, edge, clear, putAll, putMany, pruneBefore, count, some };
+  return { add, flush, tidy, since, edge, clear, putAll, putMany, pruneBefore, count, some };
 })();
 
 // ---------- page state ----------
