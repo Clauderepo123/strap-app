@@ -284,6 +284,7 @@ body.noscroll{overflow:hidden}
 .chip.ok{color:var(--green)}.chip.out{color:var(--orange)}
 .dash{display:grid;gap:10px}
 .dashrow{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:18px 16px;border:0;border-radius:16px;background:var(--card);color:var(--text);font-size:14px;letter-spacing:.1em;font-weight:800;text-transform:uppercase;text-align:left}
+.dashrow small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}.dashrow span{text-align:left}.dsub~.dashrow+.dashrow{margin-top:8px}
 .dashrow em{font-style:normal;font-size:22px;color:var(--muted)}
 .act[data-act]{cursor:pointer}
 .tn-row>div{min-width:0}
@@ -2548,8 +2549,8 @@ const Sync = {
     };
     await step('updating sleep', () => Sleep.refresh());
     await step('learning from your activities', () => Learn.fill());
-    await step('the running workout', () => Workout.check());
-    await step('updating today', () => Day.refresh());
+    await step('the running workout', async () => { await Workout.check(); await Workout.trimAll(); });
+    await step('updating today', async () => { await Day.refresh(); if (!Workout.w) await Workout.joinAll(); });
     await step('finding workouts on earlier days', async () => { if (!first) return;
       for (const d = new Date(Math.max(first * 1000, Date.now() - 7 * 86400e3)); d.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1)) {
         const k = d.toDateString(); if (store.get('dayWorkouts', {})[k]) continue; const a = await dayActivityFor(d); if (a.minutes) store.set('dayWorkouts', { ...store.get('dayWorkouts', {}), [k]: { workouts: a.workouts, minutes: a.minutes } });
@@ -3446,7 +3447,7 @@ const Home = {
       Learn.hint(w) || `${Math.round((w.end - w.start) / 60)} min · avg ${w.avg}`, fmtTime(w.start), fmtTime(w.end), 'auto:' + wi)));
     for (const [x, xi] of store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === today)) {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}${x.gap ? ` · ${x.gap} min rest` : ''}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
+      rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins - (x.gap || 0)} min · avg ${x.avg}${x.gap ? ` · ${x.gap} min rest` : ''}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
     }
     if (Day.left && !Learn.showAll) rows.push(`<button class="link lnh" id="showLeft">${Day.left} left out as not an activity · Show</button>`);
     $('homeActs').innerHTML = rows.join('');
@@ -3672,7 +3673,7 @@ const View = {
     rows.push(...naps.map(x => Naps.row(x, only)));
     store.get('workouts', []).map((x, i) => [x, i]).filter(([x]) => new Date(x.start).toDateString() === k).forEach(([x, xi]) => {
       const f = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins} min · avg ${x.avg}${x.gap ? ` · ${x.gap} min rest` : ''}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
+      rows.push(actRow(x.strain, x.sport || 'Workout', `${x.mins - (x.gap || 0)} min · avg ${x.avg}${x.gap ? ` · ${x.gap} min rest` : ''}`, f(x.start), f(x.start + x.mins * 60000), 'w:' + xi));
     });
     const av = { sleep: RingAvg.of('sleep', d), rec: RingAvg.of('rec', d), strain: RingAvg.of('strain', d) };
     $('pastDay').innerHTML = `<div class="rings">${this.ring('Sleep', pct(perf), (perf || 0) / 100, 'var(--sleep)', n && n.asleep ? fmtDur(n.asleep) : fill ? fill.sub : only ? 'confirm your sleep' : '', av.sleep / 100, RingAvg.label('sleep', perf, av.sleep))
@@ -4826,7 +4827,7 @@ const Workout = {
     $('workoutBtn').onclick = () => this.w ? this.end() : $('sportSel').value === 'Weightlifting' ? Lift.begin() : this.start();
     this.w = store.get('workout', null);     // resume after a reload
     if (this.w) { this.old = this.w.curve; this.slim(this.w); this.keep(); }
-    setTimeout(() => this.check(), 2500); setInterval(() => { if (!document.hidden) this.check(); }, 5 * 60e3);
+    setTimeout(async () => { await this.check(); await this.trimAll(); await Day.latest; if (!this.w) await this.joinAll(); }, 2500); setInterval(() => { if (!document.hidden) this.check(); }, 5 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.keep(); else setTimeout(() => this.check(), 3000); });
     $('liftBtn').onclick = () => { if (!Workout.w && !S.device?.gatt.connected) { alert('Connect to the strap first.'); return; } Lift.begin(); };
     this.showRange(); this.render(); this.showHistory();
@@ -4865,8 +4866,10 @@ const Workout = {
   slim(w) { while (w.curve?.length > 400) { w.curve = w.curve.filter((_, i) => i % 2 === 0); w.step = (w.step || 10) * 2; } },
 
   // ---- ending by itself ----
-  // A workout ends once your heart rate has been calm for 45 minutes, at the moment it settled. Get going again
-  // within 2 hours of that (5 of 7 minutes clearly up) and it carries on, with the rest in between counted as rest.
+  // A workout ends at the moment your heart rate settled, once it has been mostly calm for about 45 minutes. "Calm" is
+  // measured against this workout's own level, and walking about in between doesn't keep it going: each minute at that
+  // level counts up, each minute below counts down. Train again within 90 minutes (7 of 10 minutes near the same level,
+  // 15 minutes in all; once by itself, any number of times by tapping Start) and it's the same workout, with the rest in between counted as rest.
   // Logging a set or tapping Start again always counts as going (w.marks).
   // Goes by minutes that have heart rate, so time the phone or strap missed never counts as calm.
   span(w, pts) {
@@ -4874,13 +4877,19 @@ const Workout = {
     const mins = [...m].sort((a, b) => a[0] - b[0]).map(([k, l]) => [k, l.sort((a, b) => a - b)[l.length >> 1]]), k0 = Math.floor(w.start / 60e3), lvl = x => w.rest + x * (w.maxHr - w.rest);
     const marks = new Set((w.marks || []).map(t => Math.floor(t / 60e3))); for (const k of marks) if (!m.has(k)) mins.push([k, 0]); mins.sort((a, b) => a[0] - b[0]);
     const go = (up, calmMax) => {
-      let hot = k0, calm = 0, any = false, over = false, win = []; const gaps = [];
+      const first = mins.map(x => x[1]).filter(b => b >= lvl(up)).slice(0, 45).sort((a, b) => a - b), ref = first.length ? first[first.length >> 1] : 0;
+      const bar = Math.max(lvl(up), Math.min(w.rest + .7 * (ref - w.rest), lvl(.42))), hard = Math.max(lvl(Math.max(up, .4)), w.rest + .88 * (ref - w.rest));
+      let hot = k0, sc = 0, peak = 0, calm = 0, any = false, over = false, joined = false, win = [], seg = null; const gaps = [];
       for (const [k, b] of mins) {
-        if (marks.has(k)) { if (over) { gaps.push([hot, k]); over = false; win = []; } hot = k + 1; calm = 0; any = true; continue; }
-        win.push([k, b]); win = win.filter(x => x[0] > k - 7);
-        if (over) { if (k - hot > 120 + 7) break;
-          const v = win.filter(x => x[0] > hot && x[1] >= lvl(Math.max(up, .4))); if (v.length >= 5) { gaps.push([hot, v[0][0]]); hot = k + 1; calm = 0; over = false; } continue; }
-        if (b >= lvl(up) && win.filter(x => x[0] > k - 5 && x[1] >= lvl(up)).length >= 3) { hot = k + 1; calm = 0; any = true; } else if (++calm >= calmMax) over = true;
+        if (marks.has(k)) { if (over) { gaps.push([hot, k]); over = false; seg = null; win = []; } if (seg) seg.keep = true; hot = k + 1; sc = peak; calm = 0; any = true; continue; }
+        win.push([k, b]); win = win.filter(x => x[0] > k - 10);
+        if (over && k - hot > 90 + 10) break;
+        const v = win.filter(x => x[1] >= hard && (!over || x[0] > hot)), solid = v.length >= 7;
+        if (over) { if (solid && !joined) { joined = true; seg = { was: hot, on: v.length }; gaps.push([hot, v[0][0]]); hot = k + 1; sc = peak = calm = 0; over = false; } continue; }
+        const on = b >= bar && win.filter(x => x[0] > k - 5 && x[1] >= bar).length >= 3;
+        if (on) { if (!any) sc = peak = 0; any = true; calm = 0; sc++; if (seg) seg.on++; } else { calm++; if (any) sc--; }
+        if (on && (sc >= peak || (solid && v[0][0] - hot < 30))) { peak = sc = Math.max(sc, peak); hot = k + 1; }
+        if (calm >= calmMax || peak - sc >= calmMax) { over = true; if (seg && seg.on < 15 && !seg.keep) { gaps.pop(); hot = seg.was; joined = false; } seg = null; win = []; if (k - hot > 90 + 10) break; }
       }
       return { any, over, hot, gaps };
     };
@@ -4898,7 +4907,7 @@ const Workout = {
   // Puts a finished workout in the list, or updates the one that started at the same time.
   put(w, end, gaps, pts, lift, auto) {
     const inn = pts.filter(p => p.t * 1000 >= w.start && p.t * 1000 <= end), on = inn.filter(p => !gaps.some(([a, b]) => p.t * 1000 > a && p.t * 1000 < b)), s = Detail.summarize(on), n = on.length, step = Math.max(1, Math.ceil(inn.length / 120)), gap = Math.round(gaps.reduce((a, [x, y]) => a + y - x, 0) / 60e3);
-    const x = { start: w.start, mins: Math.max(1, Math.round((end - w.start) / 60e3)), strain: +s.strain.toFixed(1), avg: n ? s.avg : '–', max: n ? s.max : '–', sport: w.sport || 'Workout', ...(gap && { gap }), ...(lift && { lift }), auto, curve: inn.filter((_, i) => i % step === 0).map(p => [Math.round(p.t - w.start / 1000), p.bpm]) };
+    const x = { start: w.start, mins: Math.max(1, Math.round((end - w.start) / 60e3)), strain: +s.strain.toFixed(1), avg: n ? s.avg : '–', max: n ? s.max : '–', sport: w.sport || 'Workout', ...(gap && { gap, gaps }), ...(lift && { lift }), auto, curve: inn.filter((_, i) => i % step === 0).map(p => [Math.round(p.t - w.start / 1000), p.bpm]) };
     store.set('workouts', [x, ...store.get('workouts', []).filter(o => o.start !== w.start)].sort((a, b) => b.start - a.start).slice(0, 40)); if (x.mins > 5) Learn.teach(w.start / 1000, end / 1000, x.sport, 'own'); return x;
   },
   // One at a time; data that arrives while a check is running gets a check of its own after it.
@@ -4938,14 +4947,78 @@ const Workout = {
     log('Started again: added on to the same workout.'); this.render(); Day.refresh(); return true;
   },
   trimpFor(st) { let a = 0, b = 5000; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (Whoop.strain(m) < st) a = m; else b = m; } return a; },
+  // A saved workout that ran on long after your heart rate settled gets cut back to when you stopped (was = its old length).
+  async trim(x) {
+    const old = x.start + x.mins * 60e3, w = { start: x.start, sport: x.sport, rest: this.restHr(), maxHr: this.maxHr(), marks: x.marks }; if (x.auto === 2 || x.solo || x.mins < 50) return false;
+    const pts = await this.points(x.start, Math.min(old, x.start + 24 * 3600e3), (x.curve || []).map(([o, b]) => [x.start + o * 1000, b])); if (pts.length < 600) return false;
+    const r = this.span(w, pts); if (!r.over || old - r.end < 45 * 60e3) return false;
+    const y = this.put(w, r.end, r.gaps, pts, x.lift, 1); y.was = x.mins; y.parts = [x]; store.set('workouts', store.get('workouts', []).map(o => o.start === y.start ? y : o)); log(`Workout of ${fmtDateTime(x.start / 1000)} was saved as ${x.mins} min; you stopped after ${y.mins}.`); return true;
+  },
+  // Once for every long one saved by an older version, and after each sync for the last 3 days (End tapped late, strap data came in after).
+  async trimAll() {
+    const first = !store.get('trimmed', 0); let n = 0; for (const x of store.get('workouts', [])) if (first && x.mins > 120 || !x.auto && Date.now() - x.start < 3 * 864e5) try { if (await this.trim(x)) n++; } catch (e) { log('Checking an old workout failed: ' + e.message); return; }
+    if (first) store.set('trimmed', 1); if (n) { this.showHistory(); await Day.refresh(); View.render(); }
+  },
+  // ---- two that were really one ----
+  // Saved workouts and detected activities on screen, as { id, s, e, x | w }.
+  all() {
+    const out = store.get('workouts', []).map(x => ({ id: 'w' + x.start, s: x.start, e: x.start + x.mins * 60e3, x }));
+    for (const w of [...(Day.a?.workouts || []), ...(View.pastActivity?.workouts || [])]) { const id = 'a' + w.start; if (!out.some(o => o.id === id)) out.push({ id, s: w.start * 1000, e: w.end * 1000, w }); }
+    return out;
+  },
+  near(id) { const l = this.all(), me = l.find(o => o.id === id); return me ? l.filter(o => o !== me && Math.max(o.s, me.s) - Math.min(o.e, me.e) <= 3 * 3600e3).sort((a, b) => a.s - b.s).slice(0, 4) : []; },
+  title: o => o.x ? o.x.sport || 'Workout' : Learn.name(o.w).replace(/ \(guess\)$/, ''),
+  // The pieces of one session: each at most 15 minutes from the next.
+  group(id) { const l = this.all().sort((a, b) => a.s - b.s), out = []; let end = 0; for (const o of l) { if (o.s - end > 15 * 60e3) { if (out.some(v => v.id === id)) break; out.length = 0; } out.push(o); end = Math.max(end, o.e); } return out.some(v => v.id === id) ? out : []; },
+  async joinGroup(id) {
+    const g = this.group(id); let y = null; for (let i = 1; i < g.length; i++) y = await this.join(i === 1 ? g[0] : { id: 'w' + y.start, s: y.start, e: y.start + y.mins * 60e3, x: y }, g[i]); return y;
+  },
+  rows(id) {
+    const g = this.group(id), x = store.get('workouts', []).find(o => 'w' + o.start === id);
+    return (g.length > 2 ? `<button class="dashrow" id="wkAll"><span>Join all ${g.length} into one workout<small>${fmtTime(g[0].s / 1000)} to ${fmtTime(Math.max(...g.map(o => o.e)) / 1000)}</small></span><em>+</em></button>` : '') + this.near(id).map(o => `<button class="dashrow" data-join="${o.id}"><span>Join with ${this.title(o)}<small>${fmtTime(o.s / 1000)} to ${fmtTime(o.e / 1000)}</small></span><em>+</em></button>`).join('') + (x?.parts ? `<button class="dashrow" id="wkSplit"><span>${x.was ? 'Undo: back to ' + x.was + ' min' : 'Undo join'}</span><em>›</em></button>` : '');
+  },
+  wire(id) {
+    document.querySelectorAll('#detail [data-join]').forEach(b => { b.onclick = async () => { b.disabled = true; const l = this.all(), y = await this.join(l.find(o => o.id === id), l.find(o => o.id === b.dataset.join)); if (y) this.show(y.start); }; });
+    if ($('wkAll')) $('wkAll').onclick = async () => { $('wkAll').disabled = true; const y = await this.joinGroup(id); if (y) this.show(y.start); };
+    if ($('wkSplit')) $('wkSplit').onclick = () => this.split(+id.slice(1));
+  },
+  show(start) { const i = store.get('workouts', []).findIndex(o => o.start === start); if (i >= 0) Detail.activityByKey('w:' + i); },
+  // One workout from the start of the first to the end of the last. Your own name and sets are kept; more than 15 minutes in between is rest.
+  // parts holds what was saved before, so it can be split again.
+  async join(a, b) {
+    if (!a || !b) return null; if (b.s < a.s) [a, b] = [b, a]; const start = a.s, end = Math.max(a.e, b.e), own = [a, b].filter(o => o.x).sort((p, q) => (q.e - q.s) - (p.e - p.s));
+    const named = own.find(o => o.x.lift) || own.find(o => !Learn.VAGUE.includes(o.x.sport)) || own[0], sport = named ? named.x.sport : this.title((a.e - a.s) >= (b.e - b.s) ? a : b);
+    const gaps = [...own.flatMap(o => o.x.gaps || []), ...(b.s - a.e > 15 * 60e3 ? [[a.e, b.s]] : [])].sort((p, q) => p[0] - q[0]), lifts = [a, b].filter(o => o.x?.lift).map(o => o.x.lift), ex = [];
+    for (const l of lifts) for (const e of l.ex) { const k = l.unit === lifts[0].unit ? 1 : l.unit === 'kg' ? 2.20462 : 1 / 2.20462, sets = e.sets.map(q => k === 1 ? q : { ...q, kg: Math.round(q.kg * k * 10) / 10 }), same = ex.find(v => v.name === e.name); if (same) same.sets.push(...sets); else ex.push({ ...e, sets: [...sets] }); }
+    const pts = await this.points(start, end, own.flatMap(o => (o.x.curve || []).map(([t, v]) => [o.x.start + t * 1000, v]))), y = this.put({ start, sport }, end, gaps, pts, ex.length ? { unit: lifts[0].unit, ex } : null, 2);
+    y.parts = own.flatMap(o => o.x.parts || [o.x]); store.set('workouts', [y, ...store.get('workouts', []).filter(o => o.start !== y.start && !own.some(p => p.x.start === o.start))].sort((p, q) => q.start - p.start).slice(0, 40));
+    log(`Joined two workouts: ${y.sport}, ${y.mins - (y.gap || 0)} min.`); this.showHistory(); await Day.refresh(); await View.render(); return y;
+  },
+  async split(start) {
+    const l = store.get('workouts', []), x = l.find(o => o.start === start); if (!x?.parts) return;
+    store.set('workouts', [...x.parts.map(p => ({ ...p, solo: 1 })), ...l.filter(o => o !== x)].sort((p, q) => q.start - p.start).slice(0, 40));
+    const d = Learn.data(); d.ex = d.ex.filter(e => e.s !== Math.round(start / 1000) || e.src !== 'own'); Learn.save(d); for (const p of x.parts) if (p.mins > 5) Learn.teach(p.start / 1000, p.start / 1000 + p.mins * 60, p.sport, 'own');
+    log('Split the workout again.'); Detail.close(); this.showHistory(); await Day.refresh(); View.render();
+  },
+  // By itself: you logged a part (sets, say) of a longer session that Wake spotted, maybe cut up by breaks. Weights and
+  // unnamed workouts take in what's within 15 minutes; a named sport like a run only what it overlaps.
+  async joinAll() {
+    for (let n = 0; n < 12; n++) {
+      const l = this.all(), own = l.filter(o => o.x && Date.now() - o.s < 3 * 864e5 && !o.x.solo && (o.x.auto !== 2 || o.x.parts)); let hit = null;
+      for (const o of own) { const wide = o.x.lift || o.x.sport === 'Weightlifting' || Learn.VAGUE.includes(o.x.sport);
+        for (const w of l) { if (!w.w || hit || !(w.s < o.s - 180e3 || w.e > o.e + 180e3)) continue; const said = Learn.said(w.w), over = Math.min(o.e, w.e) - Math.max(o.s, w.s);
+          if ((!said || said === o.x.sport) && (over >= (o.e - o.s) / 2 || wide && over >= -15 * 60e3)) hit = [o, w]; } }
+      if (!hit || !await this.join(...hit)) return;
+    }
+  },
   // Put right when a workout that ended by itself really ended.
   fix(start) {
     const x = store.get('workouts', []).find(o => o.start === start); if (!x) return; const d = new Date(start + x.mins * 60e3), shut = () => $('wkLeft').classList.add('hidden');
-    $('wkLeftP').textContent = `${x.sport}, started at ${fmtTime(start / 1000)}. Wake ended it when your heart rate settled.`; $('wkLeftT').value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; $('wkLeftM').textContent = ''; $('wkLeft').classList.remove('hidden');
+    $('wkLeftP').textContent = `${x.sport}, started at ${fmtTime(start / 1000)}. ${x.auto === 1 ? 'Wake ended it when your heart rate settled.' : ''}`; $('wkLeftT').value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; $('wkLeftM').textContent = ''; $('wkLeft').classList.remove('hidden');
     const done = async () => { store.set('workoutTail', null); shut(); Detail.close(); this.showHistory(); await Day.refresh(); View.render(); };
     $('wkLeftEnd').onclick = async () => { const [h, m] = $('wkLeftT').value.split(':').map(Number), e = new Date(start); e.setHours(h, m, 0, 0); if (e <= start) e.setDate(e.getDate() + 1);
       if (!(e > start) || e > Date.now() + 60e3) { $('wkLeftM').textContent = 'That time hasn\'t happened yet.'; return; }
-      const pts = await this.points(start, +e, x.curve.map(([o, b]) => [start + o * 1000, b])); this.put(x, +e, [], pts, x.lift, 2); done(); };
+      const pts = await this.points(start, +e, x.curve.map(([o, b]) => [start + o * 1000, b])); this.put(x, +e, (x.gaps || []).filter(g => g[1] < +e), pts, x.lift, 2); done(); };
     $('wkLeftGo').onclick = shut;
     $('wkLeftDel').onclick = () => { if (!confirm('Delete this workout? Your heart rate history stays.')) return; store.set('workouts', store.get('workouts', []).filter(o => o.start !== start)); done(); };
   },
@@ -4958,10 +5031,11 @@ const Workout = {
     if (w.n || lift) {
       const done = { start: w.start, mins: Math.round((Date.now() - w.start) / 60000), strain: +Whoop.strain(w.trimp).toFixed(1),
         avg: w.n ? Math.round(w.sum / w.n) : '–', max: w.max || '–', sport: w.sport || 'Workout', ...(w.gap && { gap: w.gap }), ...(lift && { lift }),
-        curve: (w.curve || []).filter((_, i, a) => a.length <= 120 || i % Math.ceil(a.length / 120) === 0).map(([t, b]) => [Math.round((t - w.start) / 1000), b]) };
+        ...(w.marks && { marks: w.marks }), curve: (w.curve || []).filter((_, i, a) => a.length <= 120 || i % Math.ceil(a.length / 120) === 0).map(([t, b]) => [Math.round((t - w.start) / 1000), b]) };
       const hist = store.get('workouts', []);
       hist.unshift(done);
       store.set('workouts', hist.slice(0, 40));
+      if (Date.now() - w.start > 50 * 60e3) this.trim(done).then(y => { if (y) { this.showHistory(); Day.refresh(); View.render(); } }).catch(() => {});
       if (Date.now() - w.start > 5 * 60e3) Learn.teach(w.start / 1000, Date.now() / 1000, done.sport, 'own');
       log(`Workout ended: strain ${done.strain}, ${done.mins} min, avg ${done.avg}, max ${done.max}.`);
     }
@@ -4978,7 +5052,7 @@ const Workout = {
     const st = Whoop.strain(w.trimp);
     $('wStrain').textContent = st.toFixed(1);
     setArc('wArc', st / 21);
-    const secs = Math.round(((this.w ? Date.now() : w.last || Date.now()) - w.start) / 1000);
+    const secs = Math.round(((this.w ? Date.now() : w.last || Date.now()) - w.start) / 1000) - (w.gap || 0) * 60;
     $('wTime').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     $('wAvg').textContent = w.n ? Math.round(w.sum / w.n) : '–';
     $('wMax').textContent = w.max || '–';
@@ -5003,7 +5077,7 @@ const Workout = {
         const pts = x.curve.map(([t, b]) => `${(t / tt * 300).toFixed(1)},${(38 - (b - lo) / Math.max(1, hi - lo) * 34).toFixed(1)}`).join(' ');
         spark = `<svg viewBox="0 0 300 40" preserveAspectRatio="none" style="width:100%;height:40px;display:block"><polyline points="${pts}" fill="none" stroke="#3fa9f5" stroke-width="2"/></svg>`;
       }
-      return actRow(x.strain, x.sport || 'Workout', `${d.toLocaleDateString([], { weekday: 'short' })} · ${x.mins} min · avg ${x.avg} · max ${x.max}`, f(d), f(e), 'w:' + xi) + spark;
+      return actRow(x.strain, x.sport || 'Workout', `${d.toLocaleDateString([], { weekday: 'short' })} · ${x.mins - (x.gap || 0)} min · avg ${x.avg} · max ${x.max}`, f(d), f(e), 'w:' + xi) + spark;
     }).join('') : '';
   },
 };
@@ -6475,11 +6549,11 @@ const Detail = {
       const x = store.get('workouts', [])[i]; if (!x) return;
       const s0 = x.start / 1000, end = s0 + x.mins * 60;
       const pts = x.curve && x.curve.length > 2 ? x.curve.map(([o, b]) => ({ t: s0 + o, bpm: b })) : (Day.points || []).filter(p => p.t >= s0 && p.t <= end);
-      this.activity({ sport: x.sport || 'Workout', start: s0, end, strain: x.strain, pts, lift: x.lift, fix: x.auto && x.start, gap: x.gap });
+      this.activity({ sport: x.sport || 'Workout', start: s0, end, strain: x.strain, pts, lift: x.lift, fix: x.start, gap: x.gap });
     }
   },
   activity(a) {
-    const s = this.summarize(a.pts), strain = a.strain ?? s.strain, dur = a.end - a.start;
+    const s = this.summarize(a.pts), strain = a.strain ?? s.strain, dur = a.end - a.start - (a.gap || 0) * 60;
     const rest = Workout.restHr(), max = Workout.maxHr(), fl = i => Whoop.zoneFloor(i, rest, max);
     const range = z => z === 0 ? `&lt;${fl(0)} BPM` : z === 5 ? `${fl(4)}+ BPM` : `${fl(z - 1)}-${fl(z) - 1} BPM`;
     const total = s.zones.reduce((x, y) => x + y, 0) || 1;
@@ -6491,14 +6565,14 @@ const Detail = {
     const day = new Date(a.start * 1000).toDateString() === new Date().toDateString() ? 'Today' : new Date(a.start * 1000).toLocaleDateString([], { weekday: 'long' });
     this.open(a.sport, `<div class="dsub">${day} ${fmtTime(a.start)} to ${fmtTime(a.end)}${a.gap ? ` · ${a.gap} min rest` : ''}</div>
       ${a.fix ? `<button class="dashrow" onclick="Workout.fix(${a.fix})"><span>Change when it ended</span><em>›</em></button>` : ''}${a.auto && a.w?.sport && !Learn.said(a.w) ? `<div class="lnq"><span>Looks like <b>${a.w.sport}</b>. Is that right?</span><div><button id="nameAct">No, change</button><button id="nameOk">Yes</button></div></div>` : a.auto ? `<button class="dashrow" id="nameAct"><span>${a.sport === 'Activity' ? 'Name this activity' : a.sport.endsWith('(guess)') ? 'Confirm or change: ' + a.sport : 'Change: ' + a.sport}</span><em>›</em></button>` : ''}
-      <div class="bigstrain"><b>${strain.toFixed(1)}</b><span>ACTIVITY STRAIN</span></div>
+      ${Workout.rows(a.id = (a.auto ? 'a' + a.start : 'w' + a.fix))}<div class="bigstrain"><b>${strain.toFixed(1)}</b><span>ACTIVITY STRAIN</span></div>
       <canvas id="dChart" class="dchart"></canvas>
       <div class="dur"><span>DURATION</span><b>${fmtHMS(dur)}</b></div>${a.lift ? Lift.past(a.lift) : ''}${rows}
       <div class="kstat"><div class="sechead2">KEY STATISTICS</div><div class="kgrid">
         <div class="kc"><span>AVG HR</span><b>${s.avg}<small> bpm</small></b></div>
         <div class="kc"><span>MAX HR</span><b>${s.max}<small> bpm</small></b></div>
         <div class="kc"><span>DURATION</span><b>${fmtHMS(dur)}</b></div></div></div>`,
-      () => { this.hrChart($('dChart'), a.pts, a.start, a.end); if (a.auto) $('nameAct').onclick = () => this.nameActivity(a);
+      () => { this.hrChart($('dChart'), a.pts, a.start, a.end); Workout.wire(a.id); if (a.auto) $('nameAct').onclick = () => this.nameActivity(a);
         if ($('nameOk')) $('nameOk').onclick = () => { Learn.teach(a.start, a.end, a.w.sport, 'auto', a.w); View.render(); this.activity(a); }; });
   },
   // You say what it was; that becomes an example to recognise the next one by (see Learn).
