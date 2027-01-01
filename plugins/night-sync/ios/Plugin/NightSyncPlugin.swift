@@ -19,6 +19,7 @@ import UIKit
 public class NightSyncPlugin: CAPPlugin {
     override public func load() {
         NightSyncEngine.shared.start()
+        WidgetFeed.shared.start(web: bridge?.webView)
     }
 
     @objc func configure(_ call: CAPPluginCall) {
@@ -166,6 +167,9 @@ final class NightSyncEngine: NSObject, CBCentralManagerDelegate, CBPeripheralDel
             do { try self.file.clear(upTo: upTo); done(nil) } catch { done(error) }
         }
     }
+
+    // A line for the page's log from elsewhere in the app.
+    func tell(_ line: String) { q.async { self.note(line) } }
 
     // MARK: - background and foreground
 
