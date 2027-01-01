@@ -27,7 +27,6 @@ struct Check {
         ok("number font loads", CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "ios-widget/WakeNumbers-Bold.ttf") as CFURL, .process, nil) && NSFont(name: "WakeNumbers-Bold", size: 20) != nil)
         guard CommandLine.arguments.contains("draw") else { exit(bad == 0 ? 0 : 1) }
 
-        _ = NSApplication.shared   // drawing needs a connection to the window system
         let full = WidgetNumbers(day: "", sleep: "100", recovery: "100", strain: "20.8", at: 0), none = WidgetNumbers(day: "", sleep: "–", recovery: "–", strain: "0.4", at: 0)
         func tile<V: View>(_ v: V, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat = 26) -> some View { v.frame(width: w, height: h).background(Color.black).clipShape(RoundedRectangle(cornerRadius: r, style: .continuous)) }
         let sheet = VStack(alignment: .leading, spacing: 18) {
@@ -36,8 +35,20 @@ struct Check {
             HStack(spacing: 18) { tile(WakeWideView(numbers: full), 364, 170); ForEach(WakeMetric.allCases, id: \.self) { tile(WakeRoundView(metric: $0, numbers: n), 72, 72, 36) } }
             HStack(spacing: 18) { tile(WakeWideView(numbers: none), 364, 170); tile(WakeWideView(numbers: full), 329, 155); tile(WakeSmallView(metric: .sleep, numbers: full), 141, 141) }
         }.padding(24).background(Color(white: 0.16))
-        let r = ImageRenderer(content: sheet); r.scale = 2
-        if let c = r.cgImage, let d = NSBitmapImageRep(cgImage: c).representation(using: .png, properties: [:]) { try? d.write(to: URL(fileURLWithPath: "widgets.png")); ok("draws the widgets", true) } else { ok("draws the widgets", false) }
+        // Into a plain bitmap, as some build Macs have no graphics chip. Printed too, to look at from the log.
+        var png: Data?
+        ImageRenderer(content: sheet).render { size, draw in
+            guard let c = CGContext(data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            c.scaleBy(x: 2, y: 2)
+            draw(c)
+            png = c.makeImage().flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) }
+        }
+        ok("draws the widgets", png != nil)
+        if let d = png {
+            try? d.write(to: URL(fileURLWithPath: "widgets.png"))
+            d.base64EncodedString(options: .lineLength76Characters).split(whereSeparator: \.isNewline).forEach { print("PIC", $0) }
+        }
         exit(bad == 0 ? 0 : 1)
     }
 }
