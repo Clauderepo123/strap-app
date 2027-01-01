@@ -12,6 +12,10 @@ on:
         options: [macos-15, macos-15-intel]
         default: macos-15
 
+# Write: each build is also kept as a draft release, which only people who can edit the repository see.
+permissions:
+  contents: write
+
 jobs:
   ios:
     runs-on: ${{ inputs.runner || 'macos-15' }}
@@ -74,6 +78,13 @@ jobs:
         with:
           name: Wake-ipa
           path: Wake.ipa
+      - name: Keep it as a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 50 --json tagName,isDraft --jq '.[]|select(.isDraft and (.tagName|startswith("ios-build-"))).tagName' | while read t; do gh release delete "$t" --yes; done
+          gh release create "ios-build-${{ github.run_number }}" --draft --title "iPhone build ${{ github.run_number }}" --notes "From ${{ github.sha }}. Unsigned." Wake.ipa
       - uses: actions/upload-artifact@v4
         if: always()
         with:
