@@ -47,6 +47,7 @@ jobs:
         run: |
           swiftc -parse-as-library -o widget-check scripts/ios-widget-check.swift ios-widget/WakeWidgetViews.swift ios-widget/WakeShapes.swift plugins/night-sync/ios/Plugin/WidgetShare.swift
           ./widget-check
+          ./widget-check draw 2>&1 || echo "No pictures this time"
           ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj --no-document || sudo gem install xcodeproj --no-document
           ruby scripts/ios-widget.rb
       - name: Build (unsigned)

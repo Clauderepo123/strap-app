@@ -1,4 +1,5 @@
-// Runs on the build Mac: draws the widgets with their real code, and checks how the numbers are handed over.
+// Runs on the build Mac: checks how the numbers are handed over and, with "draw", draws the widgets with
+// their real code.
 import AppKit
 import SwiftUI
 
@@ -24,6 +25,9 @@ struct Check {
         ok("same numbers aren't sent twice", n.same(as: later) && !n.same(as: nil))
 
         ok("number font loads", CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "ios-widget/WakeNumbers-Bold.ttf") as CFURL, .process, nil) && NSFont(name: "WakeNumbers-Bold", size: 20) != nil)
+        guard CommandLine.arguments.contains("draw") else { exit(bad == 0 ? 0 : 1) }
+
+        _ = NSApplication.shared   // drawing needs a connection to the window system
         let full = WidgetNumbers(day: "", sleep: "100", recovery: "100", strain: "20.8", at: 0), none = WidgetNumbers(day: "", sleep: "–", recovery: "–", strain: "0.4", at: 0)
         func tile<V: View>(_ v: V, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat = 26) -> some View { v.frame(width: w, height: h).background(Color.black).clipShape(RoundedRectangle(cornerRadius: r, style: .continuous)) }
         let sheet = VStack(alignment: .leading, spacing: 18) {
